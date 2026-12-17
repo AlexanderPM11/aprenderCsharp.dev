@@ -82,3 +82,19 @@ editor.addEventListener('keydown', (event) => {
   }
   escaped = false;
 });
+
+// Ctrl + Enter (o Cmd + Enter) ejecuta.
+editor.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    if (!run.disabled) run.click();
+  }
+});
+
+// Abre una ventana aparte, para moverla a otra pantalla, con el código actual.
+box.querySelector('[data-open-big]')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  const url = `/playground#code=${encodeURIComponent(editor.value)}`;
+  const size = `width=${screen.availWidth},height=${screen.availHeight}`;
+  if (!window.open(url, '_blank', `popup,${size}`)) location.href = url;
+});

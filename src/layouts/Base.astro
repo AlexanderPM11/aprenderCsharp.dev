@@ -4,7 +4,8 @@ import Sidebar from '../components/Sidebar.astro';
 import { COURSE_NAME } from '../data/course.js';
 
 // wide: la página controla su propio ancho (portada).
-const { title, wide = false } = Astro.props;
+// bare: sin menú ni pie (playground a pantalla completa).
+const { title, wide = false, bare = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="es">
@@ -21,7 +22,7 @@ const { title, wide = false } = Astro.props;
       } catch {}
     </script>
   </head>
-  <body>
+  <body class:list={{ bare }}>
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <header class="topbar">
       <a class="brand" href="/" aria-label={COURSE_NAME}>
@@ -37,23 +38,24 @@ const { title, wide = false } = Astro.props;
           <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
         </svg>
       </button>
-      <button type="button" class="icon-button" popovertarget="menu" aria-label="Menú del curso" title="Menú">
+      <button type="button" class="icon-button" hidden={bare} popovertarget="menu" aria-label="Menú del curso" title="Menú">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
     </header>
-    <Sidebar />
-    <main id="contenido" tabindex="-1" style={wide ? 'max-width: none; padding: 0' : undefined}>
+    {!bare && <Sidebar />}
+    <main id="contenido" tabindex="-1" style={wide || bare ? 'max-width: none; padding: 0' : undefined}>
       <p class="card warning" data-storage-warning hidden>Tu navegador no permite guardar. Puedes seguir el curso, pero el progreso se perderá al cambiar de página.</p>
       <slot />
     </main>
-    <footer>
+    {!bare && <footer>
+      <a href="/playground">Playground</a>
       <a href="/glosario">Glosario</a>
       <a href="/reportar">Reportar un error</a>
       <a href="/proyectos">Proyectos</a>
       <a href="/progreso">Mi progreso</a>
-    </footer>
+    </footer>}
     <script>
       import '../scripts/ui.js';
     </script>

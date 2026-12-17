@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+
+const starter = `// Escribe tu código y pulsa Ejecutar (o Ctrl + Enter).
+Console.WriteLine("Hola, mundo");
+
+for (var i = 1; i <= 3; i++)
+{
+    Console.WriteLine($"Vuelta {i}");
+}`;
+---
+<Base title="Playground" bare>
+  <div class="studio" data-playground>
+    <div class="studio-bar">
+      <h1>Playground de C#</h1>
+      <span class="muted" role="status" data-run-status></span>
+      <button type="button" class="secondary" data-restore>Restablecer</button>
+      <button type="button" class="secondary" data-fullscreen>Pantalla completa</button>
+      <button type="button" data-run title="Ctrl + Enter">▶ Ejecutar</button>
+    </div>
+    <textarea id="codigo" aria-label="Tu código C#" spellcheck="false" autocapitalize="off" autocomplete="off">{starter}</textarea>
+    <section class="studio-output" aria-label="Resultado">
+      <p class="eyebrow">Resultado</p>
+      <p class="muted" data-run-hint>Aquí verás lo que escriba tu programa. Solo C# de consola: sin paquetes externos.</p>
+      <div data-run-result hidden><pre tabindex="0" aria-live="polite" data-run-output></pre></div>
+    </section>
+  </div>
+</Base>
+<script>
+  // El orden importa: primero se coloca el código y después se conecta el compilador.
+  import '../scripts/playground-load.js';
+  import '../scripts/playground.js';
+</script>

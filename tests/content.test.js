@@ -59,3 +59,15 @@ test('only the runnable lessons offer the editor', async () => {
     assert.equal(/<textarea id="codigo"/.test(html), RUNNABLE.includes(lesson.id), lesson.id);
   }
 });
+
+test('the big playground page exists and runnable lessons link to it', async () => {
+  const { RUNNABLE } = await import('../src/data/runnable.js');
+  const page = readFileSync(new URL('playground/index.html', dist), 'utf8');
+  assert.match(page, /<textarea id="codigo"/);
+  assert.match(page, /data-run[\s>=]/);
+  assert.ok(!page.includes('class="sidebar"'), 'full width, no sidebar');
+  for (const id of RUNNABLE) {
+    const html = readFileSync(new URL(`${id}/index.html`, dist), 'utf8');
+    assert.match(html, /data-open-big/, id);
+  }
+});

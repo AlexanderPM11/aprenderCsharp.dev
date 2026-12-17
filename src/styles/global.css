@@ -147,6 +147,21 @@ figure.diagram, section.diagram { margin: 1.75rem 0; overflow-x: auto; }
 .playground .actions { margin: 1rem 0; }
 .playground pre { white-space: pre-wrap; }
 
+/* Playground a pantalla completa */
+body.bare { padding-left: 0; }
+body.bare .topbar { margin-left: 0; }
+.studio { display: grid; grid-template-rows: auto minmax(20rem, 1fr) minmax(12rem, auto); gap: 1rem; padding: 1rem; height: calc(100dvh - var(--header)); }
+.studio-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.studio-bar h1 { font-size: 1.2rem; margin: 0 auto 0 0; }
+.studio-bar button { padding: .5rem 1.1rem; }
+.studio textarea { min-height: 0; height: 100%; resize: none; font: 1.05rem/1.7 var(--mono); white-space: pre; tab-size: 4; background: #0b0b0d; color: #ededed; border: 1px solid var(--border); border-radius: .75rem; padding: 1.25rem; }
+.studio-output { min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: .75rem; padding: 1rem 1.25rem; background: var(--surface); }
+.studio-output pre { white-space: pre-wrap; background: transparent; color: var(--text); border: 0; padding: 0; font-size: 1rem; }
+/* En pantallas anchas: código a la izquierda, resultado a la derecha. */
+@media (min-width: 60rem) {
+  .studio { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto minmax(20rem, 1fr); }
+}
+
 fieldset { min-width: 0; border: 1px solid var(--border); border-radius: .75rem; margin: 1.25rem 0; padding: .75rem 1.25rem; }
 legend { font-weight: 600; padding: 0 .35rem; }
 fieldset label { display: block; padding: .4rem .25rem; border-radius: .4rem; cursor: pointer; }
