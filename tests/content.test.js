@@ -68,6 +68,10 @@ test('the big playground page exists and runnable lessons link to it', async () 
   assert.ok(!page.includes('class="sidebar"'), 'full width, no sidebar');
   for (const id of RUNNABLE) {
     const html = readFileSync(new URL(`${id}/index.html`, dist), 'utf8');
-    assert.match(html, /data-open-big/, id);
+    // Se agranda en la misma página (ventana propia), sin abrir otra del navegador.
+    assert.match(html, /<dialog[^>]*data-playground/, id);
+    assert.match(html, /<button[^>]*data-open-big/, id);
+    assert.match(html, /class="vs-gutter"/, id);
+    assert.match(html, /class="t-(kw|type|com|str)"/, id);
   }
 });

@@ -1,22 +1,48 @@
 ---
-// El propio ejemplo de la lección, editable y ejecutable.
-// El compilador solo se descarga al pulsar "Ejecutar".
-const { code } = Astro.props;
+// Editor con aspecto de Visual Studio Code. El compilador solo se descarga al pulsar "Ejecutar".
+// En una lección es un <dialog> que puede agrandarse sobre la misma página.
+// page: ocupa toda la página /playground y no necesita botones de ventana.
+import { highlight } from '../lib/highlight.js';
+const { code, page = false } = Astro.props;
+const numbers = code.split('\n').map((_, i) => i + 1).join('\n');
 ---
-<div class="playground" data-playground>
-  <p class="muted">Puedes cambiar este código y ejecutarlo aquí mismo. La primera vez se descarga el compilador (varios megas) y puede tardar.</p>
-  <textarea id="codigo" aria-label="Código del ejemplo, editable" spellcheck="false" autocapitalize="off" autocomplete="off" rows={code.split('\n').length + 1}>{code}</textarea>
-  <div class="actions">
-    <button type="button" data-run>▶ Ejecutar</button>
-    <button type="button" class="secondary" data-restore>Restablecer</button>
-    <a class="button secondary" href="/playground" target="_blank" rel="noopener" data-open-big>Abrir en grande ↗</a>
-    <span class="muted" role="status" data-run-status></span>
+<dialog class:list={['vs', { 'vs-page': page }]} data-playground open aria-label="Editor de C#">
+  <div class="vs-title">
+    <span>Program.cs — Playground de C#</span>
+    {!page && (
+      <span class="vs-window">
+        <button type="button" data-open-big aria-label="Abrir en grande" title="Abrir en grande">⤢ <span>Ampliar</span></button>
+        <button type="button" data-close-big aria-label="Cerrar ventana" title="Cerrar (Esc)" hidden>✕</button>
+      </span>
+    )}
   </div>
-  <div data-run-result hidden>
-    <h3>Tu resultado</h3>
-    <pre tabindex="0" aria-live="polite" data-run-output></pre>
+  <div class="vs-tabs">
+    <span class="vs-tab"><i aria-hidden="true">C#</i> Program.cs</span>
+    <span class="vs-actions">
+      <button type="button" data-restore title="Volver al código original">↺ Restablecer</button>
+      <button type="button" class="vs-run" data-run title="Ctrl + Enter">▶ Ejecutar</button>
+    </span>
   </div>
-</div>
+  <div class="vs-main">
+    <div class="vs-scroll">
+      <pre class="vs-gutter" aria-hidden="true">{numbers}</pre>
+      <div class="vs-code">
+        <pre class="vs-colors" aria-hidden="true"><code set:html={highlight(code) + '\n'} /></pre>
+        <textarea id="codigo" aria-label="Tu código C#, editable" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">{code}</textarea>
+      </div>
+    </div>
+    <div class="vs-panel">
+      <div class="vs-panel-head"><span>TERMINAL</span><span role="status" data-run-status></span></div>
+      <p class="vs-hint" data-run-hint>Pulsa Ejecutar o Ctrl + Enter. La primera vez se descarga el compilador (varios megas).</p>
+      <div data-run-result hidden><pre tabindex="0" aria-live="polite" data-run-output></pre></div>
+    </div>
+  </div>
+  <div class="vs-status">
+    <span data-cursor>Ln 1, Col 1</span>
+    <span>Espacios: 4</span>
+    <span>C# 12</span>
+  </div>
+</dialog>
 <script>
   import '../scripts/playground.js';
 </script>

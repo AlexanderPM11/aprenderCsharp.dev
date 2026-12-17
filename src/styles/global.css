@@ -143,25 +143,58 @@ figure.diagram, section.diagram { margin: 1.75rem 0; overflow-x: auto; }
 .diagram figcaption { margin-top: .5rem; font-size: .875rem; color: var(--muted); text-align: center; }
 .diagram svg { min-width: 30rem; display: block; width: 100%; height: auto; color: var(--text); border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); padding: 1rem; }
 
-.playground textarea { display: block; background: #0b0b0d; color: #ededed; border-color: var(--accent); border-radius: .75rem; padding: 1.1rem 1.25rem; font: .85rem/1.6 var(--mono); white-space: pre; overflow: auto; resize: vertical; tab-size: 4; }
-.playground .actions { margin: 1rem 0; }
-.playground pre { white-space: pre-wrap; }
 
-/* Playground a pantalla completa */
+/* ---------- Editor estilo Visual Studio Code (siempre oscuro) ---------- */
+.vs { position: static; width: 100%; max-width: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; background: #1e1e1e; color: #d4d4d4; border: 1px solid #3c3c3c; border-radius: .6rem; font: .875rem/1.6 var(--mono); text-align: left; }
+.vs:modal { position: fixed; inset: 0; margin: auto; width: min(96vw, 100rem); height: 92dvh; max-width: none; max-height: none; box-shadow: 0 1.5rem 4rem rgb(0 0 0 / .6); font-size: 1rem; }
+.vs::backdrop { background: rgb(0 0 0 / .65); backdrop-filter: blur(2px); }
+.vs button, .vs .button { font: .8rem/1.4 system-ui, sans-serif; padding: .3rem .7rem; border: 0; border-radius: .3rem; background: transparent; color: #cccccc; }
+.vs button:hover { background: #ffffff1f; color: #fff; opacity: 1; }
+.vs button.vs-run { background: #0e7a3b; color: #fff; }
+.vs button.vs-run:hover { background: #128c45; }
+.vs :focus-visible { outline: 2px solid #3794ff; outline-offset: -2px; }
+.vs-title { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .5rem .25rem .9rem; background: #323233; color: #bbbbbb; font: .8rem system-ui, sans-serif; }
+.vs-window { display: flex; gap: .25rem; }
+.vs-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; background: #252526; padding-right: .5rem; }
+.vs-tab { padding: .45rem 1.1rem; background: #1e1e1e; color: #fff; border-top: 2px solid #3794ff; font: .8rem system-ui, sans-serif; }
+.vs-tab i { font-style: normal; font-weight: 700; color: #4ec9b0; margin-right: .35rem; }
+.vs-actions { display: flex; gap: .4rem; }
+.vs-main { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.vs-scroll { display: flex; align-items: flex-start; overflow: auto; flex: 1; min-height: 0; max-height: 34rem; }
+.vs-code { position: relative; flex: 1 0 auto; }
+/* La caja de texto y los colores comparten medidas exactas para quedar alineados. */
+.vs pre.vs-colors, .vs-code textarea, .vs pre.vs-gutter { margin: 0; border: 0; border-radius: 0; padding: .75rem 1rem; font: inherit; line-height: 1.6; letter-spacing: 0; white-space: pre; tab-size: 4; font-variant-ligatures: none; }
+.vs pre.vs-colors { overflow: visible; background: transparent; color: #d4d4d4; min-height: 100%; padding-right: 3rem; }
+.vs-colors code { font: inherit; }
+.vs-code textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden; background: transparent; color: transparent; caret-color: #fff; padding-right: 3rem; }
+.vs-code textarea::selection { background: #3a6ea5a0; }
+.vs-code textarea:focus-visible { outline: none; }
+.vs pre.vs-gutter { position: sticky; left: 0; z-index: 1; min-width: 3.5rem; overflow: visible; text-align: right; background: #1e1e1e; color: #858585; user-select: none; padding-right: .75rem; }
+.vs-error-line { color: #fff; background: #a1260d; }
+.t-kw { color: #569cd6; } .t-ctl { color: #c586c0; } .t-str { color: #ce9178; } .t-com { color: #6a9955; }
+.t-num { color: #b5cea8; } .t-type { color: #4ec9b0; } .t-fn { color: #dcdcaa; }
+.vs-panel { border-top: 1px solid #3c3c3c; min-height: 7rem; max-height: 16rem; overflow: auto; padding: .4rem 1rem .75rem; }
+.vs-panel-head { display: flex; gap: 1rem; font: .7rem system-ui, sans-serif; letter-spacing: .06em; color: #bbbbbb; margin-bottom: .4rem; }
+.vs-panel-head span:first-child { border-bottom: 1px solid #e7e7e7; color: #e7e7e7; }
+.vs-hint { margin: 0; color: #9d9d9d; }
+.vs-panel pre { margin: 0; padding: 0; border: 0; background: transparent; color: #d4d4d4; white-space: pre-wrap; font: inherit; }
+.vs-panel pre.vs-failed { color: #f48771; }
+.vs-status { display: flex; justify-content: flex-end; gap: 1.25rem; padding: .15rem .9rem; background: #007acc; color: #fff; font: .72rem system-ui, sans-serif; }
+
+/* Ampliado o en su propia página: código a la izquierda y terminal a la derecha. */
+.vs:modal .vs-scroll, .vs-page .vs-scroll { max-height: none; }
+.vs:modal .vs-panel, .vs-page .vs-panel { max-height: 40%; min-height: 10rem; }
+@media (min-width: 70rem) {
+  .vs:modal .vs-main, .vs-page .vs-main { flex-direction: row; }
+  .vs:modal .vs-panel, .vs-page .vs-panel { width: 38%; max-height: none; border-top: 0; border-left: 1px solid #3c3c3c; }
+}
+@media (max-width: 40rem) { .vs-window button span { display: none; } }
+
+/* Página /playground */
 body.bare { padding-left: 0; }
 body.bare .topbar { margin-left: 0; }
-.studio { display: grid; grid-template-rows: auto minmax(20rem, 1fr) minmax(12rem, auto); gap: 1rem; padding: 1rem; height: calc(100dvh - var(--header)); }
-.studio-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-.studio-bar h1 { font-size: 1.2rem; margin: 0 auto 0 0; }
-.studio-bar button { padding: .5rem 1.1rem; }
-.studio textarea { min-height: 0; height: 100%; resize: none; font: 1.05rem/1.7 var(--mono); white-space: pre; tab-size: 4; background: #0b0b0d; color: #ededed; border: 1px solid var(--border); border-radius: .75rem; padding: 1.25rem; }
-.studio-output { min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: .75rem; padding: 1rem 1.25rem; background: var(--surface); }
-.studio-output pre { white-space: pre-wrap; background: transparent; color: var(--text); border: 0; padding: 0; font-size: 1rem; }
-/* En pantallas anchas: código a la izquierda, resultado a la derecha. */
-@media (min-width: 60rem) {
-  .studio { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto minmax(20rem, 1fr); }
-}
-
+.vs-page { height: calc(100dvh - var(--header) - 1.5rem); margin: .75rem; width: auto; font-size: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 fieldset { min-width: 0; border: 1px solid var(--border); border-radius: .75rem; margin: 1.25rem 0; padding: .75rem 1.25rem; }
 legend { font-weight: 600; padding: 0 .35rem; }
 fieldset label { display: block; padding: .4rem .25rem; border-radius: .4rem; cursor: pointer; }
