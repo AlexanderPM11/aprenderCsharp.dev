@@ -107,6 +107,7 @@ default, min, max, values, permission })`, `definition(key)`. The API that write
 `db` is reloadable: `db.close()`, replace `config.databasePath`, `db.reopen()` (runs migrations). Set
 `maintenance.active = true` meanwhile (every request gets 503). Also in B's hands: skip scheduled tasks during
 maintenance, delete `sessions`, and note that the running job's row may not exist in the restored database.
+Ids must not go backwards either: `const ids = readIdentifiers(db)` before swapping, `keepIdentifiers(db, ids)` after.
 `SCHEMA_VERSION`, `schemaVersion(db)`, `transaction(db, fn)` come from `server/db.js`. `config` has `dataDir`,
 `databasePath`, `filesDir` (created by whoever first writes to it; nothing serves it over HTTP yet: E adds that).
 
@@ -118,13 +119,15 @@ maintenance, delete `sessions`, and note that the running job's row may not exis
   `updateModule`, `deleteModule`, `getLesson(id)`, `createLesson`, `updateLesson`, `setLessonStatus`,
   `deleteLesson`, `getExam(moduleId)`, `setQuestions(scope, ownerId, list)`, `validateQuestion`.
   They validate and sanitise (`server/sanitize.js`) but do not audit: the API handler does.
-  Lesson keys and module slugs never change. Ordering is the `position` column.
+  Lesson keys and module slugs never change. A deleted lesson's key is retired forever (`retired_lesson_keys`, filled by a
+  trigger): `createLesson` answers 409, so D should suggest a new slug. Ordering is the `position` column.
 
-### Schema (version 2, `server/db.js`; add migrations at the end, never edit published ones)
-- users(+role, status, last_login_at), sessions, password_resets, attempts(target = lesson key or exam key;
+### Schema (version 3, `server/db.js`; add migrations at the end, never edit published ones)
+- users(AUTOINCREMENT ids, never reused; +role, status, last_login_at), sessions, password_resets, attempts(target = lesson key or exam key;
   items = [{ id: question id, order }]), completions(lesson_id = lesson key)
 - certificates(code, user_id, course_id, name, issued_at, course_title, lesson_count, exam_count, revoked_at),
-  unique per user and course. D revokes by setting `revoked_at` (verification then fails and it is not reissued).
+  unique per user and course. Title and counts are frozen at issue (or by migration 3 / first seeding for older ones);
+  never compute them from current content. D revokes by setting `revoked_at` (verification then fails and it is not reissued).
 - courses(slug, title, description, status, position), modules(course_id, slug, exam_key, position, title, weeks,
   icon, description), lessons(module_id, key, position, status, title, short, icon, objectives, explanation,
   analogy, definition, code, output, warning, diagram, runnable), questions(scope, lesson_id, module_id, position, data)

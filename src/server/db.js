@@ -5,6 +5,25 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
+// Rellena, una sola vez, los datos de certificados que no los guardaron: título, lecciones y
+// exámenes del curso tal como está ahora. Cuenta lo publicado (o todo, si no hay nada publicado).
+const COUNTED = `l.status = 'published' OR NOT EXISTS (SELECT 1 FROM lessons p JOIN modules pm ON pm.id = p.module_id
+  WHERE pm.course_id = certificates.course_id AND p.status = 'published')`;
+const FREEZE_CERTIFICATES = `
+  UPDATE certificates SET
+    course_title = COALESCE(course_title, (SELECT title FROM courses WHERE id = certificates.course_id)),
+    lesson_count = COALESCE(lesson_count, (SELECT COUNT(*) FROM lessons l JOIN modules m ON m.id = l.module_id
+      WHERE m.course_id = certificates.course_id AND (${COUNTED}))),
+    exam_count = COALESCE(exam_count, (SELECT COUNT(*) FROM modules m WHERE m.course_id = certificates.course_id
+      AND EXISTS (SELECT 1 FROM questions q WHERE q.module_id = m.id)
+      AND EXISTS (SELECT 1 FROM lessons l WHERE l.module_id = m.id AND (${COUNTED}))))
+  WHERE (course_title IS NULL OR lesson_count IS NULL OR exam_count IS NULL)
+    AND EXISTS (SELECT 1 FROM courses WHERE id = certificates.course_id);
+`;
+
+/** En una base anterior al panel el curso se siembra después de migrar: se llama también entonces. */
+export const freezeCertificates = (db) => db.exec(FREEZE_CERTIFICATES);
+
 const MIGRATIONS = [
   // 1: el esquema original. Las bases anteriores al panel ya lo tienen (user_version 0).
   `
@@ -92,6 +111,36 @@ const MIGRATIONS = [
     level TEXT NOT NULL CHECK (level IN ('info', 'success', 'error')), title TEXT NOT NULL,
     body TEXT NOT NULL DEFAULT '', read_at INTEGER);
   `,
+  // 3: certificados congelados, e ids de cuenta y claves de lección que no se repiten.
+  `
+  CREATE TABLE users_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+    password TEXT NOT NULL, created_at INTEGER NOT NULL,
+    role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin', 'superadmin')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'suspended')),
+    last_login_at INTEGER);
+  INSERT INTO users_new SELECT id, email, name, password, created_at, role, status, last_login_at FROM users;
+  DROP TABLE users;
+  ALTER TABLE users_new RENAME TO users;
+  -- El contador empieza por encima de cualquier id que se recuerde, también de cuentas ya borradas.
+  DELETE FROM sqlite_sequence WHERE name = 'users';
+  INSERT INTO sqlite_sequence (name, seq) SELECT 'users', MAX(
+    COALESCE((SELECT MAX(id) FROM users), 0),
+    COALESCE((SELECT MAX(actor_id) FROM audit), 0),
+    COALESCE((SELECT MAX(CAST(substr(target, 6) AS INTEGER)) FROM audit WHERE target GLOB 'user:[0-9]*'), 0),
+    COALESCE((SELECT MAX(created_by) FROM jobs), 0),
+    COALESCE((SELECT MAX(created_by) FROM password_resets), 0));
+
+  CREATE TABLE retired_lesson_keys (key TEXT PRIMARY KEY);
+  CREATE TRIGGER lessons_retire_key AFTER DELETE ON lessons
+    BEGIN INSERT OR IGNORE INTO retired_lesson_keys VALUES (OLD.key); END;
+  -- Lo borrado antes de este cambio solo se conoce por el avance que dejó.
+  INSERT OR IGNORE INTO retired_lesson_keys
+    SELECT key FROM (SELECT lesson_id AS key FROM completions
+      UNION SELECT target FROM attempts WHERE kind IN ('quiz', 'exercise'))
+    WHERE EXISTS (SELECT 1 FROM settings WHERE key = 'content.seeded') AND key NOT IN (SELECT key FROM lessons);
+  ${FREEZE_CERTIFICATES}
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -112,18 +161,31 @@ export function transaction(db, fn) {
 
 export const schemaVersion = (db) => db.prepare('PRAGMA user_version').get().user_version;
 
-export function migrate(db) {
+/** Aplica las migraciones que falten. target solo lo cambian las pruebas. */
+export function migrate(db, target = SCHEMA_VERSION) {
   if (schemaVersion(db) > SCHEMA_VERSION) {
     throw new Error('La base de datos es de una versión más nueva que este programa.');
   }
-  if (schemaVersion(db) === SCHEMA_VERSION) return;
-  transaction(db, () => {
-    // Se vuelve a leer con el candado puesto: otro proceso puede haber migrado ya.
-    for (let version = schemaVersion(db); version < SCHEMA_VERSION; version++) db.exec(MIGRATIONS[version]);
-    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
-  });
+  if (schemaVersion(db) >= target) return;
+  // Reconstruir una tabla exige apagar las claves foráneas (fuera de la transacción); si no,
+  // borrar la antigua borraría en cascada todo lo que apunta a ella.
+  const enforced = db.prepare('PRAGMA foreign_keys').get().foreign_keys;
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    transaction(db, () => {
+      const broken = () => db.prepare('PRAGMA foreign_key_check').all().length;
+      const before = broken();
+      // Se vuelve a leer con el candado puesto: otro proceso puede haber migrado ya.
+      const from = schemaVersion(db);
+      if (from >= target) return;
+      for (let version = from; version < target; version++) db.exec(MIGRATIONS[version]);
+      if (broken() > before) throw new Error('La migración dejaría datos sueltos; no se aplicó.');
+      db.exec(`PRAGMA user_version = ${target}`);
+    });
+  } finally {
+    if (enforced) db.exec('PRAGMA foreign_keys = ON');
+  }
 }
-
 export function openDatabase(path) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
@@ -151,4 +213,22 @@ export function openReloadable(path) {
     close: () => current.close(),
     reopen() { current = openDatabase(path); },
   };
+}
+
+/** Contadores de ids y claves retiradas, para que una restauración no los haga retroceder. */
+export function readIdentifiers(db) {
+  return {
+    sequences: db.prepare('SELECT name, seq FROM sqlite_sequence').all().map((row) => ({ ...row })),
+    retiredKeys: db.prepare('SELECT key FROM retired_lesson_keys').all().map((row) => row.key),
+  };
+}
+
+export function keepIdentifiers(db, { sequences, retiredKeys }) {
+  transaction(db, () => {
+    for (const { name, seq } of sequences) {
+      const { changes } = db.prepare('UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?').run(seq, name);
+      if (!changes) db.prepare('INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)').run(name, seq);
+    }
+    for (const key of retiredKeys) db.prepare('INSERT OR IGNORE INTO retired_lesson_keys VALUES (?)').run(key);
+  });
 }

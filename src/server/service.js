@@ -121,17 +121,12 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
 
   function certificateOf(row) {
     if (!row || row.revoked_at !== null) return null;
-    // Los certificados anteriores al panel no guardaron estos datos: se toman del curso actual.
-    let { course_title: course, lesson_count: lessons, exam_count: exams } = row;
-    if (course === null) {
-      const tree = content.publishedTree().find((c) => c.id === row.course_id);
-      course = one('SELECT title FROM courses WHERE id = ?', row.course_id)?.title ?? '';
-      lessons = tree?.modules.flatMap((m) => m.lessons).length ?? 0;
-      exams = tree?.modules.filter((m) => m.hasExam).length ?? 0;
-    }
-    return { code: row.code, name: row.name, issuedAt: row.issued_at, courseId: row.course_id, course, lessons, exams };
+    // Todo sale de la fila: un certificado emitido no cambia cuando cambia el curso.
+    return {
+      code: row.code, name: row.name, issuedAt: row.issued_at, courseId: row.course_id,
+      course: row.course_title, lessons: row.lesson_count, exams: row.exam_count,
+    };
   }
-
   return {
     register({ name, email, password } = {}) {
       if (!settings.get('access.registrationOpen')) fail(403, 'El registro de cuentas nuevas está cerrado.');

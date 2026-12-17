@@ -1,6 +1,6 @@
 // Cursos, módulos, lecciones y preguntas. La base de datos es la fuente de verdad;
 // la carpeta seed/ solo sirve para llenar una base vacía.
-import { transaction } from './db.js';
+import { transaction, freezeCertificates } from './db.js';
 import { fail } from './errors.js';
 import { sanitize } from './sanitize.js';
 import { ICONS } from '../lib/icons.js';
@@ -101,6 +101,7 @@ export function seedContent(db, seed = SEED, now = Date.now()) {
         module.exam.forEach((item, i) => question('exam', null, moduleId, i + 1, item));
       }
     }
+    freezeCertificates(db);
     db.prepare("INSERT INTO settings (key, value) VALUES ('content.seeded', 'true')").run();
   });
 }
@@ -276,6 +277,8 @@ export function createContent(db, { now = Date.now } = {}) {
       const short = lessonRules.short(data.short);
       return transaction(db, () => {
         if (one('SELECT 1 FROM lessons WHERE key = ?', key)) fail(409, 'Ya hay una lección con ese identificador.');
+        // El avance guardado apunta a la clave: reutilizarla daría por hecho lo que nadie hizo.
+        if (one('SELECT 1 FROM retired_lesson_keys WHERE key = ?', key)) fail(409, 'Ese identificador ya lo usó una lección borrada. Elige otro.');
         const id = insert('INSERT INTO lessons (module_id, key, position, title, short, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
           module.id, key, next('lessons', 'module_id', module.id), title, short, now());
         patch('lessons', id, lessonRules, data);
