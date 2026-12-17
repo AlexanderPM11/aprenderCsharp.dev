@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Nueva contraseña">
+  <div class="auth">
+    <header class="auth-head">
+      <span class="auth-mark" aria-hidden="true">&lt;/&gt;</span>
+      <h1>Elige tu nueva contraseña</h1>
+      <p class="muted">El enlace sirve una sola vez y caduca en una hora.</p>
+    </header>
+    <div class="auth-card">
+      <form data-reset-form>
+        <label for="new-password">Contraseña nueva</label>
+        <div class="field">
+          <input id="new-password" type="password" name="password" autocomplete="new-password" minlength="10" maxlength="128" required />
+        </div>
+        <p class="hint">Mínimo 10 caracteres.</p>
+        <label for="repeat-password">Repite la contraseña</label>
+        <div class="field">
+          <input id="repeat-password" type="password" name="repeat" autocomplete="new-password" required />
+        </div>
+        <p class="auth-error" role="alert" data-error></p>
+        <button type="submit" class="wide">Guardar contraseña</button>
+      </form>
+      <div data-done hidden>
+        <p role="status">Contraseña cambiada. Ya puedes entrar con ella.</p>
+        <a class="button wide" href="/cuenta">Entrar</a>
+      </div>
+      <noscript><p class="auth-error">Esta página necesita JavaScript.</p></noscript>
+    </div>
+  </div>
+</Base>
+<script>
+  import { api } from '../../scripts/session.js';
+
+  const form = document.querySelector<HTMLFormElement>('[data-reset-form]')!;
+  const error = form.querySelector('[data-error]')!;
+  const send = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+  // La ficha se guarda y se quita de la barra de direcciones.
+  let token = '';
+  const read = () => {
+    token = location.hash.slice(1) || token;
+    history.replaceState(null, '', location.pathname);
+    send.disabled = !token;
+    error.textContent = token ? '' : 'Abre el enlace completo que te dieron.';
+  };
+  addEventListener('hashchange', read);
+  read();
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const { password, repeat } = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    error.textContent = password === repeat ? '' : 'Las contraseñas no coinciden.';
+    if (password !== repeat) return;
+    send.disabled = true;
+    try {
+      await api('/api/restablecer', { token, password });
+      form.reset();
+      form.hidden = true;
+      document.querySelector<HTMLElement>('[data-done]')!.hidden = false;
+    } catch (failure: any) {
+      error.textContent = failure.status ? failure.message : 'No hay conexión con el servidor.';
+      send.disabled = false;
+    }
+  });
+</script>

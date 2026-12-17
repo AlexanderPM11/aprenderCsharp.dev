@@ -1,0 +1,44 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { adminPage, users } from '../../../server/app.js';
+import { PERMISSIONS, ROLES, can } from '../../../server/permissions.js';
+import { ROLE_NAMES } from './_view.js';
+import '../../../styles/admin-users.css';
+
+const user = adminPage(Astro, 'users.view');
+if (user instanceof Response) return user;
+
+const NAMES = {
+  'admin.access': 'Entrar al panel', 'dashboard.view': 'Ver la portada',
+  'users.view': 'Ver usuarios', 'users.edit': 'Editar usuarios', 'users.status': 'Activar, desactivar y suspender',
+  'users.reset': 'Crear enlaces de contraseña', 'users.roles': 'Cambiar roles', 'users.delete': 'Borrar usuarios', 'users.bulk': 'Operaciones masivas',
+  'content.view': 'Ver contenido', 'content.edit': 'Editar contenido', 'content.publish': 'Publicar contenido',
+  'certificates.manage': 'Gestionar certificados',
+  'backups.view': 'Ver copias de seguridad', 'backups.create': 'Crear copias', 'backups.delete': 'Borrar copias', 'backups.schedule': 'Programar copias',
+  'backups.download': 'Descargar copias', 'backups.import': 'Importar copias', 'backups.restore': 'Restaurar copias',
+  'data.export': 'Exportar datos', 'data.import': 'Importar datos', 'audit.view': 'Ver la auditoría',
+  'settings.view': 'Ver ajustes', 'settings.edit': 'Cambiar ajustes', 'settings.security': 'Cambiar ajustes de seguridad',
+};
+const staff = users.list({}, { sort: 'name', dir: 'asc', offset: 0, limit: 1_000 }).rows.filter((u) => u.role !== 'student');
+---
+<AdminLayout title="Roles y permisos" user={user}>
+  <p><a href="/admin/usuarios">← Usuarios</a></p>
+  <p class="muted">Cada rol tiene una lista fija de permisos. El rol de una persona lo cambia un superadministrador desde su ficha.</p>
+  <div class="table-wrap">
+    <table class="matrix">
+      <thead><tr><th scope="col">Permiso</th>{ROLES.map((role) => <th scope="col">{ROLE_NAMES[role]}</th>)}</tr></thead>
+      <tbody>
+        {PERMISSIONS.superadmin.map((permission) => (
+          <tr>
+            <th scope="row">{NAMES[permission] ?? permission}</th>
+            {ROLES.map((role) => <td>{can({ role }, permission) ? 'Sí' : <span class="muted">No</span>}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <h2>Cuentas de administración</h2>
+  <ul>
+    {staff.map((u) => <li><a href={`/admin/usuarios/${u.id}`}>{u.name}</a> · {u.email} · {ROLE_NAMES[u.role]}</li>)}
+  </ul>
+</AdminLayout>

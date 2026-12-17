@@ -1,0 +1,34 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import DataTable from '../../../../components/admin/DataTable.astro';
+import Tabs from './_Tabs.astro';
+import { adminPage, users } from '../../../../server/app.js';
+import { tableQuery, paginate } from '../../../../lib/table.js';
+import { KIND_NAMES, options, when } from '../_view.js';
+import '../../../../styles/admin-users.css';
+
+const user = adminPage(Astro, 'users.view');
+if (user instanceof Response) return user;
+const target = users.get(Astro.params.id);
+if (!target) return new Response(null, { status: 404 });
+
+const query = tableQuery(Astro.url, { sortable: ['at', 'label', 'kind', 'score'], defaultDir: 'desc', filters: ['kind', 'passed'] });
+const results = { true: 'Aprobado', false: 'No aprobado' };
+const { rows, total } = paginate(users.learning(target.id).attempts, query, { search: ['label'] });
+const columns = [
+  { key: 'at', label: 'Fecha (UTC)', sortable: true }, { key: 'label', label: 'Evaluación', sortable: true },
+  { key: 'kind', label: 'Tipo', sortable: true }, { key: 'score', label: 'Nota', sortable: true }, { key: 'passed', label: 'Resultado' },
+];
+const table = rows.map((a) => ({
+  at: when(a.at), label: a.label, kind: KIND_NAMES[a.kind], score: `${a.score}%`,
+  passed: { badge: results[a.passed], tone: a.passed ? 'ok' : 'bad' },
+}));
+---
+<AdminLayout title={`Evaluaciones de ${target.name}`} user={user}>
+  <Tabs id={target.id} current="/intentos" />
+  <DataTable columns={columns} rows={table} total={total} query={query} search="Buscar evaluación" empty="Sin intentos enviados."
+    filters={[
+      { name: 'kind', label: 'Tipo', options: options(KIND_NAMES) },
+      { name: 'passed', label: 'Resultado', options: options(results) },
+    ]} />
+</AdminLayout>

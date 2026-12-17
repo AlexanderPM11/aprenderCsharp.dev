@@ -1,0 +1,38 @@
+---
+// Gráfica SVG sin librerías: barras o línea, con los mismos datos en una tabla desplegable.
+const { title, points, kind = 'bar', unit } = Astro.props;
+const width = 600;
+const height = 200;
+const top = 20;
+const base = height - 24;
+const peak = Math.max(...points.map((p) => p.value));
+const max = Math.max(1, peak);
+const step = width / points.length;
+const x = (i) => (i + 0.5) * step;
+const y = (value) => base - (value / max) * (base - top);
+const total = points.reduce((n, p) => n + p.value, 0);
+const summary = kind === 'line'
+  ? `${title}: ${points[0].value} al principio y ${points.at(-1).value} ahora.`
+  : `${title}: ${total} ${unit} en total, máximo ${peak}.`;
+---
+<figure class="chart">
+  <figcaption>{title}</figcaption>
+  <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary}>
+    <line x1="0" y1={base} x2={width} y2={base} />
+    <text x="0" y="14">máx. {max}</text>
+    {kind === 'line' && <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />}
+    {points.map((p, i) => (kind === 'line'
+      ? <circle cx={x(i)} cy={y(p.value)} r="4"><title>{p.label}: {p.value} {unit}</title></circle>
+      : <rect class="bar" x={x(i) - step * 0.35} y={y(p.value)} width={step * 0.7} height={base - y(p.value)}><title>{p.label}: {p.value} {unit}</title></rect>
+    ))}
+    <text x="0" y={height - 6}>{points[0].label}</text>
+    <text x={width} y={height - 6} text-anchor="end">{points.at(-1).label}</text>
+  </svg>
+  <details>
+    <summary>Ver los datos</summary>
+    <table>
+      <thead><tr><th scope="col">Fecha</th><th scope="col">{unit}</th></tr></thead>
+      <tbody>{points.map((p) => <tr><td>{p.label}</td><td>{p.value}</td></tr>)}</tbody>
+    </table>
+  </details>
+</figure>

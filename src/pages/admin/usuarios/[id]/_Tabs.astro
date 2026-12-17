@@ -1,0 +1,8 @@
+---
+const { id, current } = Astro.props;
+const tabs = [['', 'Ficha'], ['/intentos', 'Evaluaciones'], ['/actividad', 'Actividad']];
+---
+<p><a href="/admin/usuarios">← Usuarios</a></p>
+<nav class="user-tabs" aria-label="Secciones de la cuenta">
+  {tabs.map(([path, label]) => <a href={`/admin/usuarios/${id}${path}`} aria-current={current === path ? 'page' : undefined}>{label}</a>)}
+</nav>

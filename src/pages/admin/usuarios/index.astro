@@ -1,0 +1,54 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DataTable from '../../../components/admin/DataTable.astro';
+import { adminPage, users } from '../../../server/app.js';
+import { tableQuery } from '../../../lib/table.js';
+import { ROLE_NAMES, STATUS_NAMES, STATUS_TONES, options, when } from './_view.js';
+import '../../../styles/admin-users.css';
+
+const user = adminPage(Astro, 'users.view');
+if (user instanceof Response) return user;
+
+const query = tableQuery(Astro.url, {
+  sortable: ['name', 'email', 'role', 'status', 'created_at', 'last_login_at'], defaultSort: 'created_at', defaultDir: 'desc',
+  filters: ['name', 'email', 'status', 'role', 'from', 'to'],
+});
+const filters = query.filters;
+const { rows, total } = users.list(filters, query);
+const columns = [
+  { key: 'name', label: 'Nombre', sortable: true }, { key: 'email', label: 'Correo', sortable: true },
+  { key: 'role', label: 'Rol', sortable: true }, { key: 'status', label: 'Estado', sortable: true },
+  { key: 'created_at', label: 'Registro (UTC)', sortable: true }, { key: 'last_login_at', label: 'Último acceso', sortable: true },
+];
+const table = rows.map((row) => ({
+  name: { text: row.name, href: `/admin/usuarios/${row.id}` }, email: row.email, role: ROLE_NAMES[row.role],
+  status: { badge: STATUS_NAMES[row.status], tone: STATUS_TONES[row.status] },
+  created_at: when(row.created_at), last_login_at: when(row.last_login_at),
+}));
+const selects = [
+  { name: 'status', label: 'Estado', options: options(STATUS_NAMES) },
+  { name: 'role', label: 'Rol', options: options(ROLE_NAMES) },
+];
+---
+<AdminLayout title="Usuarios" user={user}>
+  <p><a href="/admin/usuarios/roles">Roles y permisos</a></p>
+  <form class="table-tools own-filters" method="get" action="/admin/usuarios" role="search">
+    <label>Nombre<input type="search" name="name" value={filters.name} /></label>
+    <label>Correo<input type="search" name="email" value={filters.email} /></label>
+    {selects.map((select) => (
+      <label>{select.label}
+        <select name={select.name}>
+          <option value="">Todos</option>
+          {select.options.map(([value, label]) => <option value={value} selected={filters[select.name] === value}>{label}</option>)}
+        </select>
+      </label>
+    ))}
+    <label>Registrado desde<input type="date" name="from" value={filters.from} /></label>
+    <label>Registrado hasta<input type="date" name="to" value={filters.to} /></label>
+    <input type="hidden" name="sort" value={query.sort} />
+    <input type="hidden" name="dir" value={query.dir} />
+    <button type="submit">Aplicar</button>
+    {Object.values(filters).some(Boolean) && <a class="button secondary" href="/admin/usuarios">Quitar filtros</a>}
+  </form>
+  <DataTable columns={columns} rows={table} total={total} query={query} search={false} empty="Ninguna cuenta coincide." />
+</AdminLayout>
