@@ -1,0 +1,72 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import '../../../../styles/admin-content.css';
+import { adminPage, content, db } from '../../../../server/app.js';
+import { can } from '../../../../server/permissions.js';
+import { ICONS } from '../../../../lib/icons.js';
+
+const user = adminPage(Astro, 'content.view');
+if (user instanceof Response) return user;
+if (!db.prepare('SELECT 1 FROM modules WHERE id = ?').get(Number(Astro.params.id) || 0)) return new Response(null, { status: 404 });
+
+const module = content.getModule(Astro.params.id);
+const exam = content.getExam(module.id);
+const edit = can(user, 'content.edit');
+const api = '/api/admin/content';
+const lessonStates = { published: ['Publicada', 'ok'], draft: ['Borrador', 'off'], archived: ['Archivada', 'bad'] };
+const slug = content.suggestSlug(module.id);
+---
+<AdminLayout title={module.title} user={user}>
+  <p class="crumbs"><a href="/admin/cursos">Cursos</a> / <a href={`/admin/cursos/${module.course.id}`}>{module.course.title}</a> / {module.title}</p>
+
+  {edit && (
+    <form class="content-form" data-content-form={`${api}/modules/${module.id}`}>
+      <div class="content-row">
+        <label>Título<input name="title" required maxlength="200" value={module.title} /></label>
+        <label>Duración<input name="weeks" maxlength="60" value={module.weeks} /></label>
+        <label>Icono<select name="icon">{Object.keys(ICONS).map((name) => <option value={name} selected={name === module.icon}>{name}</option>)}</select></label>
+      </div>
+      <label>Descripción<input name="description" maxlength="500" value={module.description} /></label>
+      <p class="muted">Dirección: /{module.slug} (no se puede cambiar).</p>
+      <button type="submit">Guardar módulo</button>
+    </form>
+  )}
+
+  <h2>Lecciones</h2>
+  <ul class="lesson-list">
+    {module.lessons.map((lesson) => (
+      <li>
+        <a href={`/admin/cursos/leccion/${lesson.id}`}>{lesson.title}</a>
+        <span class:list={['badge-state', lessonStates[lesson.status][1]]}>{lessonStates[lesson.status][0]}</span>
+      </li>
+    ))}
+    {module.lessons.length === 0 && <li class="muted">Sin lecciones.</li>}
+  </ul>
+
+  {edit && (
+    <section>
+      <h2>Nueva lección</h2>
+      <form class="content-form" data-content-form={`${api}/modules/${module.id}/lessons`} data-goto="/admin/cursos/leccion/">
+        <div class="content-row">
+          <label>Título<input name="title" required maxlength="300" /></label>
+          <label>Título corto (menú)<input name="short" required maxlength="80" /></label>
+          <label>Identificador<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value={slug} /></label>
+        </div>
+        <button type="submit">Crear lección</button>
+      </form>
+    </section>
+  )}
+
+  <h2>Examen del módulo</h2>
+  <p class="muted">El sitio pregunta como máximo 10, elegidas al azar. Sin preguntas, el módulo no tiene examen.</p>
+  {edit ? (
+    <div data-questions-url={`${api}/modules/${module.id}/exam`} data-scope="exam">
+      <script type="application/json" is:inline set:html={JSON.stringify(exam).replaceAll('<', '\\u003c')} />
+    </div>
+  ) : (
+    <ol>{exam.map((item) => <li>{item.q}</li>)}</ol>
+  )}
+</AdminLayout>
+<script>
+  import '../../../../scripts/admin-content.js';
+</script>

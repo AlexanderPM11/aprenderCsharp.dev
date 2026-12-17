@@ -150,6 +150,22 @@ export function createContent(db, { now = Date.now } = {}) {
     runnable: (v) => Number(Boolean(v)),
   };
 
+  /** Deja las posiciones de los hermanos en 1..n, en el orden dado. */
+  const renumber = (table, ids) => ids.forEach((id, i) => run(`UPDATE ${table} SET position = ? WHERE id = ?`, i + 1, id));
+  const siblings = (table, column, id) => all(`SELECT id FROM ${table} WHERE ${column} = ? ORDER BY position, id`, id).map((r) => r.id);
+
+  function retired(key) {
+    return Boolean(one('SELECT 1 FROM lessons WHERE key = ?', key) || one('SELECT 1 FROM retired_lesson_keys WHERE key = ?', key));
+  }
+
+  /** Primer identificador libre (ni usado ni retirado) a partir de "base" o de leccion-N. */
+  function freeSlug(moduleSlug, base, from = 1) {
+    for (let n = base ? 2 : from; ; n++) {
+      const slug = base ? `${base.slice(0, 36)}-${n}` : `leccion-${n}`;
+      if (!retired(`${moduleSlug}/${slug}`)) return slug;
+    }
+  }
+
   /** Cursos publicados con sus módulos y lecciones publicadas. Es todo lo que ve el sitio. */
   function publishedTree() {
     const courses = all("SELECT * FROM courses WHERE status = 'published' ORDER BY position, id");
@@ -255,9 +271,45 @@ export function createContent(db, { now = Date.now } = {}) {
       transaction(db, () => { patch('modules', module.id, moduleRules, data); touch(module.course_id); });
     },
 
+    getModule(id) {
+      const module = moduleRow(id);
+      return {
+        ...module,
+        course: courseRow(module.course_id),
+        lessons: all('SELECT id, key, position, title, short, icon, status FROM lessons WHERE module_id = ? ORDER BY position, id', module.id),
+      };
+    },
+
     deleteModule(id) {
       const module = moduleRow(id);
-      transaction(db, () => { run('DELETE FROM modules WHERE id = ?', module.id); touch(module.course_id); });
+      transaction(db, () => {
+        run('DELETE FROM modules WHERE id = ?', module.id);
+        renumber('modules', siblings('modules', 'course_id', module.course_id));
+        touch(module.course_id);
+      });
+    },
+
+    /** Sube o baja un módulo o una lección entre sus hermanos. */
+    move(kind, id, direction) {
+      if (kind !== 'module' && kind !== 'lesson') fail(400, 'Eso no se puede ordenar.');
+      const step = { up: -1, down: 1 }[direction] ?? fail(400, 'Esa dirección no existe.');
+      const table = `${kind}s`;
+      const column = kind === 'module' ? 'course_id' : 'module_id';
+      const row = kind === 'module' ? moduleRow(id) : lessonRow(id);
+      transaction(db, () => {
+        const ids = siblings(table, column, row[column]);
+        const at = ids.indexOf(row.id);
+        if (ids[at + step] === undefined) return;
+        [ids[at], ids[at + step]] = [ids[at + step], ids[at]];
+        renumber(table, ids);
+        touch(kind === 'module' ? row.course_id : moduleRow(row.module_id).course_id);
+      });
+    },
+
+    /** Identificador libre para proponer al crear una lección. */
+    suggestSlug(moduleId) {
+      const module = moduleRow(moduleId);
+      return freeSlug(module.slug, null, siblings('lessons', 'module_id', module.id).length + 1);
     },
 
     getLesson(id) {
@@ -276,9 +328,13 @@ export function createContent(db, { now = Date.now } = {}) {
       const title = lessonRules.title(data.title);
       const short = lessonRules.short(data.short);
       return transaction(db, () => {
-        if (one('SELECT 1 FROM lessons WHERE key = ?', key)) fail(409, 'Ya hay una lección con ese identificador.');
+        const taken = (what) => {
+          const suggestion = freeSlug(module.slug, slug);
+          fail(409, `${what} Elige otro, por ejemplo "${suggestion}".`, { suggestion });
+        };
+        if (one('SELECT 1 FROM lessons WHERE key = ?', key)) taken('Ya hay una lección con ese identificador.');
         // El avance guardado apunta a la clave: reutilizarla daría por hecho lo que nadie hizo.
-        if (one('SELECT 1 FROM retired_lesson_keys WHERE key = ?', key)) fail(409, 'Ese identificador ya lo usó una lección borrada. Elige otro.');
+        if (one('SELECT 1 FROM retired_lesson_keys WHERE key = ?', key)) taken('Ese identificador ya lo usó una lección borrada.');
         const id = insert('INSERT INTO lessons (module_id, key, position, title, short, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
           module.id, key, next('lessons', 'module_id', module.id), title, short, now());
         patch('lessons', id, lessonRules, data);

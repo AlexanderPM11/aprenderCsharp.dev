@@ -1,9 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { service } from '../../server/app.js';
+import { service, db } from '../../server/app.js';
+import { createCertificates } from '../../server/certificates.js';
 
 const certificate = service.verify(Astro.params.code ?? '');
 if (!certificate) Astro.response.status = 404;
+// Revocado: se dice que no vale, sin repetir de quién era.
+const revoked = !certificate && createCertificates(db).isRevoked(Astro.params.code ?? '');
 ---
 <Base title="Verificación de certificado">
   <h1>Verificación de certificado</h1>
@@ -15,7 +18,7 @@ if (!certificate) Astro.response.status = 404;
       <p>Identificador: {certificate.code}</p>
     </div>
   ) : (
-    <p class="card warning">No existe ningún certificado con ese identificador.</p>
+    <p class="card warning">{revoked ? 'Este certificado fue revocado y ya no es válido.' : 'No existe ningún certificado con ese identificador.'}</p>
   )}
   <p><a href="/verificar">Verificar otro</a></p>
 </Base>

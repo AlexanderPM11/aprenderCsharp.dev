@@ -1,8 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
-import { content } from '../server/app.js';
+import { content, currentUser, db } from '../server/app.js';
+import { createCertificates } from '../server/certificates.js';
 
 const courses = content.publishedTree();
+const user = currentUser(Astro);
+const revoked = user ? createCertificates(db).revokedCourses(user.id) : new Set();
 ---
 <Base title="Certificado">
   <h1>Certificado</h1>
@@ -14,6 +17,7 @@ const courses = content.publishedTree();
     return (
       <section data-course={course.id} data-lessons={lessons.map((l) => l.id).join()} data-exams={exams.map((m) => m.examKey).join()}>
         {courses.length > 1 && <h2>{course.title}</h2>}
+        {revoked.has(course.id) && <p class="card warning">Tu certificado de este curso fue revocado. Habla con la persona que administra el curso.</p>}
         <div class="card" data-locked>
           <p data-login-note hidden><a href="/cuenta?volver=/certificado">Inicia sesión</a> para ver tu certificado.</p>
           <p>El certificado se genera solo cuando completas las {lessons.length} lecciones y apruebas los {exams.length} exámenes.</p>

@@ -1,0 +1,34 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import DataTable from '../../../../components/admin/DataTable.astro';
+import '../../../../styles/admin-content.css';
+import { adminPage, content, service } from '../../../../server/app.js';
+import { tableQuery } from '../../../../lib/table.js';
+
+const user = adminPage(Astro, 'content.view');
+if (user instanceof Response) return user;
+const course = content.listCourses().find((c) => c.id === Number(Astro.params.id));
+if (!course) return new Response(null, { status: 404 });
+
+const kinds = { quiz: 'Evaluación', exercise: 'Ejercicio', exam: 'Examen' };
+const query = tableQuery(Astro.url, { sortable: ['date', 'name', 'score'], defaultDir: 'desc', filters: ['kind', 'passed'] });
+const { rows, total } = service.attemptResults(course.id, { ...query, ...query.filters });
+const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+const table = rows.map((row) => ({
+  date: date.format(row.submitted_at), name: row.name, email: row.email, kind: kinds[row.kind], title: row.title,
+  score: `${row.score} %`, passed: { badge: row.passed ? 'Aprobado' : 'No aprobado', tone: row.passed ? 'ok' : 'bad' },
+}));
+---
+<AdminLayout title="Notas y resultados" user={user}>
+  <p class="crumbs"><a href="/admin/cursos">Cursos</a> / <a href={`/admin/cursos/${course.id}`}>{course.title}</a> / Notas</p>
+  <DataTable rows={table} total={total} query={query} search="Buscar por nombre o correo"
+    columns={[
+      { key: 'date', label: 'Fecha (UTC)', sortable: true }, { key: 'name', label: 'Persona', sortable: true },
+      { key: 'email', label: 'Correo' }, { key: 'kind', label: 'Tipo' }, { key: 'title', label: 'Lección o módulo' },
+      { key: 'score', label: 'Nota', sortable: true }, { key: 'passed', label: 'Resultado' },
+    ]}
+    filters={[
+      { name: 'kind', label: 'Tipo', options: Object.entries(kinds) },
+      { name: 'passed', label: 'Resultado', options: [['1', 'Aprobado'], ['0', 'No aprobado']] },
+    ]} />
+</AdminLayout>

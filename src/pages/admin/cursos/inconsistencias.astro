@@ -1,0 +1,30 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import '../../../styles/admin-content.css';
+import { adminPage, service } from '../../../server/app.js';
+import { can } from '../../../server/permissions.js';
+
+const user = adminPage(Astro, 'content.view');
+if (user instanceof Response) return user;
+
+const found = service.inconsistencies().toSorted((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
+const issue = can(user, 'certificates.manage');
+---
+<AdminLayout title="Inconsistencias" user={user}>
+  <p class="crumbs"><a href="/admin/cursos">Cursos</a> / Inconsistencias</p>
+  <p class="muted">Se revisan el contenido y el avance cada vez que abres esta página.</p>
+  <p role="status">{found.length === 0 ? 'No se encontraron problemas.' : found.length === 1 ? '1 problema' : `${found.length} problemas`}</p>
+  <ul class="issue-list">
+    {found.map((item) => (
+      <li>
+        <span class:list={['badge-state', item.level === 'error' ? 'bad' : 'off']}>{item.level === 'error' ? 'Error' : 'Aviso'}</span>
+        <span>{item.message}</span>
+        {item.href && <a href={item.href}>Revisar</a>}
+        {issue && item.code === 'certificate.missing' && (
+          <button type="button" class="secondary" data-action="/api/admin/content/certificates/issue"
+            data-body={JSON.stringify({ userId: item.userId, courseId: item.courseId })}>Emitir certificado</button>
+        )}
+      </li>
+    ))}
+  </ul>
+</AdminLayout>

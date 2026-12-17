@@ -3,7 +3,7 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { RULES } from '../lib/rules.js';
 import { ServiceError, fail } from './errors.js';
 import { sha256, hashPassword, samePassword } from './passwords.js';
-import { createContent } from './content.js';
+import { createContent, validateQuestion } from './content.js';
 import { createSettings } from './settings.js';
 
 export { ServiceError, RULES };
@@ -103,20 +103,148 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
     }
   }
 
-  /** Emite el certificado del curso si todo lo publicado está aprobado. */
-  function issueCertificate(userId, courseId) {
-    if (one('SELECT 1 FROM certificates WHERE user_id = ? AND course_id = ?', userId, courseId)) return;
-    const course = content.publishedTree().find((c) => c.id === courseId);
-    if (!course) return;
+  /** ¿Tiene esta persona todo lo publicado del curso completado y aprobado? */
+  function meets(userId, course) {
     const done = completed(userId);
     const exams = passedTargets(userId, 'exam');
+    return course.modules.every((m) => m.lessons.every((l) => done.includes(l.id)) && (!m.hasExam || exams.includes(m.examKey)));
+  }
+
+  /** Emite el certificado del curso si todo lo publicado está aprobado. Devuelve si lo emitió. */
+  function issueCertificate(userId, courseId) {
+    if (one('SELECT 1 FROM certificates WHERE user_id = ? AND course_id = ?', userId, courseId)) return false;
+    const course = content.publishedTree().find((c) => c.id === courseId);
+    if (!course || !meets(userId, course)) return false;
     const lessons = course.modules.flatMap((m) => m.lessons);
     const required = course.modules.filter((m) => m.hasExam);
-    if (!lessons.every((l) => done.includes(l.id)) || !required.every((m) => exams.includes(m.examKey))) return;
     const code = `CS-${randomBytes(6).toString('hex').toUpperCase().match(/.{4}/g).join('-')}`;
     run(`INSERT INTO certificates (code, user_id, course_id, name, issued_at, course_title, lesson_count, exam_count)
       SELECT ?, id, ?, name, ?, ?, ?, ? FROM users WHERE id = ?`,
     code, courseId, now(), course.title, lessons.length, required.length, userId);
+    return true;
+  }
+
+  // ----- Informes del panel -----
+
+  /** Claves de lecciones y exámenes de un curso, publicadas o no. */
+  const LESSON_KEYS = 'SELECT l.key FROM lessons l JOIN modules m ON m.id = l.module_id WHERE m.course_id = ?';
+  const EXAM_KEYS = 'SELECT exam_key FROM modules WHERE course_id = ?';
+  const ofCourse = (a) => `((${a}kind IN ('quiz', 'exercise') AND ${a}target IN (${LESSON_KEYS})) OR (${a}kind = 'exam' AND ${a}target IN (${EXAM_KEYS})))`;
+
+  /** Matriculada = cuenta con cualquier actividad en el curso. */
+  function courseStats(courseId) {
+    const course = content.getCourse(courseId);
+    const id = course.id;
+    const { n: enrolled } = one(`SELECT COUNT(*) AS n FROM (
+        SELECT user_id FROM completions WHERE lesson_id IN (${LESSON_KEYS})
+        UNION SELECT user_id FROM attempts WHERE ${ofCourse('')}
+        UNION SELECT user_id FROM certificates WHERE course_id = ?)`, id, id, id, id);
+    const certified = one('SELECT COUNT(*) AS n FROM certificates WHERE course_id = ? AND revoked_at IS NULL', id).n;
+    const done = new Map(all(`SELECT lesson_id, COUNT(*) AS n FROM completions WHERE lesson_id IN (${LESSON_KEYS}) GROUP BY lesson_id`, id)
+      .map((r) => [r.lesson_id, r.n]));
+    const lessons = course.modules.flatMap((m) => m.lessons.map((l) => ({
+      id: l.id, key: l.key, title: l.title, status: l.status, module: m.title, completed: done.get(l.key) ?? 0,
+    })));
+    const titles = titlesOf(id);
+    const evaluations = all(`SELECT kind, target, COUNT(*) AS attempts, COUNT(DISTINCT user_id) AS people,
+        COUNT(DISTINCT CASE WHEN passed = 1 THEN user_id END) AS passed, CAST(ROUND(AVG(score)) AS INTEGER) AS average
+      FROM attempts WHERE submitted_at IS NOT NULL AND ${ofCourse('')} GROUP BY target, kind ORDER BY target, kind DESC`, id, id)
+      .map((row) => ({ ...row, title: titles.get(row.target) }));
+    return { course, enrolled, certified, lessons, evaluations };
+  }
+
+  /** Nombre legible de cada objetivo de evaluación de un curso. */
+  const titlesOf = (courseId) => new Map([
+    ...all('SELECT l.key AS target, l.title FROM lessons l JOIN modules m ON m.id = l.module_id WHERE m.course_id = ?', courseId).map((r) => [r.target, r.title]),
+    ...all('SELECT exam_key AS target, title FROM modules WHERE course_id = ?', courseId).map((r) => [r.target, r.title]),
+  ]);
+
+  /** Intentos calificados de un curso, con búsqueda, filtros, orden y paginación. */
+  function attemptResults(courseId, { q = '', kind = '', passed = '', sort = 'date', dir = 'desc', limit = 25, offset = 0 } = {}) {
+    const course = content.getCourse(courseId);
+    const where = ['a.submitted_at IS NOT NULL', ofCourse('a.')];
+    const args = [course.id, course.id];
+    if (q) {
+      const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+      where.push("(u.name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\')");
+      args.push(like, like);
+    }
+    if (kind) { where.push('a.kind = ?'); args.push(kind); }
+    if (passed !== '') { where.push('a.passed = ?'); args.push(Number(passed)); }
+    const from = `FROM attempts a JOIN users u ON u.id = a.user_id WHERE ${where.join(' AND ')}`;
+    const column = { date: 'a.submitted_at', name: 'u.name', score: 'a.score' }[sort] ?? 'a.submitted_at';
+    const titles = titlesOf(course.id);
+    return {
+      total: one(`SELECT COUNT(*) AS n ${from}`, ...args).n,
+      rows: all(`SELECT u.name, u.email, a.kind, a.target, a.score, a.passed, a.submitted_at ${from}
+          ORDER BY ${column} ${dir === 'asc' ? 'ASC' : 'DESC'}, a.submitted_at DESC LIMIT ? OFFSET ?`, ...args, limit, offset)
+        .map((row) => ({ ...row, title: titles.get(row.target) })),
+    };
+  }
+
+  /** Problemas de contenido y de avance: { level: 'error'|'warning', code, message, href?, userId?, courseId? }. */
+  function inconsistencies() {
+    const found = [];
+    const add = (level, code, message, extra = {}) => found.push({ level, code, message, ...extra });
+    const courses = content.listCourses();
+    const tree = content.publishedTree();
+
+    for (const course of courses.filter((c) => c.status === 'published')) {
+      if (!tree.some((c) => c.id === course.id)) {
+        add('warning', 'course.invisible', `El curso "${course.title}" está publicado, pero no se ve: no tiene lecciones publicadas.`, { href: `/admin/cursos/${course.id}` });
+      }
+    }
+    for (const m of all(`SELECT m.id, m.title, c.title AS course, c.status,
+        COUNT(l.id) AS lessons, COUNT(l.id) FILTER (WHERE l.status = 'published') AS published
+      FROM modules m JOIN courses c ON c.id = m.course_id LEFT JOIN lessons l ON l.module_id = m.id GROUP BY m.id ORDER BY c.position, m.position`)) {
+      const href = `/admin/cursos/modulo/${m.id}`;
+      if (!m.lessons) add('warning', 'module.empty', `El módulo "${m.title}" (${m.course}) no tiene lecciones.`, { href });
+      else if (!m.published && m.status === 'published') add('warning', 'module.hidden', `El módulo "${m.title}" (${m.course}) no se ve: ninguna de sus lecciones está publicada.`, { href });
+    }
+    for (const l of all(`SELECT l.id, l.title, l.explanation,
+        EXISTS (SELECT 1 FROM questions q WHERE q.lesson_id = l.id) AS evaluated
+      FROM lessons l WHERE l.status = 'published' ORDER BY l.module_id, l.position`)) {
+      const href = `/admin/cursos/leccion/${l.id}`;
+      if (!l.explanation.trim()) add('warning', 'lesson.noExplanation', `La lección "${l.title}" está publicada sin explicación: se muestra como "en preparación".`, { href });
+      if (!l.evaluated) add('warning', 'lesson.noEvaluation', `La lección "${l.title}" no tiene evaluación ni ejercicio: se completa sin demostrar nada.`, { href });
+    }
+    for (const q of all('SELECT id, scope, lesson_id, module_id, data FROM questions ORDER BY id')) {
+      try {
+        validateQuestion(JSON.parse(q.data), q.scope);
+      } catch (error) {
+        const href = q.scope === 'exam' ? `/admin/cursos/modulo/${q.module_id}` : `/admin/cursos/leccion/${q.lesson_id}`;
+        add('error', 'question.invalid', `La pregunta ${q.id} está dañada. ${error.message}`, { href });
+      }
+    }
+
+    for (const row of all(`SELECT target AS key, COUNT(*) AS n FROM (
+        SELECT lesson_id AS target FROM completions WHERE lesson_id NOT IN (SELECT key FROM lessons)
+        UNION ALL SELECT target FROM attempts WHERE kind IN ('quiz', 'exercise') AND target NOT IN (SELECT key FROM lessons)
+        UNION ALL SELECT target FROM attempts WHERE kind = 'exam' AND target NOT IN (SELECT exam_key FROM modules)
+      ) GROUP BY target ORDER BY target`)) {
+      add('warning', 'progress.orphan', `Hay ${row.n} registros de avance de "${row.key}", que ya no existe.`);
+    }
+    // Lecciones dadas por completadas sin la evaluación que hoy exigen (suele ser contenido añadido después).
+    for (const row of all(`SELECT l.id, l.title, q.scope, COUNT(DISTINCT c.user_id) AS n
+      FROM completions c JOIN lessons l ON l.key = c.lesson_id JOIN questions q ON q.lesson_id = l.id
+      WHERE NOT EXISTS (SELECT 1 FROM attempts a WHERE a.user_id = c.user_id AND a.kind = q.scope AND a.target = l.key AND a.passed = 1)
+      GROUP BY l.id, q.scope ORDER BY l.id`)) {
+      add('warning', 'progress.unmetCompletion',
+        `${row.n} persona(s) completaron "${row.title}" sin aprobar ${row.scope === 'quiz' ? 'su evaluación' : 'su ejercicio'} actual.`,
+        { href: `/admin/cursos/leccion/${row.id}` });
+    }
+    for (const c of all('SELECT code FROM certificates WHERE course_id NOT IN (SELECT id FROM courses) OR course_title IS NULL')) {
+      add('error', 'certificate.broken', `El certificado ${c.code} no tiene curso o le faltan datos.`, { href: `/admin/certificados/${c.code}` });
+    }
+    for (const course of tree) {
+      const candidates = all(`SELECT u.id, u.email FROM users u
+        WHERE EXISTS (SELECT 1 FROM completions x WHERE x.user_id = u.id AND x.lesson_id IN (${LESSON_KEYS}))
+          AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c.user_id = u.id AND c.course_id = ?)`, course.id, course.id);
+      for (const user of candidates.filter((u) => meets(u.id, course))) {
+        add('error', 'certificate.missing', `${user.email} cumple todo "${course.title}" y no tiene certificado.`, { userId: user.id, courseId: course.id });
+      }
+    }
+    return found;
   }
 
   function certificateOf(row) {
@@ -244,6 +372,11 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
       run('INSERT OR IGNORE INTO completions VALUES (?, ?, ?)', userId, lesson.key, now());
       issueCertificate(userId, one('SELECT course_id FROM modules WHERE id = ?', lesson.module_id).course_id);
     },
+
+    issueCertificate,
+    courseStats,
+    attemptResults,
+    inconsistencies,
 
     verify(code) {
       return certificateOf(one('SELECT * FROM certificates WHERE code = ?', String(code).trim().toUpperCase()));

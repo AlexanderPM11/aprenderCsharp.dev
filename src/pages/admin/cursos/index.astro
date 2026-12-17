@@ -1,0 +1,58 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DataTable from '../../../components/admin/DataTable.astro';
+import '../../../styles/admin-content.css';
+import { adminPage, content, service } from '../../../server/app.js';
+import { can } from '../../../server/permissions.js';
+import { tableQuery, paginate } from '../../../lib/table.js';
+
+const user = adminPage(Astro, 'content.view');
+if (user instanceof Response) return user;
+
+const states = { published: ['Publicado', 'ok'], draft: ['Borrador', 'off'], archived: ['Archivado', 'bad'] };
+const query = tableQuery(Astro.url, { sortable: ['position', 'title', 'status', 'lessons'], filters: ['status'] });
+const found = paginate(content.listCourses(), query, { search: ['title', 'slug'] });
+const rows = found.rows.map((course) => {
+  const stats = service.courseStats(course.id);
+  return {
+    position: course.position,
+    title: { text: course.title, href: `/admin/cursos/${course.id}` },
+    status: { badge: states[course.status][0], tone: states[course.status][1] },
+    modules: course.modules,
+    lessons: `${course.published_lessons} de ${course.lessons}`,
+    enrolled: stats.enrolled,
+    certified: stats.certified,
+  };
+});
+---
+<AdminLayout title="Cursos" user={user}>
+  <p class="toolbar">
+    <a class="button secondary" href="/admin/certificados">Certificados emitidos</a>
+    <a class="button secondary" href="/admin/cursos/inconsistencias">Inconsistencias</a>
+  </p>
+  <DataTable rows={rows} total={found.total} query={query} search="Buscar por título o identificador"
+    columns={[
+      { key: 'position', label: 'N.º', sortable: true }, { key: 'title', label: 'Curso', sortable: true },
+      { key: 'status', label: 'Estado', sortable: true }, { key: 'modules', label: 'Módulos' },
+      { key: 'lessons', label: 'Lecciones publicadas', sortable: true }, { key: 'enrolled', label: 'Matriculados' },
+      { key: 'certified', label: 'Certificados' },
+    ]}
+    filters={[{ name: 'status', label: 'Estado', options: Object.entries(states).map(([value, [label]]) => [value, label]) }]} />
+
+  {can(user, 'content.edit') && (
+    <section>
+      <h2>Nuevo curso</h2>
+      <form class="content-form" data-content-form="/api/admin/content/courses" data-goto="/admin/cursos/">
+        <div class="content-row">
+          <label>Título<input name="title" required maxlength="200" /></label>
+          <label>Identificador (minúsculas, números y guiones)<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
+        </div>
+        <label>Descripción<textarea name="description" rows="2" maxlength="2000"></textarea></label>
+        <button type="submit">Crear curso</button>
+      </form>
+    </section>
+  )}
+</AdminLayout>
+<script>
+  import '../../../scripts/admin-content.js';
+</script>
