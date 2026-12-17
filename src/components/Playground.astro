@@ -8,7 +8,7 @@ const numbers = code.split('\n').map((_, i) => i + 1).join('\n');
 ---
 <dialog class:list={['vs', { 'vs-page': page }]} data-playground open aria-label="Editor de C#">
   <div class="vs-title">
-    <span>Program.cs — Playground de C#</span>
+    <span class="vs-title-text">Program.cs — Playground de C#</span>
     {!page && (
       <span class="vs-window">
         <button type="button" data-open-big aria-label="Abrir en grande" title="Abrir en grande">⤢ <span>Ampliar</span></button>
@@ -17,10 +17,10 @@ const numbers = code.split('\n').map((_, i) => i + 1).join('\n');
     )}
   </div>
   <div class="vs-tabs">
-    <span class="vs-tab"><i aria-hidden="true">C#</i> Program.cs</span>
+    <span class="vs-tab"><i aria-hidden="true">C#</i> <span class="vs-file">Program.cs</span></span>
     <span class="vs-actions">
-      <button type="button" data-restore title="Volver al código original">↺ Restablecer</button>
-      <button type="button" class="vs-run" data-run title="Ctrl + Enter">▶ Ejecutar</button>
+      <button type="button" data-restore title="Volver al código original" aria-label="Restablecer código">↺ Restablecer</button>
+      <button type="button" class="vs-run" data-run title="Ctrl + Enter" aria-keyshortcuts="Control+Enter">▶ Ejecutar</button>
     </span>
   </div>
   <div class="vs-main">
@@ -33,7 +33,7 @@ const numbers = code.split('\n').map((_, i) => i + 1).join('\n');
     </div>
     <div class="vs-panel">
       <div class="vs-panel-head"><span>TERMINAL</span><span role="status" data-run-status></span></div>
-      <p class="vs-hint" data-run-hint>Pulsa Ejecutar o Ctrl + Enter. La primera vez se descarga el compilador (varios megas).</p>
+      <p class="vs-hint" data-run-hint>Pulsa Ejecutar<span class="vs-hint-extra"> o Ctrl + Enter</span>. La primera vez se descarga el compilador (varios megas).</p>
       <div data-run-result hidden><pre tabindex="0" aria-live="polite" data-run-output></pre></div>
     </div>
   </div>

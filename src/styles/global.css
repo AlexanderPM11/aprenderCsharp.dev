@@ -159,13 +159,14 @@ figure.diagram, section.diagram { margin: 1.75rem 0; overflow-x: auto; }
 .vs button.vs-run:hover { background: #128c45; }
 .vs :focus-visible { outline: 2px solid #3794ff; outline-offset: -2px; }
 .vs-title { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .5rem .25rem .9rem; background: #323233; color: #bbbbbb; font: .8rem system-ui, sans-serif; }
-.vs-window { display: flex; gap: .25rem; }
+.vs-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-window { display: flex; gap: .25rem; flex: none; }
 .vs-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; background: #252526; padding-right: .5rem; }
 .vs-tab { padding: .45rem 1.1rem; background: #1e1e1e; color: #fff; border-top: 2px solid #3794ff; font: .8rem system-ui, sans-serif; }
 .vs-tab i { font-style: normal; font-weight: 700; color: #4ec9b0; margin-right: .35rem; }
 .vs-actions { display: flex; gap: .4rem; }
-.vs-main { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.vs-scroll { display: flex; align-items: flex-start; overflow: auto; flex: 1; min-height: 0; max-height: 34rem; }
+.vs-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; flex: 1; }
+.vs-scroll { display: flex; align-items: flex-start; overflow: auto; flex: 1; min-height: 0; max-height: 34rem; overscroll-behavior: contain; }
 .vs-code { position: relative; flex: 1 0 auto; }
 /* La caja de texto y los colores comparten medidas exactas para quedar alineados. */
 .vs pre.vs-colors, .vs-code textarea, .vs pre.vs-gutter { margin: 0; border: 0; border-radius: 0; padding: .75rem 1rem; font: inherit; line-height: 1.6; letter-spacing: 0; white-space: pre; tab-size: 4; font-variant-ligatures: none; }
@@ -199,6 +200,53 @@ figure.diagram, section.diagram { margin: 1.75rem 0; overflow-x: auto; }
 body.bare { padding-left: 0; }
 body.bare .topbar { margin-left: 0; }
 .vs-page { height: calc(100dvh - var(--header) - 1.5rem); margin: .75rem; width: auto; font-size: 1rem; }
+
+/* ---------- Playground en móvil: se adapta a la pantalla, táctil y sin desbordes ---------- */
+@media (max-width: 48rem), (max-height: 32rem) and (pointer: coarse) {
+  body.bare { overflow: hidden; }
+  body:has(.vs:modal) { overflow: hidden; }
+  .vs { max-width: 100%; min-width: 0; margin: .75rem 0; border-radius: .75rem; }
+  .vs-title { padding: .35rem .5rem .35rem .75rem; font-size: .78rem; }
+  .vs-window button { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0; font-size: 1rem; }
+  .vs-tabs { flex-wrap: nowrap; gap: .5rem; padding: .45rem .5rem; }
+  .vs-tab { min-width: 2.5rem; padding: .5rem .65rem; text-align: center; font-size: .8rem; }
+  .vs-tab .vs-file, .vs-hint-extra { display: none; }
+  .vs-actions { flex: 1 1 auto; justify-content: flex-end; gap: .4rem; min-width: 0; }
+  .vs-actions button { flex: 0 1 auto; min-height: 2.75rem; padding: .5rem .75rem; font-size: .85rem; white-space: nowrap; }
+  .vs-actions .vs-run { flex: 1 1 auto; max-width: 12rem; font-weight: 700; }
+  /* 16 px evita que iOS haga zoom al enfocar el editor. */
+  .vs pre.vs-colors, .vs-code textarea, .vs pre.vs-gutter { padding: .65rem .75rem; font-size: 1rem; line-height: 1.55; }
+  .vs pre.vs-colors { padding-right: 2.5rem; }
+  .vs-code textarea { padding-right: 2.5rem; }
+  .vs pre.vs-gutter { min-width: 2.9rem; padding-right: .5rem; padding-left: .35rem; }
+  /* El área editable ocupa todo el alto visible, no solo las líneas con texto. */
+  .vs-scroll { align-items: stretch; }
+  .vs-code { min-height: 100%; }
+  .vs-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: .5rem .75rem .65rem; max-height: 34svh; }
+  .vs-panel-head { gap: .75rem; margin-bottom: .35rem; font-size: .72rem; }
+  .vs-hint { font-size: .82rem; line-height: 1.45; }
+  .vs-panel [data-run-result] { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .vs-panel pre { overflow: visible; overflow-wrap: anywhere; font-size: .82rem; line-height: 1.55; }
+  .vs-status { padding: .2rem .75rem; font-size: .68rem; }
+  .vs-status span:not([data-cursor]) { display: none; }
+
+  /* En una lección: editor con altura propia y terminal debajo. */
+  .vs:not(.vs-page):not(:modal) .vs-scroll { flex: none; height: clamp(13rem, 46svh, 28rem); max-height: none; }
+  .vs:not(.vs-page):not(:modal) .vs-panel { max-height: 30svh; }
+
+  /* Ampliado (modal) y página /playground: pantalla completa y terminal siempre visible. */
+  .vs:modal { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; font-size: 1rem; }
+  .vs:modal .vs-title { padding-top: calc(.35rem + env(safe-area-inset-top)); }
+  .vs-page { width: 100%; height: calc(100dvh - var(--header)); max-width: 100%; margin: 0; border: 0; border-radius: 0; }
+  .vs-page .vs-title { display: none; }
+  .vs:modal .vs-main, .vs-page .vs-main { flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  .vs:modal .vs-scroll, .vs-page .vs-scroll { flex: 1 1 auto; height: auto; min-height: 0; max-height: none; }
+  .vs:modal .vs-panel, .vs-page .vs-panel { flex: 0 0 auto; width: auto; min-height: 0; max-height: 40%; border-top: 1px solid #3c3c3c; border-left: 0; }
+  .vs:modal .vs-status, .vs-page .vs-status { padding-bottom: max(.2rem, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 22.5rem) {
+  .vs-actions button { padding-inline: .5rem; font-size: .8rem; }
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .account { font-size: .85rem; font-weight: 600; text-decoration: none; white-space: nowrap; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
 .checklist { list-style: none; padding: 0; }
