@@ -29,6 +29,9 @@ npm run check:links        # después de build
 | `DATABASE_PATH` | archivo de la base de datos | `<DATA_DIR>/course.db` |
 | `QUIZ_COOLDOWN_SECONDS` | espera tras un intento fallido | `30` |
 | `PUBLIC_URL` | dirección pública, p. ej. `https://curso.midominio.com` (sale en el PDF) | la de la petición |
+| `BACKUP_KEY` | clave de cifrado de las copias de seguridad; si falta, se genera `DATA_DIR/backup.key` (guárdala fuera del servidor: sin ella no se restaura) | generada |
+| `NOTIFY_WEBHOOK_URL` | aviso opcional al terminar o fallar una copia | ninguno |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_ADDRESS`, `SMTP_FROM_NAME`, `SMTP_USE_SSL`, `CONTACT_RECIPIENT_EMAIL` | correo saliente para "Reportar un error"; pueden ir en un archivo `.env` (ignorado por git) | sin correo |
 | `PORT`, `HOST` | dónde escucha `npm start` | Astro |
 
 Al publicar: define `PUBLIC_URL` y usa HTTPS. Si hay un proxy delante, el límite de intentos de acceso ve la dirección del
@@ -53,3 +56,7 @@ Las acciones de administración quedan en un registro de auditoría que no se pu
 El contenido está en la base de datos. `src/server/seed/` solo llena una base **vacía**: cambiar
 esos archivos no modifica una base que ya existe. El formato de las preguntas sigue en
 `odd/bank-guide.md`. Los proyectos y el glosario siguen en `src/data/`.
+
+## Licencia
+
+MIT. Consulta el archivo LICENSE.
