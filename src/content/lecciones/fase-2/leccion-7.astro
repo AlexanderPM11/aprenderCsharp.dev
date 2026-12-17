@@ -1,0 +1,129 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using OpenTelemetry.Trace; // paquetes: Serilog.AspNetCore y OpenTelemetry
+using Serilog;
+using Serilog.Context;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseSerilog((contexto, config) => config
+    .Enrich.FromLogContext()
+    .WriteTo.Console(outputTemplate: "[{Level:u3}] {CorrelationId} {Message:lj}{NewLine}{Exception}"));
+builder.Services.AddHealthChecks();
+builder.Services.AddOpenTelemetry().WithTracing(t => t
+    .AddAspNetCoreInstrumentation().AddConsoleExporter());
+var app = builder.Build();
+app.Use(async (context, next) =>
+{   // usa el id que llega o crea uno nuevo
+    var id = context.Request.Headers["X-Correlation-Id"].FirstOrDefault() ?? Guid.NewGuid().ToString();
+    context.Response.Headers["X-Correlation-Id"] = id;
+    using (LogContext.PushProperty("CorrelationId", id)) await next(context);
+});
+app.MapHealthChecks("/health"); // responde "Healthy" si está bien
+app.MapGet("/pedidos/{numero:int}", (int numero, ILogger<Program> logger) =>
+{
+    logger.LogInformation("Consultando pedido {PedidoId}", numero);
+    return Results.Ok();
+});
+app.Run();`;
+
+const estructurado = String.raw`// Texto suelto: difícil de buscar
+logger.LogInformation($"El pedido {numero} costó {total}");
+
+// Estructurado: PedidoId y Total se guardan como datos aparte
+logger.LogInformation("Pedido {PedidoId} por {Total}", numero, total);`;
+---
+<LessonBody
+  objectives={[
+    'Escribir registros útiles con Serilog y unirlos con un correlation id.',
+    'Saber si tu aplicación está sana mediante health checks.',
+    'Entender qué son las trazas, las métricas y OpenTelemetry.',
+  ]}
+  analogy="Un paquete enviado por mensajería tiene un número de seguimiento. En cada punto anotan la hora y el lugar. Si se pierde, buscas ese número y ves todo su recorrido. Además, la empresa revisa cada día que sus camiones arranquen."
+  definition="La observabilidad es la capacidad de entender qué pasa dentro de un programa en marcha a partir de los datos que emite: registros, métricas y trazas."
+  code={code}
+  warning="Escribir contraseñas, tokens o datos personales en los registros. Mucha gente puede leerlos y se guardan mucho tiempo. Registra identificadores, no secretos."
+  quiz={[
+    {
+      q: '¿Qué ventaja tiene un log estructurado?',
+      options: ['Puedes buscar y filtrar por sus datos, como el número de pedido', 'Ocupa siempre menos espacio', 'No hace falta guardarlo'],
+      answer: 0,
+      why: 'Cada dato se guarda con su nombre, así que una herramienta puede pedir todos los registros de un pedido concreto.',
+    },
+    {
+      q: '¿Para qué sirve un correlation id?',
+      options: ['Para identificar la contraseña del usuario', 'Para reconocer todos los registros de una misma petición', 'Para limitar las peticiones'],
+      answer: 1,
+      why: 'Con miles de peticiones mezcladas, ese identificador permite separar la historia de una sola.',
+    },
+    {
+      q: '¿Qué es una traza?',
+      options: ['Un número que cuenta peticiones por segundo', 'Una copia de seguridad', 'El recorrido de una petición, con sus pasos y lo que tardó cada uno'],
+      answer: 2,
+      why: 'La traza muestra por dónde pasó la petición y dónde se gastó el tiempo. El conteo por segundo es una métrica.',
+    },
+  ]}
+>
+  <p>Este tema tiene dos partes. <strong>Parte 1</strong>: los registros. <strong>Parte 2</strong>: salud, métricas y trazas.</p>
+
+  <h3>Parte 1: registros (logs)</h3>
+  <p>Cuando tu programa está en un servidor, no puedes mirar dentro. Necesitas que él te cuente lo que hace. Eso es la <strong>observabilidad</strong>.</p>
+  <p>Un <strong>log</strong> (registro) es una línea que anota algo que ocurrió. Cada uno tiene un <strong>nivel</strong> de importancia: Debug (detalle), Information (normal), Warning (aviso) y Error (fallo).</p>
+  <p>.NET ya trae <code>ILogger</code> para escribir logs. <strong>Serilog</strong> es un paquete que se conecta a él y facilita enviarlos a consola, archivos u otros sistemas.</p>
+
+  <h3>Logs estructurados</h3>
+  <p>Un <strong>log estructurado</strong> guarda el mensaje y, aparte, cada dato con su nombre.</p>
+  <pre tabindex="0"><code>{estructurado}</code></pre>
+  <p>Fíjate: en la segunda forma no se usa <code>$</code>. Los nombres entre llaves se rellenan con los valores en orden.</p>
+
+  <h3>Correlation id</h3>
+  <p>Un <strong>correlation id</strong> (identificador de correlación) es un código que acompaña a una petición en todos sus registros.</p>
+  <p>Si envías al ejemplo la petición <code>/pedidos/7</code> con la cabecera <code>X-Correlation-Id: abc-123</code>, entre las líneas de la consola verás:</p>
+  <pre tabindex="0"><code>[INF] abc-123 Consultando pedido 7</code></pre>
+  <p>Una <strong>cabecera</strong> es un dato extra que viaja con la petición. <code>X-Correlation-Id</code> es un nombre común, no una norma obligatoria.</p>
+  <p>Como ese texto lo envía el cliente, en un sistema real limita su longitud y los caracteres permitidos.</p>
+
+  <h3>Parte 2: health checks</h3>
+  <p>Un <strong>health check</strong> (revisión de salud) es un endpoint (dirección que atiende la API) que responde si la aplicación está bien. Otros sistemas lo consultan cada pocos segundos para reiniciarla o dejar de enviarle visitas.</p>
+  <p>El ejemplo solo comprueba que la aplicación responde. Puedes añadir revisiones propias, por ejemplo que la base de datos conteste.</p>
+  <p>Conviene separar dos preguntas: ¿está viva? (<em>liveness</em>) y ¿está lista para recibir trabajo? (<em>readiness</em>). Si la base de datos cae, reiniciar la aplicación no la arregla.</p>
+
+  <h3>OpenTelemetry</h3>
+  <p><strong>OpenTelemetry</strong> es un estándar abierto para recoger tres tipos de señales y enviarlas a la herramienta que elijas:</p>
+  <table>
+    <thead><tr><th>Señal</th><th>Responde a</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td>Logs</td><td>¿Qué pasó?</td><td>“Falló el pago 7”.</td></tr>
+      <tr><td>Métricas (números medidos)</td><td>¿Cuánto y con qué frecuencia?</td><td>Peticiones por segundo.</td></tr>
+      <tr><td>Trazas</td><td>¿Por dónde pasó y cuánto tardó?</td><td>API 20 ms, base de datos 300 ms.</td></tr>
+    </tbody>
+  </table>
+  <p>El ejemplo recoge solo trazas y las escribe en la consola, para aprender. En un sistema real se envían con el protocolo <strong>OTLP</strong> (el formato de envío de OpenTelemetry) a una herramienta que las dibuja.</p>
+  <p>Los paquetes que usa el ejemplo son <code>Serilog.AspNetCore</code>, <code>OpenTelemetry.Extensions.Hosting</code>, <code>OpenTelemetry.Instrumentation.AspNetCore</code> y <code>OpenTelemetry.Exporter.Console</code>.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 240" role="img" aria-label="La aplicación emite logs, métricas y trazas hacia una herramienta de observación. Además, un vigilante consulta el health check para saber si está sana.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="10" y="85" width="140" height="70" rx="8" />
+      <rect x="230" y="15" width="130" height="44" rx="8" />
+      <rect x="230" y="75" width="130" height="44" rx="8" />
+      <rect x="230" y="135" width="130" height="44" rx="8" />
+      <rect x="440" y="75" width="150" height="44" rx="8" />
+      <rect x="230" y="190" width="130" height="44" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <path d="M150 100 L230 37 M360 37 L440 90" />
+      <path d="M150 115 L230 97 M360 97 H440" />
+      <path d="M150 128 L230 155 M360 157 L440 108" />
+      <path d="M230 212 H80 V157 M74 167 L80 157 L86 167" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="80" y="126">Tu API</text>
+      <text x="295" y="43">Logs</text>
+      <text x="295" y="103">Métricas</text>
+      <text x="295" y="163">Trazas</text>
+      <text x="295" y="218">Vigilante</text>
+      <text x="515" y="103">Paneles</text>
+      <text x="155" y="203">/health</text>
+    </g>
+  </svg>
+</LessonBody>

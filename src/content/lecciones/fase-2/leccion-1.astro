@@ -1,0 +1,137 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`var builder = WebApplication.CreateBuilder(args); // prepara la app
+var app = builder.Build();                        // la construye
+
+// Middleware A: ve todas las peticiones
+app.Use(async (context, next) =>
+{
+    Console.WriteLine("A: entra");
+    await next(context); // pasa al siguiente paso
+    Console.WriteLine("A: sale");
+});
+
+app.MapGet("/hola", () =>
+{
+    Console.WriteLine("Endpoint: preparo la respuesta");
+    return "Hola";
+})
+.AddEndpointFilter(async (context, next) => // filtro: solo de /hola
+{
+    Console.WriteLine("Filtro: antes");
+    var resultado = await next(context);
+    Console.WriteLine("Filtro: después");
+    return resultado;
+});
+app.Run(); // enciende el servidor y espera peticiones`;
+
+const output = `A: entra
+Filtro: antes
+Endpoint: preparo la respuesta
+Filtro: después
+A: sale`;
+
+const orden = String.raw`app.UseExceptionHandler("/error"); // 1. atrapa los errores de lo que sigue
+app.UseHttpsRedirection();         // 2. obliga a usar la conexión cifrada
+app.UseStaticFiles();              // 3. entrega archivos (imágenes, CSS)
+app.UseRouting();                  // 4. decide qué endpoint corresponde
+app.UseCors();                     // 5. qué sitios web pueden llamar
+app.UseAuthentication();           // 6. ¿quién eres?
+app.UseAuthorization();            // 7. ¿puedes hacerlo?
+app.MapControllers();              // 8. los endpoints`;
+---
+<LessonBody
+  objectives={[
+    'Entender el camino que recorre una petición dentro de tu programa.',
+    'Saber por qué el orden de los middleware cambia el resultado.',
+    'Reconocer qué hacen Program.cs, el hosting y los filtros.',
+  ]}
+  analogy="Un aeropuerto: tu maleta pasa por el mostrador, el control de seguridad y la puerta de embarque, siempre en ese orden. Cada control puede dejarla pasar o detenerla. Los middleware son los controles del edificio. Los filtros son revisiones extra de una puerta concreta."
+  definition="El pipeline de ASP.NET Core es la cadena ordenada de middleware que procesa cada petición HTTP a la entrada y su respuesta a la salida."
+  code={code}
+  output={output}
+  warning="Poner los middleware en el orden equivocado. Si UseAuthorization va antes de UseAuthentication, el programa intenta decidir qué puedes hacer sin saber todavía quién eres, y rechaza a usuarios que sí tenían permiso."
+  quiz={[
+    {
+      q: 'Tienes el middleware A registrado antes que el B. ¿En qué orden se ejecutan?',
+      options: ['A entra, A sale, B entra, B sale', 'A entra, B entra, B sale, A sale', 'B entra, A entra, A sale, B sale'],
+      answer: 1,
+      why: 'La petición entra en el orden de registro y la respuesta vuelve en el orden contrario, como capas de una cebolla.',
+    },
+    {
+      q: '¿Qué pasa si un middleware no llama a next?',
+      options: ['La petición se detiene ahí y los pasos siguientes no se ejecutan', 'El programa se cierra', 'El siguiente paso se ejecuta igualmente'],
+      answer: 0,
+      why: 'Llamar a next es lo que pasa la petición adelante. Sin esa llamada, el middleware responde él mismo. A esto se le llama cortocircuito.',
+    },
+    {
+      q: '¿Cuándo conviene un filtro en lugar de un middleware?',
+      options: ['Cuando la lógica debe aplicarse a todos los archivos', 'Cuando quieres arrancar el servidor', 'Cuando la lógica es solo para algunos endpoints y necesita ver sus parámetros'],
+      answer: 2,
+      why: 'El filtro está pegado al endpoint: conoce sus parámetros ya convertidos y su resultado.',
+    },
+  ]}
+>
+  <p>Este tema tiene bastante teoría. Lo dividimos en <strong>Parte 1</strong> (el recorrido) y <strong>Parte 2</strong> (los filtros).</p>
+
+  <h3>Parte 1: el recorrido de una petición</h3>
+  <p><strong>ASP.NET Core</strong> es el conjunto de herramientas de .NET para crear programas que responden por internet.</p>
+  <p>Cuando abres una dirección, tu navegador envía un mensaje llamado <strong>petición</strong> (en inglés, <em>request</em>). El programa que la recibe es el <strong>servidor</strong>. Lo que devuelve es la <strong>respuesta</strong> (<em>response</em>).</p>
+  <p>El idioma de esos mensajes se llama <strong>HTTP</strong>.</p>
+  <p>Una <strong>API</strong> es un servidor pensado para que otros programas le pidan datos. Cada dirección que atiende se llama <strong>endpoint</strong> (“punto final”). Por ejemplo, <code>/hola</code>.</p>
+
+  <h3>Program.cs y hosting</h3>
+  <p><code>Program.cs</code> es el archivo por donde empieza tu aplicación. Se lee en tres momentos:</p>
+  <ul>
+    <li><strong>Preparar</strong>: con <code>builder</code> (el “constructor”) anotas lo que la aplicación necesitará.</li>
+    <li><strong>Configurar el recorrido</strong>: con <code>app</code> decides los pasos y los endpoints.</li>
+    <li><strong>Arrancar</strong>: <code>app.Run()</code> deja el programa escuchando.</li>
+  </ul>
+  <p><strong>Hosting</strong> (“hospedaje”) es la parte que arranca la aplicación, la mantiene encendida y la apaga con orden. También carga la configuración y prepara los registros de lo que ocurre.</p>
+  <p>Dentro del hosting trabaja <strong>Kestrel</strong>, el servidor web incluido en ASP.NET Core. Es quien recibe las peticiones.</p>
+  <p>El programa sabe en qué <strong>entorno</strong> está: <em>Development</em> (tu computadora) o <em>Production</em> (el servidor real). Así puede mostrar errores detallados solo mientras desarrollas.</p>
+
+  <p><strong>Cómo probar el ejemplo:</strong> ejecútalo y abre <code>/hola</code> en el navegador, en la dirección que muestra la consola (la ventana de texto del programa). La “Salida esperada” son las líneas que escribe nuestro código. ASP.NET Core añade además sus propios mensajes.</p>
+
+  <h3>Middleware y su orden</h3>
+  <p>Un <strong>middleware</strong> (“pieza intermedia”) es un paso por el que pasa la petición. Cada uno puede hacer algo antes, llamar al siguiente con <code>next</code> y hacer algo después.</p>
+  <p>La cadena completa de pasos se llama <strong>pipeline</strong> (“tubería”). El orden en que los escribes es el orden en que se ejecutan.</p>
+  <p>Este es un orden habitual. No necesitas todos en cada proyecto:</p>
+  <pre tabindex="0"><code>{orden}</code></pre>
+
+  <h3>Parte 2: filtros</h3>
+  <p>Un <strong>filtro</strong> es código que se ejecuta justo antes o después de un endpoint concreto. Ocurre dentro del pipeline, cuando ya se sabe a qué endpoint va la petición.</p>
+  <p>En las <strong>Minimal APIs</strong> (la forma breve de crear endpoints, como en el ejemplo) se llaman <em>endpoint filters</em>.</p>
+  <p>Los <strong>Controllers</strong> (clases que agrupan endpoints) tienen varios tipos de filtro, cada uno para un momento:</p>
+  <table>
+    <thead><tr><th>Filtro</th><th>Para qué sirve</th></tr></thead>
+    <tbody>
+      <tr><td>Authorization</td><td>Comprobar permisos, antes que los demás.</td></tr>
+      <tr><td>Resource</td><td>Actuar antes de leer los datos de la petición, por ejemplo para devolver una copia guardada.</td></tr>
+      <tr><td>Action</td><td>Actuar antes y después del método que atiende la petición.</td></tr>
+      <tr><td>Exception</td><td>Tratar errores no controlados del controller.</td></tr>
+      <tr><td>Result</td><td>Actuar antes y después de escribir el resultado.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Regla para elegir:</strong> si vale para toda la aplicación (errores, registros), usa un middleware. Si es solo para algunos endpoints (revisar sus datos), usa un filtro.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 270" role="img" aria-label="La petición entra por el middleware A, pasa por el filtro y llega al endpoint. La respuesta vuelve en orden contrario: endpoint, filtro, middleware A.">
+    <g fill="var(--surface)" stroke="currentColor" stroke-width="2">
+      <rect x="20" y="30" width="560" height="220" rx="12" />
+      <rect x="120" y="70" width="360" height="140" rx="12" fill="var(--soft)" />
+      <rect x="220" y="115" width="160" height="60" rx="8" fill="var(--surface)" stroke="var(--accent)" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="300" y="55">Middleware A</text>
+      <text x="300" y="96">Filtro de /hola</text>
+      <text x="300" y="151">Endpoint</text>
+      <text x="70" y="125">Petición</text>
+      <text x="530" y="125">Respuesta</text>
+    </g>
+    <g stroke="var(--accent)" stroke-width="3" fill="none">
+      <path d="M30 145 H210 M198 137 L210 145 L198 153" />
+      <path d="M390 145 H570 M558 137 L570 145 L558 153" />
+    </g>
+  </svg>
+</LessonBody>

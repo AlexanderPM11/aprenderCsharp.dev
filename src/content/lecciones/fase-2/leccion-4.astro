@@ -1,0 +1,141 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOptions<CorreoOptions>()
+    .BindConfiguration("Correo")   // lee la sección "Correo"
+    .ValidateDataAnnotations()     // revisa las reglas [Required] y [Range]
+    .ValidateOnStart();            // si faltan datos, no arranca
+var app = builder.Build();
+
+var correo = app.Services.GetRequiredService<IOptions<CorreoOptions>>().Value;
+Console.WriteLine($"Servidor: {correo.Servidor}");
+Console.WriteLine($"Puerto: {correo.Puerto}");
+
+class CorreoOptions
+{
+    [Required]
+    public string Servidor { get; set; } = "";
+
+    [Range(1, 65535)]
+    public int Puerto { get; set; }
+}`;
+
+const output = `Servidor: smtp.ejemplo.com
+Puerto: 587`;
+
+const json = `{
+  "Correo": {
+    "Servidor": "smtp.ejemplo.com",
+    "Puerto": 587
+  }
+}`;
+
+const secretos = `dotnet user-secrets init
+dotnet user-secrets set "Correo:Clave" "mi-clave-de-pruebas"`;
+
+const entorno = `# PowerShell
+$env:Correo__Puerto = "2525"
+# Linux o macOS
+export Correo__Puerto=2525`;
+---
+<LessonBody
+  objectives={[
+    'Guardar los ajustes de tu aplicación fuera del código.',
+    'Leer los ajustes como objetos de C# con el patrón Options.',
+    'Proteger contraseñas y claves con secretos y variables de entorno.',
+  ]}
+  analogy="Una lavadora no cambia por dentro cuando eliges agua fría o caliente: solo giras una perilla. La configuración son las perillas de tu programa. Los secretos son la llave de casa: no la dejas pegada en la puerta."
+  definition="La configuración de .NET es un conjunto de pares de nombre y valor, reunidos de varias fuentes por orden de prioridad, que se pueden convertir en objetos con el patrón Options."
+  code={code}
+  output={output}
+  warning="Escribir contraseñas en appsettings.json y subirlo a Git (el programa que guarda el historial del código). Aunque después la borres, sigue en el historial. Si ocurre, cambia la contraseña de inmediato."
+  quiz={[
+    {
+      q: 'appsettings.json dice Puerto 587 y la variable de entorno Correo__Puerto dice 2525. ¿Qué valor usa la aplicación?',
+      options: ['587', '2525', 'Ninguno: da error'],
+      answer: 1,
+      why: 'Las variables de entorno se cargan después de los archivos, y la última fuente gana.',
+    },
+    {
+      q: '¿Qué hace ValidateOnStart?',
+      options: ['Revisa los ajustes al arrancar y detiene la aplicación si están mal', 'Cifra los ajustes', 'Recarga los ajustes cada minuto'],
+      answer: 0,
+      why: 'Así el error aparece al arrancar y no horas después, cuando un usuario usa esa función.',
+    },
+    {
+      q: '¿Qué es cierto sobre los user secrets?',
+      options: ['Sirven para proteger las claves en producción', 'Se guardan cifrados dentro del proyecto', 'Son solo para desarrollo y se guardan fuera del proyecto, sin cifrar'],
+      answer: 2,
+      why: 'Evitan que la clave acabe en el repositorio, pero son un archivo de texto en tu usuario.',
+    },
+  ]}
+>
+  <h3>appsettings.json</h3>
+  <p>La <strong>configuración</strong> son los datos que cambian entre un lugar y otro sin cambiar el código: direcciones, puertos, límites.</p>
+  <p>En ASP.NET Core suele escribirse en <code>appsettings.json</code>. <strong>JSON</strong> es un formato de texto con pares de nombre y valor. El ejemplo de abajo necesita este:</p>
+  <pre tabindex="0"><code>{json}</code></pre>
+  <p>Para leer un valor suelto se escribe su camino con dos puntos: <code>builder.Configuration["Correo:Servidor"]</code>.</p>
+
+  <h3>Varias fuentes, una gana</h3>
+  <p>El <strong>entorno</strong> dice dónde corre el programa: <em>Development</em> (tu computadora) o <em>Production</em> (el servidor real).</p>
+  <p>Por defecto, ASP.NET Core lee estas fuentes en este orden. La de más abajo gana:</p>
+  <ol>
+    <li><code>appsettings.json</code></li>
+    <li><code>appsettings.Development.json</code> (o el del entorno actual)</li>
+    <li>Secretos de usuario (solo en Development)</li>
+    <li>Variables de entorno</li>
+    <li>Argumentos escritos al ejecutar el programa</li>
+  </ol>
+
+  <h3>Options pattern</h3>
+  <p>El <strong>Options pattern</strong> (“patrón de opciones”) convierte una sección de la configuración en un objeto de C#. Así evitas repetir textos y los errores de escritura se notan antes.</p>
+  <p>Se pide con una de estas tres formas:</p>
+  <table>
+    <thead><tr><th>Forma</th><th>Cuándo ve los cambios</th></tr></thead>
+    <tbody>
+      <tr><td><code>IOptions&lt;T&gt;</code></td><td>Nunca: lee una vez. La opción normal.</td></tr>
+      <tr><td><code>IOptionsSnapshot&lt;T&gt;</code></td><td>En cada petición nueva.</td></tr>
+      <tr><td><code>IOptionsMonitor&lt;T&gt;</code></td><td>Al momento, y puede avisarte. Sirve dentro de objetos únicos (Singleton).</td></tr>
+    </tbody>
+  </table>
+  <p>Los cambios en archivos se recargan. Las variables de entorno no: hay que reiniciar.</p>
+
+  <h3>Secretos</h3>
+  <p>Un <strong>secreto</strong> es un dato que no debe verse: contraseñas y claves.</p>
+  <p>En tu computadora usa los <strong>user secrets</strong>. Se guardan en una carpeta de tu usuario, fuera del proyecto:</p>
+  <pre tabindex="0"><code>{secretos}</code></pre>
+  <p>En el servidor real usa variables de entorno o una caja fuerte de claves, como Azure Key Vault.</p>
+
+  <h3>Variables de entorno</h3>
+  <p>Una <strong>variable de entorno</strong> es un ajuste que el sistema operativo entrega al programa al arrancar.</p>
+  <p>Como los dos puntos no funcionan en todos los sistemas, se usan <strong>dos guiones bajos</strong>: <code>Correo__Puerto</code> equivale a <code>Correo:Puerto</code>.</p>
+  <pre tabindex="0"><code>{entorno}</code></pre>
+
+  <svg slot="diagram" viewBox="0 0 600 300" role="img" aria-label="Las fuentes de configuración en orden de prioridad creciente: appsettings.json, appsettings del entorno, secretos de usuario, variables de entorno y argumentos. Todas se unen en un objeto de opciones. La última gana.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="10" y="10" width="280" height="44" rx="8" />
+      <rect x="10" y="68" width="280" height="44" rx="8" />
+      <rect x="10" y="126" width="280" height="44" rx="8" />
+      <rect x="10" y="184" width="280" height="44" rx="8" />
+      <rect x="10" y="242" width="280" height="44" rx="8" />
+      <rect x="400" y="126" width="190" height="44" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <path d="M330 20 V276 M322 264 L330 276 L338 264" />
+      <path d="M330 148 H398 M388 142 L398 148 L388 154" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="150" y="38">appsettings.json</text>
+      <text x="150" y="96">appsettings.Entorno.json</text>
+      <text x="150" y="154">secretos (desarrollo)</text>
+      <text x="150" y="212">variables de entorno</text>
+      <text x="150" y="270">argumentos</text>
+      <text x="495" y="154">CorreoOptions</text>
+      <text x="420" y="270">más abajo, gana</text>
+    </g>
+  </svg>
+</LessonBody>

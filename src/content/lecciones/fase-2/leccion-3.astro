@@ -1,0 +1,149 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using FluentValidation; // paquete FluentValidation
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<IValidator<Producto>, ProductoValidator>();
+builder.Services.AddProblemDetails(); // errores con formato estándar
+var app = builder.Build();
+app.UseExceptionHandler(); // un fallo inesperado responde 500
+
+var v1 = app.MapGroup("/api/v1"); // v1 = versión 1 de la API
+v1.MapPost("/productos", async (Producto producto, IValidator<Producto> validador) =>
+{
+    var revision = await validador.ValidateAsync(producto);
+    if (!revision.IsValid)
+        return Results.ValidationProblem(revision.ToDictionary()); // 400
+    return Results.Created("/api/v1/productos/1", producto);       // 201
+});
+app.Run();
+record Producto(string Nombre, decimal Precio);
+class ProductoValidator : AbstractValidator<Producto>
+{
+    public ProductoValidator()
+    {
+        RuleFor(p => p.Nombre).NotEmpty().MaximumLength(50);
+        RuleFor(p => p.Precio).GreaterThan(0);
+    }
+}`;
+
+const problema = `{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "Precio": [ "'Precio' must be greater than '0'." ]
+  }
+}`;
+
+const controlador = String.raw`[ApiController]
+[Route("api/v1/productos")]
+public class ProductosController : ControllerBase
+{
+    [HttpGet("{id}")]
+    public ActionResult<string> Obtener(int id) => Ok($"Producto {id}");
+}
+
+// En Program.cs: builder.Services.AddControllers();  y  app.MapControllers();`;
+
+const versiones = String.raw`// Paquete Asp.Versioning.Http
+builder.Services.AddApiVersioning();
+// ...
+var versiones = app.NewApiVersionSet()
+    .HasApiVersion(new ApiVersion(1))
+    .HasApiVersion(new ApiVersion(2))
+    .Build();
+var api = app.MapGroup("/api/v{version:apiVersion}").WithApiVersionSet(versiones);
+
+api.MapGet("/saludo", () => "Hola").MapToApiVersion(1);
+api.MapGet("/saludo", () => new { mensaje = "Hola" }).MapToApiVersion(2);`;
+---
+<LessonBody
+  objectives={[
+    'Comparar Minimal APIs y Controllers y saber cuál elegir.',
+    'Publicar una versión nueva de una API sin romper a quien usa la anterior.',
+    'Revisar los datos que llegan y explicar los errores con un formato estándar.',
+  ]}
+  analogy="Piensa en una ventanilla de trámites. Antes de aceptar el formulario, revisan que esté bien llenado (validación). Si falta algo, te entregan una hoja con el mismo formato de siempre que dice qué corregir (ProblemDetails). Si cambian el formulario, siguen aceptando el antiguo por un tiempo (versionado)."
+  definition="Una API de ASP.NET Core se puede escribir con Minimal APIs o con Controllers, y en ambos casos conviene versionarla, validar lo que recibe y responder los errores con ProblemDetails."
+  code={code}
+  warning="Confiar en los datos que envía el cliente. La página web puede revisar el formulario, pero cualquiera puede llamar a tu API sin usar esa página. Valida siempre en el servidor."
+  quiz={[
+    {
+      q: '¿Qué es ProblemDetails?',
+      options: ['Una herramienta para encontrar fallos en el código', 'Un formato estándar para describir un error en la respuesta', 'Una forma de guardar errores en la base de datos'],
+      answer: 1,
+      why: 'Es un formato definido por un estándar de internet (RFC 9457), con campos como title y status, para que todos los errores se lean igual.',
+    },
+    {
+      q: 'Cambias los datos que devuelve tu API y ya hay programas que la usan. ¿Qué haces?',
+      options: ['Publico una versión 2 y mantengo la 1 por un tiempo', 'Cambio la versión 1 y aviso después', 'Borro la dirección antigua'],
+      answer: 0,
+      why: 'Con dos versiones, quien ya usa la API no se rompe y puede cambiar cuando esté listo.',
+    },
+    {
+      q: '¿Qué afirmación sobre Minimal APIs y Controllers es correcta?',
+      options: ['Las Minimal APIs solo sirven para hacer pruebas', 'Los Controllers ya no existen en .NET 8', 'Las dos sirven para aplicaciones reales y usan el mismo pipeline'],
+      answer: 2,
+      why: 'Cambia la forma de escribir los endpoints, no la base de ASP.NET Core sobre la que funcionan.',
+    },
+  ]}
+>
+  <p>Este tema tiene dos partes. <strong>Parte 1</strong>: cómo escribir la API y darle versiones. <strong>Parte 2</strong>: cómo revisar datos y responder errores.</p>
+
+  <h3>Parte 1: dos formas de escribir una API</h3>
+  <p>Una <strong>API</strong> es la puerta por la que otros programas piden cosas al tuyo. Cada dirección que atiende es un <strong>endpoint</strong>.</p>
+  <p>En las <strong>Minimal APIs</strong> (“APIs mínimas”) cada endpoint es una función escrita con <code>MapGet</code>, <code>MapPost</code>, etc. El ejemplo de abajo usa esta forma.</p>
+  <p>Con <strong>Controllers</strong> (“controladores”) agrupas endpoints relacionados en una clase. Las líneas entre corchetes son <strong>atributos</strong>: etiquetas que añaden información.</p>
+  <pre tabindex="0"><code>{controlador}</code></pre>
+  <table>
+    <thead><tr><th></th><th>A favor</th><th>En contra</th></tr></thead>
+    <tbody>
+      <tr><th>Minimal APIs</th><td>Poco código, arranque rápido, fáciles de leer en proyectos pequeños.</td><td>Sin orden propio, Program.cs puede crecer demasiado.</td></tr>
+      <tr><th>Controllers</th><td>Estructura clara y muchas funciones ya incluidas, como la validación automática por atributos.</td><td>Más código y más piezas que aprender.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Regla para elegir:</strong> para un proyecto nuevo, empieza con Minimal APIs y separa los endpoints por archivos. Usa Controllers si el equipo ya trabaja así o necesitas sus funciones.</p>
+
+  <h3>Versionado</h3>
+  <p><strong>Versionar</strong> es mantener varias versiones de la API a la vez. Haz una versión nueva solo si el cambio rompe a quien ya la usa, como quitar un dato o cambiarle el nombre.</p>
+  <p>La versión puede viajar en la dirección (<code>/api/v1/...</code>), en la consulta (<code>?api-version=1.0</code>) o en una <strong>cabecera</strong> (un dato extra que acompaña la petición).</p>
+  <p>La dirección es la opción más visible y fácil de probar. La cabecera deja la dirección limpia, pero es menos evidente.</p>
+  <p>En el ejemplo la versión es parte del texto de la ruta. Para más control existe el paquete <code>Asp.Versioning</code> (un <strong>paquete</strong> es código de otros que añades a tu proyecto):</p>
+  <pre tabindex="0"><code>{versiones}</code></pre>
+
+  <h3>Parte 2: validar con FluentValidation</h3>
+  <p><strong>Validar</strong> es comprobar que los datos cumplen las reglas antes de usarlos.</p>
+  <p><strong>FluentValidation</strong> es un paquete que permite escribir esas reglas en una clase aparte. Se leen casi como frases: <code>NotEmpty</code> (no vacío), <code>GreaterThan</code> (mayor que).</p>
+  <p>En .NET 8, las Minimal APIs no validan solas: llamas al validador tú, como en el ejemplo.</p>
+  <p>La alternativa incluida en .NET son los atributos como <code>[Required]</code>. Son suficientes para reglas simples. FluentValidation ayuda cuando las reglas son muchas o dependen unas de otras.</p>
+
+  <h3>ProblemDetails</h3>
+  <p>Cada respuesta lleva un <strong>código de estado</strong>, un número que dice cómo salió: 201 es “creado”, 400 es “tu petición está mal” y 500 es “falló el servidor”.</p>
+  <p><strong>ProblemDetails</strong> (“detalles del problema”) es un formato estándar para explicar errores. Si envías un precio 0, la API responde algo como esto, escrito en <strong>JSON</strong> (un formato de texto para intercambiar datos):</p>
+  <pre tabindex="0"><code>{problema}</code></pre>
+  <p>Nunca incluyas en el error detalles internos, como contraseñas o el rastro del fallo en el código.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 220" role="img" aria-label="La petición llega al endpoint de la versión 1, pasa al validador y se divide: si los datos son válidos responde 201 Creado; si no, responde 400 con ProblemDetails.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="10" y="85" width="130" height="50" rx="8" />
+      <rect x="220" y="85" width="140" height="50" rx="8" />
+      <rect x="430" y="25" width="160" height="50" rx="8" />
+      <rect x="430" y="145" width="160" height="60" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <path d="M140 110 H218 M208 104 L218 110 L208 116" />
+      <path d="M360 110 L428 55 M416 56 L428 55 L424 67" />
+      <path d="M360 110 L428 168 M424 156 L428 168 L416 167" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="75" y="116">POST /api/v1</text>
+      <text x="290" y="116">Validador</text>
+      <text x="510" y="56">201 Creado</text>
+      <text x="510" y="171">400 con</text>
+      <text x="510" y="193">ProblemDetails</text>
+      <text x="370" y="65">válido</text>
+      <text x="365" y="170">no válido</text>
+    </g>
+  </svg>
+</LessonBody>

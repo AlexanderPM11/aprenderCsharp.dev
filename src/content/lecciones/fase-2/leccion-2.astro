@@ -1,0 +1,158 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`// En un proyecto de consola: paquete Microsoft.Extensions.DependencyInjection
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection(); // la lista de registros
+services.AddSingleton<Contador>(); // uno para toda la aplicación
+services.AddScoped<Carrito>();     // uno por petición
+services.AddTransient<Recibo>();   // uno nuevo cada vez
+using var contenedor = services.BuildServiceProvider();
+
+// Cada "scope" (ámbito) imita una petición web
+using var peticion1 = contenedor.CreateScope();
+using var peticion2 = contenedor.CreateScope();
+
+Comparar<Contador>("Singleton");
+Comparar<Carrito>("Scoped");
+Comparar<Recibo>("Transient");
+
+void Comparar<T>(string nombre) where T : notnull
+{
+    var a = peticion1.ServiceProvider.GetRequiredService<T>();
+    var b = peticion1.ServiceProvider.GetRequiredService<T>();
+    var c = peticion2.ServiceProvider.GetRequiredService<T>();
+    Console.WriteLine($"{nombre}: misma petición {a.Equals(b)}, otra petición {a.Equals(c)}");
+}
+class Contador { } class Carrito { } class Recibo { }`;
+
+const output = `Singleton: misma petición True, otra petición True
+Scoped: misma petición True, otra petición False
+Transient: misma petición False, otra petición False`;
+
+const sinDi = String.raw`class ServicioPedidos
+{
+    // Él mismo crea lo que necesita: queda atado a EnviadorCorreo
+    private readonly EnviadorCorreo _enviador = new EnviadorCorreo();
+}`;
+
+const conDi = String.raw`interface IEnviador { void Enviar(string texto); }
+
+class EnviadorCorreo : IEnviador
+{
+    public void Enviar(string texto) => Console.WriteLine(texto);
+}
+
+// Pide lo que necesita en el constructor. No sabe quién lo cumple.
+class ServicioPedidos(IEnviador enviador)
+{
+    public void Confirmar() => enviador.Enviar("Pedido confirmado");
+}
+
+// En Program.cs: "cuando pidan IEnviador, entrega EnviadorCorreo"
+builder.Services.AddScoped<IEnviador, EnviadorCorreo>();
+builder.Services.AddScoped<ServicioPedidos>();`;
+
+const arreglo = String.raw`class Limpiador(IServiceScopeFactory fabrica) // es Singleton
+{
+    public void Limpiar()
+    {
+        using var scope = fabrica.CreateScope(); // vida corta propia
+        var repo = scope.ServiceProvider.GetRequiredService<Repositorio>(); // Scoped
+        repo.BorrarAntiguos();
+    } // aquí se libera el repositorio
+}`;
+---
+<LessonBody
+  objectives={[
+    'Explicar qué es la inyección de dependencias y para qué sirve.',
+    'Elegir entre Singleton, Scoped y Transient.',
+    'Detectar y corregir una captive dependency (dependencia cautiva).',
+  ]}
+  analogy="En un restaurante, el horno es uno solo para todo el local (Singleton). La bandeja es una por mesa y visita (Scoped). La servilleta de papel es nueva cada vez que la pides (Transient). Tú no las fabricas: las pides y el restaurante te las entrega."
+  definition="La inyección de dependencias es una técnica en la que una clase recibe desde fuera los objetos que necesita, creados por un contenedor que controla cuánto tiempo vive cada uno."
+  code={code}
+  output={output}
+  warning="Guardar un servicio Scoped dentro de un Singleton. El objeto corto queda atrapado y se comparte entre todas las peticiones, con datos viejos o mezclados entre usuarios."
+  quiz={[
+    {
+      q: '¿Qué vida de servicio crea un objeto nuevo por cada petición web y lo comparte dentro de ella?',
+      options: ['Singleton', 'Transient', 'Scoped'],
+      answer: 2,
+      why: 'Scoped significa un objeto por ámbito, y en ASP.NET Core cada petición tiene su propio ámbito.',
+    },
+    {
+      q: '¿Qué es una captive dependency?',
+      options: ['Un servicio de vida larga que retiene a otro de vida corta', 'Un servicio que nadie ha registrado', 'Dos servicios con el mismo nombre'],
+      answer: 0,
+      why: 'El de vida larga solo recibe sus piezas una vez, así que la pieza corta vive tanto como él.',
+    },
+    {
+      q: '¿Qué ventaja da pedir una interfaz en el constructor?',
+      options: ['El programa ocupa menos memoria', 'Puedes cambiar la implementación, por ejemplo en las pruebas, sin tocar la clase', 'Ya no hace falta registrar nada'],
+      answer: 1,
+      why: 'La clase solo depende del contrato. Quién lo cumple se decide en el registro.',
+    },
+  ]}
+>
+  <h3>Qué es una dependencia</h3>
+  <p>Una <strong>clase</strong> es un molde para crear objetos. Un <strong>objeto</strong> agrupa datos y acciones.</p>
+  <p>Si una clase necesita otro objeto para trabajar, ese objeto es su <strong>dependencia</strong>. Por ejemplo, un servicio de pedidos necesita algo que envíe correos.</p>
+  <pre tabindex="0"><code>{sinDi}</code></pre>
+  <p>El problema: no puedes cambiar el enviador ni probar los pedidos sin enviar correos de verdad.</p>
+
+  <h3>La solución: recibir en vez de crear</h3>
+  <p>Una <strong>interfaz</strong> es un contrato: la lista de cosas que una clase promete saber hacer.</p>
+  <p>El <strong>constructor</strong> es la parte de la clase que recibe lo necesario al crear el objeto.</p>
+  <p>La <strong>inyección de dependencias</strong> (en inglés <em>dependency injection</em>, o <strong>DI</strong>) consiste en entregar las dependencias desde fuera.</p>
+  <pre tabindex="0"><code>{conDi}</code></pre>
+  <p>Quien crea y entrega los objetos es el <strong>contenedor</strong>. Tú solo <strong>registras</strong> qué clase cumple cada contrato. A lo registrado se le llama <strong>servicio</strong>.</p>
+
+  <h3>Las tres vidas</h3>
+  <table>
+    <thead><tr><th>Vida</th><th>Cuándo se crea</th><th>Úsala para</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Singleton</strong> (único)</td><td>Una vez en toda la aplicación</td><td>Cosas compartidas y seguras ante uso simultáneo, como una caché (copia rápida de datos).</td></tr>
+      <tr><td><strong>Scoped</strong> (por ámbito)</td><td>Una vez por petición</td><td>Datos de una petición, como la conexión a la base de datos.</td></tr>
+      <tr><td><strong>Transient</strong> (pasajero)</td><td>Cada vez que alguien lo pide</td><td>Objetos ligeros que no guardan datos.</td></tr>
+    </tbody>
+  </table>
+  <p>Un Singleton lo usan muchas peticiones a la vez. Si guarda datos que cambian, debes protegerlos.</p>
+  <p><strong>Regla para elegir:</strong> si dudas, usa Scoped. Cambia solo con un motivo claro.</p>
+
+  <h3>Captive dependency (dependencia cautiva)</h3>
+  <p>Ocurre cuando un servicio de vida larga guarda uno de vida corta. El Singleton recibe el Scoped una sola vez y ya no lo suelta.</p>
+  <p>En el entorno de desarrollo, ASP.NET Core lo revisa y muestra un error como <em>Cannot consume scoped service from singleton</em> (“no se puede usar un servicio Scoped desde un Singleton”).</p>
+  <p>Esa revisión no está activa por defecto en producción. Además, no detecta un Transient atrapado dentro de un Singleton.</p>
+  <p>El arreglo: que el Singleton pida una fábrica de ámbitos y abra uno cada vez que lo necesite.</p>
+  <pre tabindex="0"><code>{arreglo}</code></pre>
+
+  <svg slot="diagram" viewBox="0 0 600 260" role="img" aria-label="Comparación en dos peticiones. El Singleton es un mismo objeto para las dos. Scoped crea un objeto distinto en cada petición. Transient crea un objeto nuevo en cada solicitud.">
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="260" y="30">Petición 1</text>
+      <text x="460" y="30">Petición 2</text>
+      <text x="80" y="80">Singleton</text>
+      <text x="80" y="145">Scoped</text>
+      <text x="80" y="210">Transient</text>
+    </g>
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="170" y="55" width="380" height="40" rx="8" />
+      <rect x="170" y="120" width="180" height="40" rx="8" />
+      <rect x="370" y="120" width="180" height="40" rx="8" />
+      <rect x="170" y="185" width="85" height="40" rx="8" />
+      <rect x="265" y="185" width="85" height="40" rx="8" />
+      <rect x="370" y="185" width="85" height="40" rx="8" />
+      <rect x="465" y="185" width="85" height="40" rx="8" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="360" y="81">el mismo objeto A</text>
+      <text x="260" y="146">objeto B</text>
+      <text x="460" y="146">objeto C</text>
+      <text x="212" y="211">D</text>
+      <text x="307" y="211">E</text>
+      <text x="412" y="211">F</text>
+      <text x="507" y="211">G</text>
+    </g>
+  </svg>
+</LessonBody>

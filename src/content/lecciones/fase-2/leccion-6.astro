@@ -1,0 +1,141 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`var app = WebApplication.Create(args);
+// 95 productos de ejemplo, guardados en memoria
+var productos = Enumerable.Range(1, 95)
+    .Select(i => new Producto(i, i % 2 == 0 ? "libros" : "juegos"))
+    .ToList();
+
+// Ejemplo: GET /productos?categoria=libros&pagina=2&tamano=10
+app.MapGet("/productos", (string? categoria, int pagina = 1, int tamano = 10) =>
+{
+    if (pagina is < 1 or > 1000 || tamano is < 1 or > 50)
+        return Results.Problem("Página o tamaño no válidos", statusCode: 400);
+    var filtrados = productos.Where(p => categoria is null || p.Categoria == categoria).ToList();
+    var datos = filtrados.OrderBy(p => p.Id).Skip((pagina - 1) * tamano).Take(tamano);
+    return Results.Ok(new { total = filtrados.Count, pagina, datos });
+});
+app.MapGet("/productos/{id:int}", (int id) =>
+    productos.Find(p => p.Id == id) is { } p ? Results.Ok(p) : Results.NotFound());
+app.MapDelete("/productos/{id:int}", (int id) =>
+{
+    productos.RemoveAll(p => p.Id == id);
+    return Results.NoContent(); // repetirlo deja el mismo resultado
+});
+app.Run();
+
+record Producto(int Id, string Categoria);`;
+
+const idempotente = String.raw`app.MapPost("/pagos", (Pago pago, HttpRequest peticion, RegistroPagos registro) =>
+{
+    var clave = peticion.Headers["Idempotency-Key"].ToString();
+    if (string.IsNullOrEmpty(clave)) return Results.BadRequest();
+
+    // Idea: el registro guarda la clave y el resultado juntos, en la base de datos,
+    // y no deja repetir la clave. Si ya existe, devuelve el resultado anterior.
+    return Results.Ok(registro.CobrarUnaSolaVez(clave, pago));
+});`;
+---
+<LessonBody
+  objectives={[
+    'Usar el verbo HTTP y el código de estado correctos.',
+    'Explicar la idempotencia y por qué evita cobros dobles.',
+    'Entregar listas grandes con paginación y filtrado.',
+  ]}
+  analogy="El botón de llamar al ascensor es idempotente: pulsarlo cinco veces pide un solo ascensor. Un botón de comprar que cobra en cada pulsación no lo es. Y un buen catálogo no te entrega mil páginas de golpe: te deja buscar por categoría y pasar de hoja en hoja."
+  definition="REST es un estilo para diseñar APIs en el que cada cosa tiene una dirección y se maneja con los verbos y códigos estándar de HTTP."
+  code={code}
+  warning="Responder 200 (todo bien) cuando algo falló, con el error escrito dentro. Los programas y las herramientas miran primero el código: creerán que la operación funcionó."
+  quiz={[
+    {
+      q: '¿Cuál de estos verbos NO es idempotente por definición?',
+      options: ['PUT', 'DELETE', 'POST'],
+      answer: 2,
+      why: 'Repetir un POST puede crear dos cosas. PUT y DELETE dejan el servidor igual aunque se repitan.',
+    },
+    {
+      q: 'Creas un recurso nuevo correctamente. ¿Qué código es el más adecuado?',
+      options: ['201 Created', '204 No Content', '404 Not Found'],
+      answer: 0,
+      why: '201 significa “creado”, y suele incluir la dirección de lo nuevo en la cabecera Location.',
+    },
+    {
+      q: '¿Para qué sirve paginar una lista?',
+      options: ['Para cifrar los datos', 'Para entregar los resultados por partes y no saturar al servidor ni al cliente', 'Para que la lista se ordene sola'],
+      answer: 1,
+      why: 'Devolver millones de filas de una vez consume memoria, red y tiempo.',
+    },
+  ]}
+>
+  <h3>Qué es REST</h3>
+  <p><strong>HTTP</strong> es el idioma con el que un <strong>cliente</strong> (quien pide) y un <strong>servidor</strong> (quien responde) se comunican.</p>
+  <p><strong>REST</strong> es un estilo para diseñar APIs (puertas por las que otros programas piden cosas). Cada cosa se llama <strong>recurso</strong> y tiene su dirección, como <code>/productos/7</code>.</p>
+  <p>La dirección usa sustantivos en plural. La acción la dice el verbo. Es mejor <code>DELETE /productos/7</code> que <code>/borrarProducto?id=7</code>.</p>
+
+  <h3>Verbos e idempotencia</h3>
+  <p>El <strong>verbo</strong> dice qué quieres hacer. Una operación es <strong>segura</strong> si solo lee. Es <strong>idempotente</strong> si repetirla deja el servidor igual que hacerla una vez.</p>
+  <table>
+    <thead><tr><th>Verbo</th><th>Para qué</th><th>¿Segura?</th><th>¿Idempotente?</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td>Leer</td><td>Sí</td><td>Sí</td></tr>
+      <tr><td>POST</td><td>Crear o ejecutar una acción</td><td>No</td><td>No</td></tr>
+      <tr><td>PUT</td><td>Reemplazar entero</td><td>No</td><td>Sí</td></tr>
+      <tr><td>PATCH</td><td>Cambiar una parte</td><td>No</td><td>No está garantizado</td></tr>
+      <tr><td>DELETE</td><td>Borrar</td><td>No</td><td>Sí</td></tr>
+    </tbody>
+  </table>
+  <p>Al repetir un DELETE, la segunda respuesta puede ser 404. Sigue siendo idempotente: lo que no cambia es el estado del servidor.</p>
+
+  <h3>Idempotencia en pagos</h3>
+  <p>Si la conexión se corta, el cliente no sabe si el pago se hizo y reintenta. Para no cobrar dos veces, envía una <strong>clave de idempotencia</strong>: un texto único por cada pago, repetido en los reintentos. Este es un esquema, no un programa completo:</p>
+  <pre tabindex="0"><code>{idempotente}</code></pre>
+
+  <h3>Códigos de estado</h3>
+  <table>
+    <thead><tr><th>Código</th><th>Significa</th></tr></thead>
+    <tbody>
+      <tr><td>200 OK</td><td>Salió bien y devuelvo datos.</td></tr>
+      <tr><td>201 Created</td><td>Creado.</td></tr>
+      <tr><td>204 No Content</td><td>Salió bien y no hay nada que devolver.</td></tr>
+      <tr><td>400 Bad Request</td><td>La petición está mal formada o sus datos no valen.</td></tr>
+      <tr><td>401 Unauthorized</td><td>No sé quién eres.</td></tr>
+      <tr><td>403 Forbidden</td><td>Sé quién eres, pero no puedes.</td></tr>
+      <tr><td>404 Not Found</td><td>No existe.</td></tr>
+      <tr><td>409 Conflict</td><td>Choca con el estado actual, como un nombre repetido.</td></tr>
+      <tr><td>429 Too Many Requests</td><td>Demasiadas peticiones.</td></tr>
+      <tr><td>500 Internal Server Error</td><td>Falló el servidor.</td></tr>
+    </tbody>
+  </table>
+  <p>Regla rápida: los que empiezan por 2 son éxito, por 4 son error de quien pide y por 5 son error del servidor.</p>
+
+  <h3>Filtrado y paginación</h3>
+  <p><strong>Filtrar</strong> es pedir solo lo que cumple una condición. <strong>Paginar</strong> es entregar por partes. Los dos se escriben después del signo <code>?</code> de la dirección.</p>
+  <p>Ordena siempre antes de paginar. Sin orden fijo, un elemento puede salir repetido o perderse entre páginas. Pon también un tamaño máximo.</p>
+  <ul>
+    <li><strong>Por número de página</strong> (saltar y tomar): fácil, y permite ir a cualquier página. Con muchos datos se vuelve lenta, y puede repetir u omitir si se añaden datos.</li>
+    <li><strong>Por cursor</strong> (“dame los 10 siguientes al Id 40”): rápida y estable, pero no permite saltar a la página 50.</li>
+  </ul>
+  <p><strong>Regla para elegir:</strong> tablas pequeñas con números de página, usa la primera. Listas enormes o que crecen sin parar, usa cursor.</p>
+  <p>El ejemplo guarda los datos en una lista en memoria para que sea corto. Una API real usa una base de datos.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 190" role="img" aria-label="De 95 productos, el filtro por categoría libros deja 47, y la página 2 de tamaño 10 entrega los elementos 11 a 20.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="10" y="60" width="150" height="60" rx="8" />
+      <rect x="225" y="60" width="150" height="60" rx="8" />
+      <rect x="440" y="60" width="150" height="60" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <path d="M160 90 H223 M213 84 L223 90 L213 96" />
+      <path d="M375 90 H438 M428 84 L438 90 L428 96" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="85" y="96">95 productos</text>
+      <text x="300" y="96">47 libros</text>
+      <text x="515" y="96">del 11 al 20</text>
+      <text x="192" y="45">filtrar</text>
+      <text x="407" y="45">paginar</text>
+      <text x="300" y="160">?categoria=libros&amp;pagina=2&amp;tamano=10</text>
+    </g>
+  </svg>
+</LessonBody>

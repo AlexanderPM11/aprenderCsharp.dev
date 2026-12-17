@@ -1,0 +1,150 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using Microsoft.AspNetCore.Authentication.JwtBearer; // paquete JwtBearer
+using Microsoft.AspNetCore.RateLimiting;
+
+var builder = WebApplication.CreateBuilder(args);
+// Quién emite los tokens y con qué clave: se lee de la configuración
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("SoloAdmin", p => p.RequireRole("admin"));
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins("https://mitienda.com").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddFixedWindowLimiter("basico", w => // 10 por minuto entre todos
+    { w.PermitLimit = 10; w.Window = TimeSpan.FromMinutes(1); });
+});
+var app = builder.Build();
+app.UseCors();
+app.UseAuthentication(); // ¿quién eres?
+app.UseAuthorization();  // ¿puedes?
+app.UseRateLimiter();
+app.MapGet("/informes", () => "Informe privado")
+   .RequireAuthorization("SoloAdmin")
+   .RequireRateLimiting("basico");
+app.Run();`;
+
+const porUsuario = String.raw`// using System.Threading.RateLimiting;
+o.AddPolicy("porIp", contexto => RateLimitPartition.GetFixedWindowLimiter(
+    contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
+    _ => new FixedWindowRateLimiterOptions
+    {
+        PermitLimit = 10,
+        Window = TimeSpan.FromMinutes(1)
+    }));`;
+
+const probar = `dotnet user-jwts create --role admin`;
+---
+<LessonBody
+  objectives={[
+    'Distinguir autenticación de autorización y entender JWT, refresh tokens, OAuth 2.0 y OIDC.',
+    'Proteger endpoints con políticas, CORS y rate limiting.',
+    'Reconocer los riesgos principales de la lista OWASP Top 10.',
+  ]}
+  analogy="En un hotel, en recepción muestras tu documento (autenticación) y te dan una tarjeta que caduca (token). La tarjeta abre tu habitación, pero no la de otros ni la cocina (autorización). Si la tarjeta caduca, con tu reserva te activan otra sin registrarte de nuevo (refresh token)."
+  definition="La seguridad de una API consiste en comprobar quién llama, decidir qué puede hacer y limitar los abusos, usando mecanismos estándar en lugar de inventos propios."
+  code={code}
+  warning="Creer que CORS protege tu API. CORS solo lo aplica el navegador. Otro programa puede llamar a tu API sin hacerle caso. La protección real es la autenticación y la autorización."
+  quiz={[
+    {
+      q: 'Un usuario inició sesión, pero intenta ver un informe que es solo para administradores. ¿Qué falla y qué código recibe?',
+      options: ['La autenticación: 401', 'La autorización: 403', 'El límite de peticiones: 429'],
+      answer: 1,
+      why: 'Ya se sabe quién es (está autenticado), pero no tiene permiso. Eso es 403. El 401 indica que no se pudo comprobar quién es.',
+    },
+    {
+      q: '¿Qué es cierto sobre el contenido de un JWT firmado?',
+      options: ['Está cifrado y nadie puede leerlo', 'El cliente puede cambiarlo sin problema', 'Cualquiera que lo tenga puede leerlo, pero no modificarlo sin romper la firma'],
+      answer: 2,
+      why: 'La firma detecta cambios, no oculta datos. Por eso no se guardan secretos dentro.',
+    },
+    {
+      q: '¿Para qué sirve OIDC (OpenID Connect)?',
+      options: ['Para que la aplicación sepa quién es el usuario que inició sesión, sobre OAuth 2.0', 'Para limitar cuántas peticiones llegan', 'Para cifrar la base de datos'],
+      answer: 0,
+      why: 'OAuth 2.0 trata de dar permisos. OIDC añade la identidad, con un documento llamado ID token.',
+    },
+  ]}
+>
+  <p>Este tema es largo. Lo dividimos en <strong>Parte 1</strong> (identidad y permisos) y <strong>Parte 2</strong> (proteger la API). Léelas en dos ratos.</p>
+
+  <h3>Parte 1: autenticación y autorización</h3>
+  <p><strong>Autenticación</strong> es comprobar <em>quién eres</em>. <strong>Autorización</strong> es decidir <em>qué puedes hacer</em>. Primero va una y después la otra.</p>
+  <p>La respuesta de un servidor lleva un número. <strong>401</strong> significa “no sé quién eres”. <strong>403</strong> significa “sé quién eres, pero no puedes”.</p>
+
+  <h3>JWT y refresh tokens</h3>
+  <p>Un <strong>token</strong> (“ficha”) es un texto que sirve de credencial. Quien lo presenta es tratado como su dueño.</p>
+  <p>Un <strong>JWT</strong> (<em>JSON Web Token</em>) es un token con tres partes separadas por puntos:</p>
+  <ul>
+    <li><strong>Cabecera</strong>: qué método de firma usa.</li>
+    <li><strong>Datos</strong>: llamados <em>claims</em> (“afirmaciones”), como el usuario, su rol y cuándo caduca.</li>
+    <li><strong>Firma</strong>: un sello matemático que delata cualquier cambio.</li>
+  </ul>
+  <p>El cliente lo envía en cada petición así: <code>Authorization: Bearer (el token)</code>. <em>Bearer</em> significa “portador”.</p>
+  <p>El <strong>access token</strong> (de acceso) dura poco, por ejemplo 15 minutos. El <strong>refresh token</strong> (de renovación) dura más y solo sirve para pedir un access token nuevo.</p>
+  <p>El refresh token se guarda en el servidor, para poder anularlo. Conviene cambiarlo por otro cada vez que se usa. Esto se llama <strong>rotación</strong>.</p>
+  <p>En una web, guárdalo en una <em>cookie</em> (dato que el navegador guarda y envía solo) con las marcas <code>HttpOnly</code>, <code>Secure</code> y <code>SameSite</code>. Así es mucho más difícil robarlo.</p>
+  <p>Para probar el ejemplo, .NET puede crear tokens de desarrollo y dejar lista la configuración:</p>
+  <pre tabindex="0"><code>{probar}</code></pre>
+
+  <h3>OAuth 2.0 y OIDC</h3>
+  <p><strong>OAuth 2.0</strong> es un estándar para que una aplicación actúe en tu nombre sin conocer tu contraseña. Por ejemplo, una app de fotos que puede leer tu calendario.</p>
+  <p><strong>OpenID Connect</strong> (<strong>OIDC</strong>) es una capa encima de OAuth 2.0 para iniciar sesión. Añade el <strong>ID token</strong>, que dice quién eres. Es lo que hay detrás de “Entrar con Google”.</p>
+  <p>Con usuarios delante, el recomendado es el flujo <em>Authorization Code con PKCE</em>. PKCE es una prueba extra que impide usar un código robado. Entre dos programas sin usuario se usa <em>Client Credentials</em> (credenciales del cliente).</p>
+  <p>No escribas tu propio servidor de inicio de sesión. Usa un proveedor probado, como Microsoft Entra ID, Auth0 o Keycloak.</p>
+
+  <h3>Políticas</h3>
+  <p>Un <strong>rol</strong> es una etiqueta del usuario, como “admin”. Una <strong>política</strong> es una regla con nombre, como “SoloAdmin”. Los endpoints piden la política, y la regla se cambia en un solo sitio.</p>
+  <p>Comprueba también <em>de quién</em> es cada dato. Estar conectado no permite ver el pedido de otra persona.</p>
+
+  <h3>Parte 2: CORS</h3>
+  <p>Un <strong>origen</strong> es la combinación de protocolo, dominio y puerto, como <code>https://mitienda.com</code>.</p>
+  <p>El navegador impide que una página lea respuestas de otro origen. <strong>CORS</strong> (“compartir recursos entre orígenes”) es la forma de que tu API autorice a orígenes concretos.</p>
+  <p>Escribe la lista de orígenes. Permitir cualquiera solo tiene sentido en datos públicos sin sesión.</p>
+
+  <h3>Rate limiting</h3>
+  <p><strong>Rate limiting</strong> es limitar cuántas peticiones se aceptan en un tiempo. Frena abusos, como probar miles de contraseñas. Al pasarse, responde <strong>429</strong>.</p>
+  <p>El ejemplo usa una ventana fija compartida por todos. En la práctica suele limitarse por usuario o por <strong>dirección IP</strong> (el número que identifica un equipo en la red):</p>
+  <pre tabindex="0"><code>{porUsuario}</code></pre>
+
+  <h3>OWASP Top 10</h3>
+  <p><strong>OWASP</strong> es una fundación dedicada a la seguridad del software. Su <strong>Top 10</strong> es la lista de los riesgos web más importantes. Esta es la edición 2025:</p>
+  <table>
+    <thead><tr><th>Riesgo</th><th>En palabras sencillas</th></tr></thead>
+    <tbody>
+      <tr><td>A01 Control de acceso roto</td><td>Alguien ve o cambia lo que no debe.</td></tr>
+      <tr><td>A02 Configuración insegura</td><td>Ajustes por defecto o errores demasiado detallados.</td></tr>
+      <tr><td>A03 Fallos en la cadena de suministro</td><td>Paquetes o herramientas de terceros comprometidos o viejos.</td></tr>
+      <tr><td>A04 Fallos criptográficos</td><td>Datos sin cifrar o mal cifrados.</td></tr>
+      <tr><td>A05 Inyección</td><td>Un texto del usuario se ejecuta como orden, por ejemplo en la base de datos.</td></tr>
+      <tr><td>A06 Diseño inseguro</td><td>El problema está en la idea, antes del código.</td></tr>
+      <tr><td>A07 Fallos de autenticación</td><td>Se puede suplantar a otra persona.</td></tr>
+      <tr><td>A08 Fallos de integridad</td><td>Se acepta código o datos sin comprobar que no fueron alterados.</td></tr>
+      <tr><td>A09 Fallos de registro y alertas</td><td>Te atacan y nadie se entera.</td></tr>
+      <tr><td>A10 Mal manejo de situaciones excepcionales</td><td>Ante un error, el programa queda en un estado peligroso.</td></tr>
+    </tbody>
+  </table>
+
+  <svg slot="diagram" viewBox="0 0 600 230" role="img" aria-label="El cliente inicia sesión en el servidor de identidad y recibe un access token y un refresh token. Luego envía el access token a la API, que comprueba quién es y qué puede hacer.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="10" y="90" width="110" height="50" rx="8" />
+      <rect x="380" y="15" width="210" height="50" rx="8" />
+      <rect x="380" y="165" width="210" height="50" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <path d="M100 90 L378 40 M366 36 L378 40 L368 49" />
+      <path d="M100 140 L378 190 M368 181 L378 190 L366 194" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="65" y="121">Cliente</text>
+      <text x="485" y="46">Servidor de identidad</text>
+      <text x="485" y="196">Tu API</text>
+      <text x="175" y="30">1. Inicia sesión</text>
+      <text x="290" y="100">2. Recibe access y refresh token</text>
+      <text x="170" y="215">3. Envía access token</text>
+    </g>
+  </svg>
+</LessonBody>
