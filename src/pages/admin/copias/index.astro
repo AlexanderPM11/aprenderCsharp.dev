@@ -1,0 +1,149 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DataTable from '../../../components/admin/DataTable.astro';
+import '../../../styles/admin-backups.css';
+import { adminPage, jobs } from '../../../server/app.js';
+import { backups } from '../../../server/plugins/backup.js';
+import { ORIGINS, FREQUENCIES, WEEKDAYS, POLICIES } from '../../../server/backup.js';
+import { can } from '../../../server/permissions.js';
+import { paginate, tableQuery } from '../../../lib/table.js';
+import { size, when } from '../../../server/backup-format.js';
+
+const user = adminPage(Astro, 'backups.view');
+if (user instanceof Response) return user;
+
+const query = tableQuery(Astro.url, { sortable: ['at', 'origin', 'size', 'status'], defaultSort: 'at', defaultDir: 'desc', filters: ['origin', 'status'], pageSize: 10 });
+const states = { ok: ['Correcta', 'ok'], failed: ['Fallida', 'bad'], incomplete: ['Incompleta', 'bad'], running: ['En curso', 'off'], queued: ['En cola', 'off'] };
+const list = backups.list();
+const { rows, total } = paginate(list.map((b) => ({ ...b, at: b.createdAt, originName: ORIGINS[b.origin] })), query, { search: ['file', 'originName', 'actorEmail'] });
+const canDownload = can(user, 'backups.download');
+const canDelete = can(user, 'backups.delete');
+const columns = [
+  { key: 'at', label: 'Fecha', sortable: true }, { key: 'origin', label: 'Tipo', sortable: true },
+  { key: 'size', label: 'Tamaño', sortable: true }, { key: 'status', label: 'Estado', sortable: true },
+  { key: 'duration', label: 'Duración' }, { key: 'who', label: 'Quién' }, { key: 'actions', label: '' },
+];
+const table = rows.map((b) => ({
+  at: { text: when(b.createdAt), href: `/admin/copias/${b.id}` },
+  origin: b.originName,
+  size: b.size ? size(b.size) : '—',
+  status: { badge: states[b.status][0], tone: states[b.status][1] },
+  duration: b.durationMs === null ? '—' : `${(b.durationMs / 1000).toFixed(1)} s`,
+  who: b.actorEmail || 'Automática',
+  actions: { actions: [
+    ...(canDownload && b.status === 'ok' ? [{ label: 'Descargar', attrs: { 'data-download': `/api/admin/backups/${b.id}/download` } }] : []),
+    ...(canDelete && b.status !== 'running' && b.status !== 'queued' ? [{ label: 'Eliminar', danger: true, attrs: {
+      'data-action': `/api/admin/backups/${b.id}`, 'data-method': 'DELETE', 'data-title': 'Eliminar copia',
+      'data-message': `Se borra el archivo ${b.file}. No se puede deshacer.`, 'data-phrase': 'ELIMINAR', 'data-password': '', 'data-danger': '',
+      'data-success': 'Copia eliminada.',
+    } }] : []),
+  ] },
+}));
+
+const flagged = list.filter((b) => b.status === 'failed' || b.status === 'incomplete');
+const schedule = backups.configuration();
+const next = backups.nextRun();
+const notes = backups.notifications(8);
+const restores = backups.restores(5);
+const key = backups.keyInfo();
+const busy = jobs.list({ limit: 30 }).find((j) => j.type.startsWith('backup.') && ['queued', 'running'].includes(j.status));
+const canSchedule = can(user, 'backups.schedule');
+const canDirectory = can(user, 'settings.security');
+---
+<AdminLayout title="Copias de seguridad" user={user}>
+  <p class="muted">Una copia completa incluye la base de datos (cuentas, cursos, avance, certificados, ajustes) y todos los archivos subidos. Se guarda cifrada.</p>
+
+  {key.source === 'file' && (
+    <p class="notice" role="note">La clave de cifrado se generó en <code>backup.key</code>, dentro de la carpeta de datos del servidor, y <strong>no va dentro de las copias</strong>. Guarda otra copia de ese archivo en un lugar seguro: sin ella no se puede restaurar. También puedes fijarla con la variable <code>BACKUP_KEY</code>.</p>
+  )}
+  {flagged.length > 0 && (
+    <p class="notice bad" role="alert">{flagged.length === 1 ? 'Hay 1 copia fallida o incompleta' : `Hay ${flagged.length} copias fallidas o incompletas`}. Revisa el estado en la tabla.</p>
+  )}
+
+  <div data-job-status data-watch={busy?.id}></div>
+
+  <div class="actions">
+    {can(user, 'backups.create') && (
+      <button type="button" data-action="/api/admin/backups" data-success="Copia creada.">Crear copia ahora</button>
+    )}
+  </div>
+
+  <DataTable columns={columns} rows={table} total={total} query={query} search="Buscar por archivo o persona"
+    empty="Todavía no hay copias. Crea la primera."
+    filters={[
+      { name: 'origin', label: 'Tipo', options: Object.entries(ORIGINS) },
+      { name: 'status', label: 'Estado', options: Object.entries(states).map(([value, [label]]) => [value, label]) },
+    ]} />
+
+  {can(user, 'backups.import') && (
+    <section class="panel" aria-labelledby="importar">
+      <h2 id="importar">Importar una copia</h2>
+      <p class="muted">Sube un archivo <code>.apcs</code> exportado antes. Se descifra y se comprueba (huellas, integridad y compatibilidad) sin cambiar nada. Después puedes revisar su contenido y restaurarla.</p>
+      <form data-import>
+        <label>Archivo de copia<input type="file" name="file" accept=".apcs" required /></label>
+        <button type="submit">Importar y comprobar</button>
+      </form>
+    </section>
+  )}
+
+  <section class="panel" aria-labelledby="programar">
+    <h2 id="programar">Copias automáticas</h2>
+    <p class="muted">Se ejecutan en segundo plano, a la hora del servidor.
+      {next ? <> Próxima: <strong>{when(next)}</strong>.</> : ' Ahora mismo están desactivadas.'}</p>
+    <form data-schedule class="grid-form">
+      <label>Frecuencia
+        <select name="frequency" disabled={!canSchedule}>{Object.entries(FREQUENCIES).map(([v, l]) => <option value={v} selected={schedule.frequency === v}>{l}</option>)}</select>
+      </label>
+      <label>Hora<input type="time" name="time" value={schedule.time} required disabled={!canSchedule} /></label>
+      <label>Día de la semana (semanal)
+        <select name="weekday" disabled={!canSchedule}>{WEEKDAYS.map((n, i) => <option value={i} selected={schedule.weekday === i}>{n}</option>)}</select>
+      </label>
+      <label>Día del mes (mensual, 1 a 28)<input type="number" name="day" min="1" max="28" value={schedule.day} disabled={!canSchedule} /></label>
+      <label>Copias que se conservan<input type="number" name="retentionCount" min="1" max="365" value={schedule.retentionCount} disabled={!canSchedule} /></label>
+      <label>Al superar ese número
+        <select name="retentionPolicy" disabled={!canSchedule}>{Object.entries(POLICIES).map(([v, l]) => <option value={v} selected={schedule.retentionPolicy === v}>{l}</option>)}</select>
+      </label>
+      <label class="wide">Carpeta de destino en el servidor (vacío: <code>backups</code> dentro de la carpeta de datos)
+        <input type="text" name="directory" value={schedule.directory} maxlength="300" disabled={!canDirectory} placeholder={backups.directory()} />
+      </label>
+      <label class="check"><input type="checkbox" name="notifySuccess" checked={schedule.notifySuccess} disabled={!canSchedule} />Avisar cuando una copia termine bien</label>
+      <label class="check"><input type="checkbox" name="notifyFailure" checked={schedule.notifyFailure} disabled={!canSchedule} />Avisar cuando falle una copia o una restauración</label>
+      {canSchedule && <button type="submit">Guardar programación</button>}
+    </form>
+    <p class="muted">Los avisos aparecen aquí{' '}y, si el servidor tiene configurada la variable <code>NOTIFY_WEBHOOK_URL</code>, también se envían a esa dirección.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="avisos">
+    <h2 id="avisos">Avisos</h2>
+    {notes.length === 0 ? <p class="muted">Sin avisos.</p> : (
+      <ul class="notes">
+        {notes.map((n) => (
+          <li class:list={[n.level, { unread: !n.readAt }]}>
+            <strong>{n.title}</strong> <span class="muted">{when(n.at)}</span><br />{n.body}
+          </li>
+        ))}
+      </ul>
+    )}
+    {notes.some((n) => !n.readAt) && (
+      <button type="button" class="secondary" data-action="/api/admin/backups/notifications" data-success="Avisos leídos.">Marcar como leídos</button>
+    )}
+  </section>
+
+  <section class="panel" aria-labelledby="restauraciones">
+    <h2 id="restauraciones">Restauraciones</h2>
+    {restores.length === 0 ? <p class="muted">Todavía no se ha restaurado ninguna copia.</p> : (
+      <ul class="notes">
+        {restores.map((r) => (
+          <li class={r.result === 'ok' ? 'success' : 'error'}>
+            <strong>{when(r.at)}</strong> · {r.actorEmail} · {r.backupFile} · {r.result === 'ok' ? 'completada' : `falló (${r.message})`}
+            {r.safetyFile && <><br /><span class="muted">Copia previa automática: {r.safetyFile}</span></>}
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <script>
+    import '../../../scripts/admin-backups.js';
+  </script>
+</AdminLayout>
