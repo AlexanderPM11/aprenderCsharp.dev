@@ -4,7 +4,7 @@ Curso web en español, hecho con Astro. Requiere Node.js 22.23.4 o superior.
 
 ```bash
 npm install
-npm run dev       # desarrollo, en http://localhost:4321
+npm run dev       # desarrollo, en http://localhost:4400
 npm run build     # genera el sitio estático en dist/
 npm run preview   # sirve dist/
 npm test          # pruebas del motor de progreso
