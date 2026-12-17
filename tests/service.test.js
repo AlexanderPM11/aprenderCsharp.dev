@@ -57,6 +57,14 @@ test('accounts: password is hashed, login works, bad input is refused', () => {
   assert.equal(service.userByToken(token), null);
 });
 
+test('non-text input is refused, never a crash', () => {
+  const service = setup();
+  const odd = { toString: 1 };
+  rejects(() => service.login({ email: odd, password: 'x' }), 401);
+  rejects(() => service.register({ name: odd, email: 'a@b.co', password: 'clave-segura-1' }), 400);
+  rejects(() => service.register({ name: 'Ana', email: odd, password: 'clave-segura-1' }), 400);
+});
+
 test('served questions never contain the answers', () => {
   const service = setup();
   const { user } = account(service);
@@ -92,7 +100,8 @@ test('4 of 5 passes, 3 of 5 does not, and a failed try hides the explanations', 
   };
   const failed = run(2);
   assert.deepEqual([failed.score, failed.passed], [60, false]);
-  assert.ok(failed.results.every((r) => !('why' in r)));
+  // Sin detalle por pregunta: si no, se aprobaría descartando opciones.
+  assert.ok(!('results' in failed));
   const passed = run(1);
   assert.deepEqual([passed.score, passed.passed], [80, true]);
   assert.ok(passed.results.every((r) => r.why));
@@ -117,10 +126,13 @@ test('a failed try imposes a wait before the next one', () => {
   const { user } = account(service);
   const attempt = service.startAttempt(user.id, 'quiz', 'fase-1/leccion-1');
   const spare = service.startAttempt(user.id, 'quiz', 'fase-1/leccion-1');
-  service.submit(user.id, attempt.attemptId, solve(attempt.questions, false));
+  // Al empezar otro, el anterior se anula: no se pueden acumular intentos abiertos.
+  rejects(() => service.submit(user.id, attempt.attemptId, solve(attempt.questions)), 404);
+  service.submit(user.id, spare.attemptId, solve(spare.questions, false));
   rejects(() => service.startAttempt(user.id, 'quiz', 'fase-1/leccion-1'), 429);
-  // Un intento abierto antes de fallar tampoco sirve para evitar la espera.
-  rejects(() => service.submit(user.id, spare.attemptId, solve(spare.questions)), 429);
+  // Reiniciar el progreso no sirve para saltarse la espera.
+  service.reset(user.id);
+  rejects(() => service.startAttempt(user.id, 'quiz', 'fase-1/leccion-1'), 429);
   clock += 31_000;
   assert.ok(service.startAttempt(user.id, 'quiz', 'fase-1/leccion-1'));
 });

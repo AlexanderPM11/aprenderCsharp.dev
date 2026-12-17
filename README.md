@@ -26,9 +26,10 @@ npm run check:links        # después de build
 | --- | --- | --- |
 | `DATABASE_PATH` | archivo de la base de datos | `data/course.db` |
 | `QUIZ_COOLDOWN_SECONDS` | espera tras un intento fallido | `30` |
+| `PUBLIC_URL` | dirección pública, p. ej. `https://curso.midominio.com` (sale en el PDF) | la de la petición |
 | `PORT`, `HOST` | dónde escucha `npm start` | Astro |
 
-Al publicar: usa HTTPS. Si hay un proxy delante, el límite de intentos de acceso ve la dirección del
+Al publicar: define `PUBLIC_URL` y usa HTTPS. Si hay un proxy delante, el límite de intentos de acceso ve la dirección del
 proxy y se comparte entre todos; limita también en el proxy.
 
 No hay recuperación de contraseña ni verificación de correo.

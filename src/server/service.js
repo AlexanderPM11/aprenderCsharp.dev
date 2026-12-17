@@ -128,7 +128,8 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
 
   return {
     register({ name, email, password } = {}) {
-      const clean = { name: String(name ?? '').trim().replace(/\s+/g, ' '), email: String(email ?? '').trim().toLowerCase() };
+      const text = (value) => (typeof value === 'string' ? value : '');
+      const clean = { name: text(name).trim().replace(/\s+/g, ' '), email: text(email).trim().toLowerCase() };
       if (clean.name.length < 3 || clean.name.length > 60) fail(400, 'Escribe tu nombre completo (3 a 60 letras).');
       // Solo caracteres que el certificado en PDF puede dibujar.
       if (!/^[\p{Script=Latin}\p{M} '’.\-]+$/u.test(clean.name)) fail(400, 'El nombre solo puede tener letras, espacios, apóstrofos y guiones.');
@@ -142,7 +143,7 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
     },
 
     login({ email, password } = {}) {
-      const row = one('SELECT * FROM users WHERE email = ?', String(email ?? '').trim().toLowerCase());
+      const row = one('SELECT * FROM users WHERE email = ?', (typeof email === 'string' ? email : '').trim().toLowerCase());
       const given = typeof password === 'string' ? password.slice(0, 128) : '';
       const ok = samePassword(given, row?.password ?? DUMMY);
       if (!row || !ok) fail(401, 'Correo o contraseña incorrectos.');
@@ -191,6 +192,8 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
         return { index: i, order };
       });
       const attemptId = randomUUID();
+      // Solo queda un intento abierto por evaluación.
+      run('DELETE FROM attempts WHERE user_id = ? AND kind = ? AND target = ? AND submitted_at IS NULL', userId, kind, String(target));
       run('INSERT INTO attempts (id, user_id, kind, target, items, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         attemptId, userId, kind, String(target), JSON.stringify(chosen), now());
       return { attemptId, questions: chosen.map(({ index, order }) => present(items[index], order)) };
@@ -209,11 +212,9 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
       const passed = score >= minimum;
       run('UPDATE attempts SET submitted_at = ?, score = ?, passed = ? WHERE id = ?', now(), score, Number(passed), attempt.id);
       if (passed && attempt.kind === 'exam') issueCertificate(userId);
-      // Las explicaciones solo se entregan al aprobar, para que no sirvan de plantilla.
-      return {
-        score, passed, minimum,
-        results: chosen.map(({ index }, i) => (passed ? { ok: hits[i], why: items[index].why } : { ok: hits[i] })),
-      };
+      // Al fallar solo se da la nota: saber qué se acertó permitiría aprobar descartando.
+      if (!passed) return { score, passed, minimum };
+      return { score, passed, minimum, results: chosen.map(({ index }, i) => ({ ok: hits[i], why: items[index].why })) };
     },
 
     completeLesson(userId, lessonId) {
@@ -229,7 +230,9 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
     },
 
     reset(userId) {
-      for (const table of ['attempts', 'completions', 'certificates']) run(`DELETE FROM ${table} WHERE user_id = ?`, userId);
+      // Los fallos recientes se conservan para que reiniciar no salte la espera.
+      run('DELETE FROM attempts WHERE user_id = ? AND NOT (passed IS 0 AND submitted_at > ?)', userId, now() - cooldownMs);
+      for (const table of ['completions', 'certificates']) run(`DELETE FROM ${table} WHERE user_id = ?`, userId);
     },
   };
 }

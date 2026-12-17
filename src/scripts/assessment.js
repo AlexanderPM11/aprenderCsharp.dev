@@ -95,7 +95,7 @@ export async function startAssessment(container, kind, target) {
     send.disabled = true;
     try {
       const { score, passed, minimum, results, progress } = await api(`/api/attempts/${attempt.attemptId}`, { answers });
-      results.forEach((result, i) => {
+      (results ?? []).forEach((result, i) => {
         fields[i][0].append(make('p', {
           className: `feedback ${result.ok ? 'ok' : 'bad'}`,
           textContent: `${result.ok ? '✓ Correcto.' : '✗ Incorrecto.'} ${result.why ?? ''}`,
@@ -104,7 +104,7 @@ export async function startAssessment(container, kind, target) {
       form.querySelectorAll('input, textarea, .order button').forEach((input) => { input.disabled = true; });
       message.textContent = passed
         ? `Aprobado con ${score}%.`
-        : `Sacaste ${score}%. Necesitas ${minimum}%. Repasa la lección y vuelve a intentarlo: las preguntas pueden cambiar.`;
+        : `Sacaste ${score}%. Necesitas ${minimum}%. No se indica cuáles fallaste: repasa la lección y vuelve a intentarlo.`;
       const again = make('button', { type: 'button', className: 'secondary', textContent: passed ? 'Practicar de nuevo' : 'Nuevo intento' });
       again.addEventListener('click', () => startAssessment(container, kind, target));
       send.replaceWith(again);

@@ -18,7 +18,7 @@ let server;
 before(async () => {
   server = spawn(process.execPath, ['dist/server/entry.mjs'], {
     cwd: root,
-    env: { ...process.env, PORT: String(PORT), HOST: 'localhost', DATABASE_PATH: join(folder, 'test.db'), QUIZ_COOLDOWN_SECONDS: '0' },
+    env: { ...process.env, PORT: String(PORT), HOST: 'localhost', DATABASE_PATH: join(folder, 'test.db'), QUIZ_COOLDOWN_SECONDS: '0', PUBLIC_URL: 'https://curso.example.com' },
     stdio: 'ignore',
   });
   for (let i = 0; i < 100; i++) {
@@ -70,6 +70,7 @@ async function signUp(email) {
   assert.equal(response.status, 200, JSON.stringify(response.data));
   assert.match(response.cookie, /HttpOnly/i);
   assert.match(response.cookie, /SameSite=Lax/i);
+  assert.match(response.cookie, /Secure/i);
   return response.cookie.split(';')[0];
 }
 
@@ -89,6 +90,11 @@ test('direct calls cannot skip requirements', async () => {
   assert.equal((await call('/api/certificate.pdf', { cookie })).status, 403);
   const me = await call('/api/me', { cookie });
   assert.deepEqual(me.data.progress.lessons, []);
+});
+
+test('an oversized body is refused without reading it', async () => {
+  const response = await call('/api/auth/login', { body: JSON.stringify({ email: 'x'.repeat(100_000) }) });
+  assert.equal(response.status, 413);
 });
 
 test('cross-site and non-JSON requests are refused', async () => {

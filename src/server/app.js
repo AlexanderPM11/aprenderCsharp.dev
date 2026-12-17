@@ -11,11 +11,13 @@ export const service = createService(
 );
 
 const COOKIE = 'sesion';
-const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
+// Dirección pública del sitio. Detrás de un proxy, la petición no dice cuál es.
+export const publicUrl = (context) => (process.env.PUBLIC_URL ?? context.url.origin).replace(/\/+$/, '');
 
 export const setSession = (context, token) => context.cookies.set(COOKIE, token, {
   path: '/', httpOnly: true, sameSite: 'lax', maxAge: 30 * 86_400,
-  secure: !LOCAL.includes(context.url.hostname),
+  // Segura siempre, salvo que se declare que el sitio va por http (los navegadores la admiten en localhost).
+  secure: !process.env.PUBLIC_URL?.startsWith('http://'),
 });
 export const clearSession = (context) => context.cookies.delete(COOKIE, { path: '/' });
 export const sessionToken = (context) => context.cookies.get(COOKIE)?.value;
@@ -39,6 +41,7 @@ async function readBody(request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
     throw new ServiceError(415, 'Se esperaba JSON.');
   }
+  if (Number(request.headers.get('content-length') ?? 0) > 20_000) throw new ServiceError(413, 'Petición demasiado grande.');
   const text = await request.text();
   if (text.length > 20_000) throw new ServiceError(413, 'Petición demasiado grande.');
   try {
