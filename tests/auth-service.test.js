@@ -157,7 +157,7 @@ test('self-service recovery does nothing when mail is disabled', async () => {
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM password_resets').get().n, 0);
 });
 
-test('migration 5 adds indexes and keeps users, sessions and reset links intact', (t) => {
+test('migration 6 adds indexes, lesson levels, phase projects and content migration history', (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'curso-migra-'));
   t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const path = join(folder, 'course.db');
@@ -171,8 +171,8 @@ test('migration 5 adds indexes and keeps users, sessions and reset links intact'
   old.close();
 
   const db = openDatabase(path);
-  assert.equal(SCHEMA_VERSION, 5);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 5);
+  assert.equal(SCHEMA_VERSION, 6);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 6);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'ana@example.com'").get().n, 1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE token_hash = 'ficha'").get().n, 1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM password_resets WHERE token_hash = 'resumen'").get().n, 1);
@@ -180,9 +180,14 @@ test('migration 5 adds indexes and keeps users, sessions and reset links intact'
   for (const name of ['sessions_by_user', 'password_resets_by_user']) {
     assert.ok(indexes.includes(name), name);
   }
+  const lessonColumns = db.prepare('PRAGMA table_info(lessons)').all().map((r) => r.name);
+  const moduleColumns = db.prepare('PRAGMA table_info(modules)').all().map((r) => r.name);
+  assert.ok(lessonColumns.includes('level'));
+  assert.ok(moduleColumns.includes('project'));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'content_migrations'").get().n, 1);
   // Volver a abrir no repite la migración.
   db.close();
   const again = openDatabase(path);
-  assert.equal(again.prepare('PRAGMA user_version').get().user_version, 5);
+  assert.equal(again.prepare('PRAGMA user_version').get().user_version, 6);
   again.close();
 });

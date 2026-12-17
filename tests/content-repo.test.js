@@ -49,7 +49,7 @@ test('the seed reproduces the course and runs only once', () => {
   assert.equal(course.title, COURSE.title);
   assert.deepEqual(course.modules.map((m) => m.lessons.length), MODULES.map((m) => m.lessons.length));
   assert.deepEqual(course.modules.flatMap((m) => m.lessons.map((l) => l.key)), LESSONS.map((l) => l.key));
-  assert.equal(course.modules[0].examKey, '1');
+  assert.equal(course.modules[0].examKey, 'inicio');
   const lesson = content.publishedLesson('fase-1/leccion-1');
   assert.equal(lesson.explanation, LESSONS[0].explanation);
   assert.deepEqual(lesson.objectives, LESSONS[0].objectives);

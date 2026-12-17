@@ -16,9 +16,15 @@ for (const form of document.querySelectorAll('form[data-content-form]')) {
     event.preventDefault();
     const data = {};
     for (const field of form.querySelectorAll('[name]')) {
-      if (field.dataset.type === 'bool') data[field.name] = field.checked;
-      else if (field.dataset.type === 'lines') data[field.name] = field.value.split('\n').map((line) => line.trim()).filter(Boolean);
-      else data[field.name] = field.value;
+      const value = field.dataset.type === 'bool' ? field.checked
+        : field.dataset.type === 'lines' ? field.value.split('\n').map((line) => line.trim()).filter(Boolean)
+        : field.value;
+      if (field.name.startsWith('project.')) (data.project ??= {})[field.name.slice(8)] = value;
+      else data[field.name] = value;
+    }
+    if (data.project) {
+      const filled = Object.values(data.project).some((value) => (Array.isArray(value) ? value.length > 0 : String(value).trim()));
+      if (!filled) data.project = null;
     }
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -38,9 +44,9 @@ for (const form of document.querySelectorAll('form[data-content-form]')) {
 
 const TYPES = {
   choice: 'Opción única', multi: 'Varias correctas', truefalse: 'Verdadero o falso con justificación',
-  case: 'Caso', output: 'Escribir la salida', order: 'Ordenar líneas',
+  case: 'Caso', bug: 'Encontrar el error (código)', analysis: 'Analizar código',
+  output: 'Escribir la salida', order: 'Ordenar líneas', problem: 'Problema abierto', code: 'Escribir código',
 };
-const EXERCISE_ONLY = new Set(['output', 'order']);
 let groups = 0;
 
 function area(label, value = '', { code = false, rows = 2 } = {}) {
@@ -81,20 +87,47 @@ function options(label, values, mark, correct = [], code = false) {
 /** Campos propios de cada tipo. Devuelve [nodos, función que lee la pregunta]. */
 function fields(type, item) {
   const why = area('Explicación que se muestra al aprobar', item.why);
+  const altText = (item.alternatives ?? []).join('\n');
+  const readAlternatives = (input) => input.read().split('\n').map((line) => line.trim()).filter(Boolean);
   if (type === 'output') {
     const prompt = area('Enunciado', item.prompt ?? item.q);
     const code = area('Código', item.code, { code: true, rows: 6 });
     const answer = area('Salida esperada', typeof item.answer === 'string' ? item.answer : '', { code: true, rows: 3 });
-    return [[prompt, code, answer, why], () => ({ type, prompt: prompt.read(), code: code.read(), answer: answer.read(), why: why.read() })];
+    const alternatives = area('Otras salidas aceptadas (opcional, una por línea)', altText, { code: true, rows: 2 });
+    return [[prompt, code, answer, alternatives, why], () => {
+      const alts = readAlternatives(alternatives);
+      return { type, prompt: prompt.read(), code: code.read(), answer: answer.read(), ...(alts.length && { alternatives: alts }), why: why.read() };
+    }];
   }
   if (type === 'order') {
     const prompt = area('Enunciado', item.prompt ?? item.q);
     const lines = options('Líneas en el orden correcto', item.lines ?? [], null, [], true);
     return [[prompt, lines, why], () => ({ type, prompt: prompt.read(), lines: lines.read(), why: why.read() })];
   }
+  if (type === 'problem') {
+    const prompt = area('Enunciado', item.prompt ?? item.q);
+    const code = area('Código de apoyo (opcional)', item.code, { code: true, rows: 4 });
+    const answer = area('Respuesta esperada', typeof item.answer === 'string' ? item.answer : '', { rows: 2 });
+    const alternatives = area('Otras respuestas aceptadas (opcional, una por línea)', altText, { rows: 2 });
+    return [[prompt, code, answer, alternatives, why], () => {
+      const alts = readAlternatives(alternatives);
+      return { type, prompt: prompt.read(), ...(code.read().trim() && { code: code.read() }), answer: answer.read(), ...(alts.length && { alternatives: alts }), why: why.read() };
+    }];
+  }
+  if (type === 'code') {
+    const prompt = area('Enunciado', item.prompt ?? item.q);
+    const starter = area('Código inicial (opcional)', item.starter, { code: true, rows: 5 });
+    const answer = area('Solución esperada', typeof item.answer === 'string' ? item.answer : '', { code: true, rows: 5 });
+    const alternatives = area('Soluciones alternativas (opcional, una por línea)', altText, { code: true, rows: 3 });
+    return [[prompt, starter, answer, alternatives, why], () => {
+      const alts = readAlternatives(alternatives);
+      return { type, prompt: prompt.read(), ...(starter.read().trim() && { starter: starter.read() }), answer: answer.read(), ...(alts.length && { alternatives: alts }), why: why.read() };
+    }];
+  }
   const scenario = area('Situación (opcional)', item.scenario);
   const q = area('Pregunta', item.q ?? item.prompt);
-  const code = area('Código (opcional)', item.code, { code: true, rows: 4 });
+  const codeLabel = type === 'bug' || type === 'analysis' ? 'Código' : 'Código (opcional)';
+  const code = area(codeLabel, item.code, { code: true, rows: 5 });
   const common = () => ({
     type, q: q.read(), why: why.read(),
     ...(scenario.read().trim() && { scenario: scenario.read() }), ...(code.read().trim() && { code: code.read() }),
@@ -119,7 +152,7 @@ function editor(root) {
   const source = JSON.parse(root.querySelector('script[type="application/json"]').textContent);
   const list = make('div');
   const readers = new Map();
-  const types = Object.entries(TYPES).filter(([type]) => scope === 'exercise' || !EXERCISE_ONLY.has(type));
+  const types = Object.entries(TYPES);
 
   const save = make('button', { type: 'button', textContent: 'Guardar' });
   const more = make('button', { type: 'button', className: 'secondary', textContent: scope === 'exercise' ? 'Añadir ejercicio' : 'Añadir pregunta' });

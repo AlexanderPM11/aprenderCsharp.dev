@@ -27,8 +27,9 @@ const choicesOf = (item) => item.options ?? item.reasons ?? item.lines ?? [];
 /** Lo que se le muestra al estudiante: nunca la respuesta. */
 function present(item, order) {
   const base = { type: item.type, q: item.q ?? item.prompt, scenario: item.scenario, code: item.code };
+  if (item.starter) base.starter = item.starter;
   if (item.type === 'order') return { ...base, lines: order.map((i) => item.lines[i]) };
-  if (item.type === 'output') return base;
+  if (item.type === 'output' || item.type === 'problem' || item.type === 'code') return base;
   if (item.type === 'truefalse') return { ...base, reasons: order.map((i) => item.reasons[i]) };
   return { ...base, options: order.map((i) => item.options[i]) };
 }
@@ -40,7 +41,13 @@ const isPosition = (value, order) => Number.isInteger(value) && value >= 0 && va
 function isCorrect(item, order, answer) {
   switch (item.type) {
     case 'output':
-      return typeof answer === 'string' && normalize(answer) === normalize(item.answer);
+    case 'problem':
+    case 'code': {
+      if (typeof answer !== 'string') return false;
+      const given = normalize(answer);
+      const accepted = Array.isArray(item.alternatives) ? [item.answer, ...item.alternatives] : [item.answer];
+      return accepted.some((value) => normalize(value) === given);
+    }
     case 'order':
       return Array.isArray(answer) && answer.length === order.length && new Set(answer).size === order.length
         && answer.every((shown, i) => isPosition(shown, order) && item.lines[order[shown]] === item.lines[i]);

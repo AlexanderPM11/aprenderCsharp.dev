@@ -16,9 +16,13 @@ function field(item, i, name) {
   if (item.code) box.append(make('pre', { tabIndex: 0 }, make('code', { textContent: item.code })));
   const checked = (group) => box.querySelector(`input[name="${group}"]:checked`);
 
-  if (item.type === 'output') {
-    const input = make('textarea', { rows: 5, spellcheck: false });
-    input.setAttribute('aria-label', 'Tu respuesta: la salida del programa');
+  if (item.type === 'output' || item.type === 'problem' || item.type === 'code') {
+    if (item.type === 'code' && item.starter) box.append(make('pre', { tabIndex: 0 }, make('code', { textContent: item.starter })));
+    const input = make('textarea', {
+      rows: item.type === 'code' ? 6 : item.type === 'problem' ? 3 : 5,
+      spellcheck: false,
+    });
+    input.setAttribute('aria-label', item.type === 'problem' ? 'Tu respuesta al problema' : item.type === 'code' ? 'Tu solución en C#' : 'Tu respuesta: la salida del programa');
     box.append(input);
     return [box, () => input.value.trim() || undefined];
   }

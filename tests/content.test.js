@@ -41,7 +41,7 @@ for (const lesson of LESSONS) {
 }
 
 test('only the runnable lessons offer the editor', async () => {
-  assert.equal(RUNNABLE.length, 11);
+  assert.equal(RUNNABLE.length, 22);
   for (const lesson of LESSONS) {
     const html = await page(lesson.path);
     assert.equal(html.includes('data-playground'), RUNNABLE.includes(lesson.id), lesson.id);

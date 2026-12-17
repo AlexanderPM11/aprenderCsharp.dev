@@ -15,6 +15,7 @@ const edit = can(user, 'content.edit');
 const api = '/api/admin/content';
 const lessonStates = { published: ['Publicada', 'ok'], draft: ['Borrador', 'off'], archived: ['Archivada', 'bad'] };
 const slug = content.suggestSlug(module.id);
+const project = module.project ?? { name: '', description: '', objective: '', functionalRequirements: [], technicalRequirements: [], knowledge: [], instructions: [], criteria: [], expectedResult: '' };
 ---
 <AdminLayout title={module.title} user={user}>
   <p class="crumbs"><a href="/admin/cursos">Cursos</a> / <a href={`/admin/cursos/${module.course.id}`}>{module.course.title}</a> / {module.title}</p>
@@ -27,6 +28,19 @@ const slug = content.suggestSlug(module.id);
         <label>Icono<select name="icon">{Object.keys(ICONS).map((name) => <option value={name} selected={name === module.icon}>{name}</option>)}</select></label>
       </div>
       <label>Descripción<input name="description" maxlength="500" value={module.description} /></label>
+      <h3>Proyecto integrador de la fase</h3>
+      <p class="muted">Déjalo vacío si la fase no tiene proyecto. Si escribes alguno, completa todos los campos.</p>
+      <div class="content-row">
+        <label>Nombre del proyecto<input name="project.name" maxlength="200" value={project.name} /></label>
+        <label>Resultado esperado<input name="project.expectedResult" maxlength="2000" value={project.expectedResult} /></label>
+      </div>
+      <label>Descripción del proyecto<textarea name="project.description" rows="2" maxlength="2000">{project.description}</textarea></label>
+      <label>Objetivo<textarea name="project.objective" rows="2" maxlength="2000">{project.objective}</textarea></label>
+      <label>Requisitos funcionales (uno por línea)<textarea name="project.functionalRequirements" data-type="lines" rows="3">{project.functionalRequirements.join('\n')}</textarea></label>
+      <label>Requisitos técnicos (uno por línea)<textarea name="project.technicalRequirements" data-type="lines" rows="3">{project.technicalRequirements.join('\n')}</textarea></label>
+      <label>Conocimientos (uno por línea)<textarea name="project.knowledge" data-type="lines" rows="3">{project.knowledge.join('\n')}</textarea></label>
+      <label>Instrucciones (una por línea)<textarea name="project.instructions" data-type="lines" rows="3">{project.instructions.join('\n')}</textarea></label>
+      <label>Criterios de evaluación (uno por línea)<textarea name="project.criteria" data-type="lines" rows="3">{project.criteria.join('\n')}</textarea></label>
       <p class="muted">Dirección: /{module.slug} (no se puede cambiar).</p>
       <button type="submit">Guardar módulo</button>
     </form>

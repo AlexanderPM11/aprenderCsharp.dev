@@ -14,11 +14,12 @@ const position = lessons.findIndex((l) => l.id === lesson.key);
 const previous = lessons[position - 1];
 const next = lessons[position + 1];
 const number = lessons[position].number;
+const levelName = { basico: 'Básico', intermedio: 'Intermedio', avanzado: 'Avanzado' }[lesson.level] ?? lesson.level;
 // Solo la cantidad: las preguntas y sus respuestas no salen del servidor.
 const questions = Math.min(RULES.quizSize, content.publishedQuestions(lesson.key, 'quiz').length);
 ---
 <Base title={lesson.title}>
-  <p class="eyebrow">Fase {module.number} · {module.title} · Lección {number} de {module.lessons.length}</p>
+  <p class="eyebrow">Fase {module.number} · {module.title} · Lección {number} de {module.lessons.length} · Nivel {levelName}</p>
   <h1>{lesson.title}</h1>
   {lesson.explanation ? <LessonBody lesson={lesson} /> : <p class="card">Esta lección está en preparación.</p>}
   <Requirements lesson={lesson.key} kinds={lesson.kinds} questions={questions} />

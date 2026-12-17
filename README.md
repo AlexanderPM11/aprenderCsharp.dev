@@ -55,9 +55,13 @@ Las acciones de administración quedan en un registro de auditoría que no se pu
 
 ## Dónde va el contenido
 
-El contenido está en la base de datos. `src/server/seed/` solo llena una base **vacía**: cambiar
-esos archivos no modifica una base que ya existe. El formato de las preguntas sigue en
-`odd/bank-guide.md`. Los proyectos y el glosario siguen en `src/data/`.
+El contenido está en la base de datos. `src/server/seed/` llena una base **vacía** y, al arrancar,
+actualiza una base anterior con el contenido v1 (5 fases) al formato v2 (8 fases y 47 lecciones).
+La actualización renumera fases y lecciones conservando el avance, los intentos y los certificados
+ya emitidos, y deja el mapeo en la tabla `content_migrations`; también puede revertirse con
+`downgradeContent`. El formato de las preguntas (incluidos `bug`, `analysis`, `problem`, `code`,
+`output` y `order`) está en `odd/bank-guide.md`. Los proyectos integradores de cada fase viven en
+`modules.project` y se muestran en `/proyectos`; el glosario sigue en `src/data/`.
 
 ## Licencia
 

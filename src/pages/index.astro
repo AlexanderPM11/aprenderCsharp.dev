@@ -29,7 +29,7 @@ yo.Aprender("C#");
 <b>await</b> yo.CrearBackend();</pre>
     </div>
     <h1>{main?.title ?? settings.get('site.name')}</h1>
-    <p class="meta-line">Curso gratuito · {lessons.length} lecciones · 4 proyectos · <a href="/certificado">Certificado</a></p>
+    <p class="meta-line">Curso gratuito · {lessons.length} lecciones · {modules.filter((m) => m.project).length} proyectos de fase · <a href="/certificado">Certificado</a></p>
     <p>{main?.description ?? 'Todavía no hay cursos publicados.'}</p>
     <div class="actions">
       {lessons[0] && <a class="button" href={lessons[0].path}>Comenzar primera lección →</a>}
@@ -52,7 +52,7 @@ yo.Aprender("C#");
             <p>{module.description}</p>
             <ol class="index-list" data-index>
               {module.lessons.map((lesson) => (
-                <li><span class="mark" aria-hidden="true">→</span><a href={lesson.path} data-lesson={lesson.id}>{lesson.title}</a></li>
+                <li><span class="mark" aria-hidden="true">→</span><a href={lesson.path} data-lesson={lesson.id}>{lesson.title}</a> <span class="muted">· {lesson.level === 'intermedio' ? 'Intermedio' : lesson.level === 'avanzado' ? 'Avanzado' : 'Básico'}</span></li>
               ))}
               {module.hasExam && (
                 <li class="exam">

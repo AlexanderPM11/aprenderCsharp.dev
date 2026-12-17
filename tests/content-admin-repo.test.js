@@ -52,7 +52,7 @@ test('modules and lessons move up and down and stay numbered without gaps', () =
   content.move('lesson', content.getCourse(1).modules[0].lessons[0].id, 'down');
   assert.deepEqual(keys().slice(0, 2), [before[1], before[0]]);
   content.deleteModule(second);
-  assert.deepEqual(content.getCourse(1).modules.map((m) => m.position), [1, 2, 3, 4]);
+  assert.deepEqual(content.getCourse(1).modules.map((m) => m.position), [1, 2, 3, 4, 5, 6, 7]);
   rejects(() => content.move('module', first, 'sideways'), 400);
   rejects(() => content.move('otra', first, 'up'), 400);
 });

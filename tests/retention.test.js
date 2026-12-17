@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import * as database from '../src/server/db.js';
 import { createService } from '../src/server/service.js';
 import { seedContent, createContent } from '../src/server/content.js';
-import { COURSE, LESSONS } from './helpers/seed.js';
+import { COURSE, LESSONS, MODULES } from './helpers/seed.js';
 
 const { openDatabase, migrate } = database;
 
@@ -40,29 +40,59 @@ function baseline(path) {
   db.close();
 }
 
+/** Contenido v1 (5 fases) tal como lo sembraba la versión 2 del panel. */
+function seedOldContent(db) {
+  const insert = (sql, ...args) => Number(db.prepare(sql).run(...args).lastInsertRowid);
+  insert("INSERT INTO courses (id, slug, title, description, status, position, created_at, updated_at) VALUES (1, ?, ?, ?, 'published', 1, 1, 1)",
+    COURSE.slug, COURSE.title, COURSE.description);
+  for (let oldNumber = 1; oldNumber <= 5; oldNumber++) {
+    const source = MODULES[oldNumber + 2];
+    const moduleId = insert('INSERT INTO modules (course_id, slug, exam_key, position, title, weeks, icon, description) VALUES (1, ?, ?, ?, ?, ?, ?, ?)',
+      `fase-${oldNumber}`, String(oldNumber), oldNumber, source.title, source.weeks, source.icon, source.description);
+    for (const lesson of source.lessons) {
+      const lessonId = insert(`INSERT INTO lessons (module_id, key, position, title, short, icon, status, objectives, explanation,
+          analogy, definition, code, output, warning, diagram, runnable, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      moduleId, `fase-${oldNumber}/leccion-${lesson.number}`, lesson.number, lesson.title, lesson.short, lesson.icon,
+      JSON.stringify(lesson.objectives), lesson.explanation, lesson.analogy, lesson.definition, lesson.code, lesson.output,
+      lesson.warning, lesson.diagram, Number(lesson.runnable));
+      lesson.quiz.forEach((item, i) => insert('INSERT INTO questions (scope, lesson_id, module_id, position, data) VALUES (?, ?, ?, ?, ?)',
+        'quiz', lessonId, null, i + 1, JSON.stringify(item)));
+      if (lesson.exercise) insert('INSERT INTO questions (scope, lesson_id, module_id, position, data) VALUES (?, ?, ?, ?, ?)',
+        'exercise', lessonId, null, 1, JSON.stringify(lesson.exercise));
+    }
+    source.exam.forEach((item, i) => insert('INSERT INTO questions (scope, lesson_id, module_id, position, data) VALUES (?, ?, ?, ?, ?)',
+      'exam', null, moduleId, i + 1, JSON.stringify(item)));
+  }
+  insert("INSERT INTO settings (key, value) VALUES ('content.seeded', 'true')");
+}
+
 /** Una base en la versión 2, tal como la dejó la primera entrega del panel. */
 function version2(path, fill) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys = ON');
   migrate(db, 2);
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
-  seedContent(db);
+  seedOldContent(db);
   fill(db);
   db.close();
 }
 
-const frozen = { course: COURSE.title, lessons: 35, exams: 5 };
+// Un certificado anterior al panel congela lo que el curso era al sembrarse (ahora 8 fases).
+const frozen = { course: COURSE.title, lessons: 47, exams: 8 };
+// Un certificado de la versión 2 congela el contenido v1 que existía antes de la ampliación.
+const frozenOld = { course: COURSE.title, lessons: 35, exams: 5 };
 const snapshot = ({ course, lessons, exams }) => ({ course, lessons, exams });
 
-function assertFrozen(db) {
+function assertFrozen(db, expected = frozen) {
   const content = createContent(db);
   const service = createService(db);
-  assert.deepEqual(snapshot(service.verify('CS-AAAA-BBBB-CCCC')), frozen);
+  assert.deepEqual(snapshot(service.verify('CS-AAAA-BBBB-CCCC')), expected);
   content.setLessonStatus(content.getCourse(1).modules[0].lessons[0].id, 'draft');
   content.updateCourse(1, { title: 'Otro nombre' });
-  assert.deepEqual(snapshot(service.verify('CS-AAAA-BBBB-CCCC')), frozen);
+  assert.deepEqual(snapshot(service.verify('CS-AAAA-BBBB-CCCC')), expected);
   content.setCourseStatus(1, 'draft');
-  assert.deepEqual(snapshot(service.verify('CS-AAAA-BBBB-CCCC')), frozen);
+  assert.deepEqual(snapshot(service.verify('CS-AAAA-BBBB-CCCC')), expected);
 }
 
 test('certificates from before the panel keep what the course was', () => withFile((path) => {
@@ -87,7 +117,7 @@ test('a version 2 database gets its empty certificate data frozen by the new mig
     INSERT INTO users (id, email, name, password, created_at) VALUES (1, 'a@b.co', 'Ana', 'x', 1);
     INSERT INTO certificates (code, user_id, name, issued_at) VALUES ('CS-AAAA-BBBB-CCCC', 1, 'Ana', 9);`));
   const db = openDatabase(path);
-  assertFrozen(db);
+  assertFrozen(db, frozenOld);
   db.close();
 }));
 

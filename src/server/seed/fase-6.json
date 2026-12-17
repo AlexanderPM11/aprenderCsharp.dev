@@ -1,0 +1,942 @@
+{
+ "number": 6,
+ "examKey": "3",
+ "title": "Datos y persistencia",
+ "weeks": "Semanas 15 a 17",
+ "icon": "database",
+ "description": "Guardar y consultar datos.",
+ "project": {
+  "name": "Persistencia y caché para una tienda",
+  "description": "Un módulo de catálogo e inventario que guarda datos relacionales, optimiza consultas y usa caché.",
+  "objective": "Modelar y consultar datos con SQL Server, EF Core y Dapper, controlando concurrencia y caché.",
+  "functionalRequirements": [
+   "Gestionar productos, categorías, stock y movimientos de inventario.",
+   "Descontar stock de forma segura ante pedidos concurrentes.",
+   "Consultar reportes de ventas por período con SQL optimizado.",
+   "Cachear el catálogo y invalidarlo cuando cambia un producto."
+  ],
+  "technicalRequirements": [
+   "Diseñar el esquema normalizado hasta 3FN y justificar una desnormalización si se usa.",
+   "Usar migraciones de EF Core, consultas sin tracking y evitar N+1.",
+   "Implementar concurrencia optimista con RowVersion y transacciones.",
+   "Usar Dapper para al menos un reporte y aplicar cache-aside con invalidación.",
+   "Probar concurrencia, reportes y expiración de caché."
+  ],
+  "knowledge": [
+   "SQL Server y planes",
+   "Índices",
+   "Normalización",
+   "EF Core",
+   "Dapper",
+   "Concurrencia optimista",
+   "Caché e invalidación",
+   "NoSQL"
+  ],
+  "instructions": [
+   "Modela el dominio y crea las migraciones iniciales.",
+   "Implementa repositorios o servicios de aplicación sin filtrar detalles de EF Core.",
+   "Agrega índices y revisa el plan de ejecución de las consultas más pesadas.",
+   "Resuelve dos pedidos simultáneos sobre la última unidad de stock.",
+   "Añade caché de catálogo y una prueba que verifique su invalidación.",
+   "Escribe en README las decisiones de normalización y caché."
+  ],
+  "criteria": [
+   "No se vende stock negativo en pruebas concurrentes.",
+   "Las consultas críticas usan índices y no presentan N+1.",
+   "La caché se invalida al actualizar o borrar un producto.",
+   "Las migraciones se aplican desde una base vacía sin pasos manuales."
+  ],
+  "expectedResult": "Un módulo de datos fiable, con esquema migrable, consultas eficientes, concurrencia resuelta y caché consistente."
+ },
+ "lessons": [
+  {
+   "number": 1,
+   "key": "fase-6/leccion-1",
+   "title": "SQL Server a fondo: joins, índices clustered vs non-clustered, planes de ejecución, stored procedures, aislamiento, deadlocks",
+   "short": "SQL Server",
+   "icon": "database",
+   "objectives": [
+    "Unir tablas con joins y pedirle datos a SQL Server.",
+    "Entender cómo los índices y los planes de ejecución explican la velocidad de una consulta.",
+    "Guardar consultas y proteger cambios con procedimientos, transacciones y aislamiento."
+   ],
+   "explanation": "<p>Este tema es amplio. Por eso está dividido en dos partes.</p><h3>Parte 1: tablas, joins, índices y planes</h3><p>Una <strong>base de datos</strong> es un programa que guarda información para que no se pierda al apagar el equipo. <strong>SQL Server</strong> es la de Microsoft.</p><p>La guarda en <strong>tablas</strong>, parecidas a una hoja de cálculo. Cada <strong>fila</strong> es un registro (un cliente). Cada <strong>columna</strong> es un dato de ese registro (su nombre).</p><p>La <strong>clave primaria</strong> (primary key) es la columna que identifica cada fila sin repetirse. La <strong>clave foránea</strong> (foreign key, en el ejemplo <code>REFERENCES</code>) es una columna que apunta a la clave primaria de otra tabla.</p><p><strong>SQL</strong> es el lenguaje para hablar con la base de datos. <strong>T-SQL</strong> es la versión de SQL Server. A una pregunta escrita en SQL se le llama <strong>consulta</strong>.</p><pre tabindex=\"0\"><code>SELECT Nombre          -- qué columnas quiero\nFROM Clientes          -- de qué tabla\nWHERE Id = 1           -- qué filas\nORDER BY Nombre;       -- en qué orden</code></pre><p>Para escribir datos se usan <code>INSERT</code> (añadir), <code>UPDATE</code> (cambiar) y <code>DELETE</code> (borrar). <code>NULL</code> significa \"no hay dato\".</p><p>En el ejemplo, <code>int</code> es un número entero, <code>nvarchar(50)</code> es texto de hasta 50 caracteres y <code>decimal(10,2)</code> es un número exacto con dos decimales. La <code>N</code> delante de un texto permite acentos y otros alfabetos.</p><p><code>GO</code> no es SQL. Es una señal para herramientas como SQL Server Management Studio (SSMS): \"envía lo anterior antes de seguir\".</p><h3>Joins: unir tablas</h3><p>Un <strong>join</strong> combina filas de dos tablas que coinciden en algo. Después de <code>ON</code> escribes la condición de coincidencia.</p><table><thead><tr><th>Tipo</th><th>Qué devuelve</th></tr></thead><tbody><tr><td><code>INNER JOIN</code></td><td>Solo las filas con pareja en ambas tablas.</td></tr><tr><td><code>LEFT JOIN</code></td><td>Todas las de la izquierda; NULL si no hay pareja.</td></tr><tr><td><code>RIGHT JOIN</code></td><td>Todas las de la derecha; NULL si no hay pareja.</td></tr><tr><td><code>FULL JOIN</code></td><td>Todas las de ambas tablas.</td></tr><tr><td><code>CROSS JOIN</code></td><td>Cada fila de una con cada fila de la otra.</td></tr></tbody></table><p>En el ejemplo, <code>COUNT</code> cuenta, <code>SUM</code> suma y <code>GROUP BY</code> hace esos cálculos por cada cliente. <code>AS</code> pone otro nombre, e <code>ISNULL</code> cambia un NULL por otro valor.</p><p><code>SET NOCOUNT ON</code> evita los avisos de \"filas afectadas\". <code>BEGIN</code> y <code>END</code> marcan dónde empieza y termina un bloque.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 245\" role=\"img\" aria-label=\"LEFT JOIN. La tabla Clientes tiene a Ana con Id 1 y Luis con Id 2. La tabla Pedidos tiene los pedidos 10 y 11, ambos del cliente 1. El resultado son tres filas: Ana con 10, Ana con 11 y Luis con NULL.\"><defs><marker id=\"f3-l1-join\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"75\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Clientes</text><rect x=\"15\" y=\"40\" width=\"120\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"75\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">1 · Ana</text><rect x=\"15\" y=\"90\" width=\"120\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"75\" y=\"116\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">2 · Luis</text><text x=\"260\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedidos</text><rect x=\"180\" y=\"40\" width=\"160\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"260\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">10 · cliente 1</text><rect x=\"180\" y=\"90\" width=\"160\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"260\" y=\"116\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">11 · cliente 1</text><text x=\"495\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Resultado</text><rect x=\"410\" y=\"40\" width=\"170\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"495\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Ana · 10</text><rect x=\"410\" y=\"90\" width=\"170\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"495\" y=\"116\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Ana · 11</text><rect x=\"410\" y=\"140\" width=\"170\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"495\" y=\"166\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Luis · NULL</text><path d=\"M348 85H400\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-join)\"></path><text x=\"300\" y=\"220\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Se unen si el cliente del pedido = Id del cliente</text></svg><figcaption>Luis no tiene pedidos, pero LEFT JOIN lo conserva y rellena con NULL.</figcaption></figure><h3>Índices: clustered y non-clustered</h3><p>Un <strong>índice</strong> es una estructura ordenada que permite encontrar filas sin leer toda la tabla.</p><table><thead><tr><th></th><th>Clustered (agrupado)</th><th>Non-clustered (no agrupado)</th></tr></thead><tbody><tr><td>Qué es</td><td>La tabla misma, ordenada por la clave.</td><td>Una copia ordenada de algunas columnas, con la referencia a la fila.</td></tr><tr><td>Cuántos</td><td>Uno como máximo.</td><td>Varios.</td></tr><tr><td>Bueno para</td><td>La clave primaria y las búsquedas por rangos (por ejemplo, entre dos fechas).</td><td>Otras columnas por las que filtras o unes.</td></tr></tbody></table><p>Por defecto, la clave primaria crea un índice clustered. Una tabla sin índice clustered se llama <strong>heap</strong> (montón).</p><p><code>INCLUDE</code> añade columnas al índice non-clustered. Si el índice ya tiene todo lo que pide la consulta, no hace falta ir a la tabla. Se llama <strong>índice de cobertura</strong>.</p><p><strong>Criterio:</strong> los índices aceleran las lecturas y frenan un poco las escrituras. Añade uno cuando una consulta frecuente lo necesite.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 235\" role=\"img\" aria-label=\"El índice non-clustered está ordenado por ClienteId y guarda en cada entrada el Id del pedido. Con ese Id se llega a la fila en el índice clustered, que es la tabla ordenada por Id.\"><defs><marker id=\"f3-l1-indice\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"120\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Non-clustered</text><text x=\"120\" y=\"47\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">(por ClienteId)</text><text x=\"455\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Clustered: la tabla</text><text x=\"455\" y=\"47\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">(ordenada por Id)</text><rect x=\"20\" y=\"65\" width=\"200\" height=\"44\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"120\" y=\"93\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">cliente 1: id 10</text><rect x=\"20\" y=\"120\" width=\"200\" height=\"44\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"120\" y=\"148\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">cliente 1: id 11</text><rect x=\"20\" y=\"175\" width=\"200\" height=\"44\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"120\" y=\"203\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">cliente 2: id 12</text><rect x=\"330\" y=\"65\" width=\"250\" height=\"44\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"93\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">10 · cliente 1 · 50.00</text><rect x=\"330\" y=\"120\" width=\"250\" height=\"44\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"148\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">11 · cliente 1 · 25.00</text><rect x=\"330\" y=\"175\" width=\"250\" height=\"44\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"203\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">12 · cliente 2 · 80.00</text><path d=\"M220 87H326\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-indice)\"></path><path d=\"M220 142H326\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-indice)\"></path><path d=\"M220 197H326\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-indice)\"></path></svg><figcaption>El índice de la izquierda dice dónde mirar. La tabla de la derecha tiene la fila completa (aqu? hay un pedido m?s que en el c?digo).</figcaption></figure><h3>Planes de ejecución</h3><p>Antes de ejecutar una consulta, SQL Server decide cómo resolverla. Esa decisión es el <strong>plan de ejecución</strong>.</p><p>En SSMS, <code>Ctrl+L</code> muestra el plan estimado, sin ejecutar. <code>Ctrl+M</code> activa el plan real, que aparece al ejecutar. <code>SET STATISTICS IO ON;</code> informa cuántas páginas (bloques de 8 KB) se leyeron.</p><ul><li><strong>Index Seek:</strong> va directo a las filas buscadas. Suele ser bueno si son pocas.</li><li><strong>Index Scan</strong> o <strong>Table Scan:</strong> recorre todo. Es normal en tablas pequeñas o si pides casi todo.</li><li><strong>Key Lookup:</strong> tras usar un índice, vuelve a la tabla por las columnas que faltan. Muchos seguidos cuestan caro.</li></ul><p>Con solo dos filas, como en el ejemplo, el plan no dice mucho. Analízalo con una cantidad de datos parecida a la real.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Table Scan lee las seis filas una por una para hallar la fila 5. Index Seek va directamente a la fila 5.\"><defs><marker id=\"f3-l1-seek\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"30\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">Scan: revisa todas las filas</text><rect x=\"30\" y=\"40\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"68\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">1</text><rect x=\"122\" y=\"40\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"160\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">2</text><rect x=\"214\" y=\"40\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"252\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">3</text><rect x=\"306\" y=\"40\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"344\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">4</text><rect x=\"398\" y=\"40\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"436\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">5</text><rect x=\"490\" y=\"40\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"528\" y=\"66\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">6</text><text x=\"30\" y=\"130\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">Seek: salta a la fila 5</text><rect x=\"30\" y=\"175\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"68\" y=\"201\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">1</text><rect x=\"122\" y=\"175\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"160\" y=\"201\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">2</text><rect x=\"214\" y=\"175\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"252\" y=\"201\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">3</text><rect x=\"306\" y=\"175\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"344\" y=\"201\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">4</text><rect x=\"398\" y=\"175\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"436\" y=\"201\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">5</text><rect x=\"490\" y=\"175\" width=\"76\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"528\" y=\"201\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">6</text><path d=\"M436 135V170\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-seek)\"></path></svg><figcaption>Para buscar una sola fila, Seek hace mucho menos trabajo que Scan.</figcaption></figure><h3>Parte 2: procedimientos, transacciones y deadlocks</h3><p>Un <strong>stored procedure</strong> (procedimiento almacenado) es código SQL guardado con un nombre dentro de la base de datos. Se ejecuta con <code>EXEC</code> y puede recibir parámetros.</p><pre tabindex=\"0\"><code>CREATE PROCEDURE PedidosDeCliente\n    @ClienteId int                 -- parámetro: el dato que recibe\nAS\n    SELECT Id, Total FROM Pedidos WHERE ClienteId = @ClienteId;\nGO\nEXEC PedidosDeCliente @ClienteId = 1;</code></pre><table><thead><tr><th>A favor</th><th>En contra</th></tr></thead><tbody><tr><td>Se puede dar permiso de ejecutarlo sin dar acceso a las tablas.</td><td>La lógica queda repartida entre la base de datos y tu programa.</td></tr><tr><td>Envías un nombre en vez de muchas instrucciones.</td><td>Cuesta más probarlo y controlar sus versiones.</td></tr></tbody></table><p><strong>Criterio:</strong> úsalo para operaciones pesadas sobre muchos datos o cuando tu equipo de base de datos lo exija. Para lo demás, consultas normales desde tu código.</p><h3>Transacciones y aislamiento</h3><p>Una <strong>transacción</strong> es un grupo de cambios que se guardan todos o ninguno. <code>COMMIT</code> confirma y <code>ROLLBACK</code> deshace. Este fragmento supone que existe una tabla <code>Cuentas</code>.</p><pre tabindex=\"0\"><code>SET XACT_ABORT ON;   -- ante un error, deshaz todo\nSET TRANSACTION ISOLATION LEVEL READ COMMITTED;\nBEGIN TRANSACTION;\n    UPDATE Cuentas SET Saldo = Saldo - 100 WHERE Id = 1;\n    UPDATE Cuentas SET Saldo = Saldo + 100 WHERE Id = 2;\nCOMMIT TRANSACTION;</code></pre><figure class=\"diagram\"><svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Una transferencia resta 100 a la cuenta 1 y suma 100 a la cuenta 2. Si los dos pasos funcionan, COMMIT guarda ambos. Si algo falla, ROLLBACK deja las cuentas como estaban.\"><defs><marker id=\"f3-l1-transaccion\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"15\" y=\"85\" width=\"130\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"80\" y=\"110\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Cuenta 1</text><text x=\"80\" y=\"133\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">menos 100</text><rect x=\"195\" y=\"85\" width=\"130\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"260\" y=\"110\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Cuenta 2</text><text x=\"260\" y=\"133\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">más 100</text><rect x=\"400\" y=\"20\" width=\"185\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"492.5\" y=\"45\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">COMMIT:</text><text x=\"492.5\" y=\"68\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">se guarda todo</text><rect x=\"400\" y=\"160\" width=\"185\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"492.5\" y=\"185\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">ROLLBACK:</text><text x=\"492.5\" y=\"208\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">no cambia nada</text><path d=\"M145 115H190\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-transaccion)\"></path><path d=\"M325 100L395 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-transaccion)\"></path><path d=\"M325 130L395 180\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 5\" marker-end=\"url(#f3-l1-transaccion)\"></path><text x=\"335\" y=\"55\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">si va bien</text><text x=\"335\" y=\"195\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">si falla</text></svg><figcaption>Nunca queda una transferencia a medias.</figcaption></figure><p>Mientras una transacción trabaja, puede poner <strong>bloqueos</strong>: reservas sobre datos para que otra no los cambie a la vez.</p><p>El <strong>nivel de aislamiento</strong> decide cuánto se protege una transacción de las demás. Hay tres problemas posibles:</p><ul><li><strong>Lectura sucia:</strong> lees un cambio que todavía no se confirmó.</li><li><strong>Lectura no repetible:</strong> lees una fila dos veces y cambió entre medias.</li><li><strong>Lectura fantasma:</strong> repites una búsqueda y aparecen filas nuevas.</li></ul><table><thead><tr><th>Nivel</th><th>Sucia</th><th>No repetible</th><th>Fantasma</th></tr></thead><tbody><tr><td><code>READ UNCOMMITTED</code></td><td>Posible</td><td>Posible</td><td>Posible</td></tr><tr><td><code>READ COMMITTED</code> (por defecto)</td><td>No</td><td>Posible</td><td>Posible</td></tr><tr><td><code>REPEATABLE READ</code></td><td>No</td><td>No</td><td>Posible</td></tr><tr><td><code>SERIALIZABLE</code></td><td>No</td><td>No</td><td>No</td></tr><tr><td><code>SNAPSHOT</code></td><td>No</td><td>No</td><td>No</td></tr></tbody></table><figure class=\"diagram\"><svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Línea de tiempo de una lectura sucia. La transacción A cambia el saldo de 500 a 400 sin confirmar. B lee 400. Después A deshace el cambio y el saldo vuelve a 500. B usó un dato que nunca existió.\"><defs><marker id=\"f3-l1-sucia\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"10\" y=\"65\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">A</text><text x=\"10\" y=\"165\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">B</text><rect x=\"35\" y=\"30\" width=\"165\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"117.5\" y=\"55\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">1. cambia saldo</text><text x=\"117.5\" y=\"78\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">500 a 400</text><rect x=\"215\" y=\"130\" width=\"165\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"297.5\" y=\"155\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">2. lee saldo:</text><text x=\"297.5\" y=\"178\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">400</text><rect x=\"410\" y=\"30\" width=\"170\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"495\" y=\"55\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">3. ROLLBACK:</text><text x=\"495\" y=\"78\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">vuelve a 500</text><path d=\"M200 75L245 125\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-sucia)\"></path><path d=\"M35 220H575\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l1-sucia)\"></path><text x=\"560\" y=\"210\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"end\">tiempo</text></svg><figcaption>Lee de izquierda a derecha: B vio un cambio que luego se deshizo.</figcaption></figure><p><code>SNAPSHOT</code> muestra una \"foto\" de los datos confirmados al empezar a leer. Hay que activarlo en la base de datos, y puede fallar al guardar si otra transacción cambió la misma fila.</p><p>Existe además la opción <code>READ_COMMITTED_SNAPSHOT</code>: en <code>READ COMMITTED</code>, los lectores usan versiones anteriores y no esperan a los escritores. En Azure SQL Database (SQL Server en la nube de Microsoft) viene activada.</p><p><strong>Criterio:</strong> quédate con el nivel por defecto. Súbelo solo en la operación que lo necesite: más protección suele significar más esperas o más conflictos.</p><h3>Deadlocks</h3><p>Un <strong>deadlock</strong> (bloqueo mutuo) ocurre cuando A espera algo que tiene B, y B espera algo que tiene A.</p><p>SQL Server lo detecta, elige una \"víctima\", deshace su transacción y le devuelve el error <strong>1205</strong>. La otra continúa.</p><ul><li>Modifica las tablas y filas siempre en el mismo orden.</li><li>Haz transacciones cortas. No esperes a una persona con una abierta.</li><li>Crea índices adecuados, para bloquear menos filas.</li><li>Ante el error 1205, repite la transacción completa unas pocas veces.</li></ul>",
+   "analogy": "Una base de datos es un archivo de oficina. Las tablas son los cajones. Un índice clustered es el orden en que están guardadas las carpetas. Un índice non-clustered es el índice al final de un libro: una lista aparte que te dice dónde mirar. Un deadlock son dos personas en un pasillo estrecho, cada una esperando que la otra se mueva primero.",
+   "definition": "SQL Server es una base de datos relacional que guarda datos en tablas y los consulta y modifica con el lenguaje T-SQL, usando índices para buscar rápido y transacciones para mantenerlos correctos.",
+   "code": "-- Dos tablas relacionadas: clientes y sus pedidos\nCREATE TABLE Clientes (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL);\nCREATE TABLE Pedidos (Id int PRIMARY KEY,\n    ClienteId int NOT NULL REFERENCES Clientes(Id),\n    Total decimal(10,2) NOT NULL);\nINSERT INTO Clientes VALUES (1, N'Ana'), (2, N'Luis');\nINSERT INTO Pedidos VALUES (10, 1, 50.00), (11, 1, 25.00);\n-- Índice non-clustered: ayuda a buscar pedidos por cliente\nCREATE NONCLUSTERED INDEX IX_Pedidos_ClienteId\n    ON Pedidos (ClienteId) INCLUDE (Total);\nGO\n-- Procedimiento almacenado: la consulta queda guardada\nCREATE PROCEDURE ResumenClientes AS\nBEGIN\n    SET NOCOUNT ON;\n    -- LEFT JOIN: todos los clientes, tengan pedidos o no\n    SELECT c.Nombre, COUNT(p.Id) AS Pedidos,\n           ISNULL(SUM(p.Total), 0) AS Gastado\n    FROM Clientes AS c\n    LEFT JOIN Pedidos AS p ON p.ClienteId = c.Id\n    GROUP BY c.Id, c.Nombre\n    ORDER BY c.Nombre;\nEND\nGO\nEXEC ResumenClientes;",
+   "output": "Nombre  Pedidos  Gastado\nAna     2        75.00\nLuis    0        0.00",
+   "warning": "No pongas un índice en cada columna. Cada índice ocupa espacio y hay que actualizarlo en cada INSERT, UPDATE o DELETE. Crea los que tus consultas reales necesiten y compruébalo en el plan de ejecución.",
+   "diagram": "<svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Deadlock: la transacción A tiene bloqueada la cuenta 1 y espera la cuenta 2. La transacción B tiene bloqueada la cuenta 2 y espera la cuenta 1.\"><defs><marker id=\"f3-l1-punta\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"20\" y=\"30\" width=\"180\" height=\"50\" rx=\"8\"></rect><rect x=\"400\" y=\"180\" width=\"180\" height=\"50\" rx=\"8\"></rect><rect x=\"400\" y=\"30\" width=\"180\" height=\"50\" rx=\"8\"></rect><rect x=\"20\" y=\"180\" width=\"180\" height=\"50\" rx=\"8\"></rect></g><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"110\" y=\"61\">Transacción A</text><text x=\"490\" y=\"211\">Transacción B</text><text x=\"490\" y=\"61\">Cuenta 1</text><text x=\"110\" y=\"211\">Cuenta 2</text><text x=\"300\" y=\"42\">A la bloquea</text><text x=\"300\" y=\"237\">B la bloquea</text><text x=\"78\" y=\"135\">A espera</text><text x=\"522\" y=\"135\">B espera</text></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"><line x1=\"200\" y1=\"55\" x2=\"398\" y2=\"55\" marker-end=\"url(#f3-l1-punta)\"></line><line x1=\"400\" y1=\"205\" x2=\"202\" y2=\"205\" marker-end=\"url(#f3-l1-punta)\"></line><line x1=\"130\" y1=\"80\" x2=\"130\" y2=\"178\" stroke-dasharray=\"7 5\" marker-end=\"url(#f3-l1-punta)\"></line><line x1=\"470\" y1=\"180\" x2=\"470\" y2=\"82\" stroke-dasharray=\"7 5\" marker-end=\"url(#f3-l1-punta)\"></line></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "choice",
+     "q": "Ana tiene dos pedidos (50 y 8). Luis no tiene ninguno. ¿Qué filas devuelve esta consulta?",
+     "code": "SELECT c.Nombre, p.Total\nFROM Clientes AS c\nLEFT JOIN Pedidos AS p ON p.ClienteId = c.Id\nWHERE p.Total > 10;",
+     "options": [
+      "Ana con 50, y Luis con NULL",
+      "Ana con 50, Ana con 8 y Luis con NULL",
+      "Solo la fila de Ana con 50",
+      "Ana con 50, Ana con NULL y Luis con NULL"
+     ],
+     "answer": 2,
+     "why": "El LEFT JOIN primero conserva a Luis con NULL, pero después WHERE filtra las filas. NULL significa \"no hay dato\" y no cumple \"mayor que 10\", así que Luis desaparece. LEFT JOIN no protege las filas frente a un WHERE sobre la tabla derecha."
+    },
+    {
+     "type": "case",
+     "scenario": "Una tabla Pedidos tiene millones de filas y su clave primaria es Id. La pantalla más usada busca los pedidos de un cliente y muestra solo Fecha y Total. El plan de ejecución muestra un Index Scan de toda la tabla clustered.",
+     "q": "¿Qué harías?",
+     "options": [
+      "Crear un índice non-clustered por ClienteId que incluya Fecha y Total",
+      "Crear un segundo índice clustered por ClienteId sin tocar la clave primaria",
+      "Crear un índice non-clustered en cada columna de la tabla por separado",
+      "Subir el aislamiento a SERIALIZABLE para que la lectura vaya directa"
+     ],
+     "answer": 0,
+     "why": "El índice por ClienteId permite ir directo a las filas (Seek) y, al incluir Fecha y Total, cubre la consulta sin volver a la tabla. No puede haber dos índices clustered. Un índice por columna encarece las escrituras y el aislamiento no tiene relación con la forma de buscar."
+    },
+    {
+     "type": "case",
+     "scenario": "Dos procesos fallan a veces con el error 1205. Uno actualiza primero Cuentas y luego Movimientos. El otro actualiza primero Movimientos y luego Cuentas, dentro de la misma clase de transacción.",
+     "q": "¿Qué cambio ataca la causa?",
+     "options": [
+      "Alargar ambas transacciones para que una termine antes de que empiece la otra",
+      "Pasar ambos procesos a SERIALIZABLE para que no puedan cruzarse",
+      "Quitar las transacciones para que no se retengan bloqueos entre los dos cambios",
+      "Hacer que ambos modifiquen las tablas en el mismo orden y repetir ante un 1205"
+     ],
+     "answer": 3,
+     "why": "El cruce nace del orden opuesto: cada uno retiene lo que el otro necesita. Con el mismo orden, uno simplemente espera. SERIALIZABLE retiene más bloqueos, alargar agrava el problema y quitar la transacción permite cambios a medias."
+    },
+    {
+     "type": "truefalse",
+     "q": "Si una consulta muestra un Table Scan, siempre hay que crear un índice para eliminarlo.",
+     "answer": false,
+     "reasons": [
+      "Un Table Scan solo aparece cuando la tabla ya tiene un índice clustered",
+      "Recorrer todo puede ser razonable si la tabla es pequeña o se piden casi todas las filas",
+      "Los índices aceleran por igual lecturas y escrituras, así que da lo mismo crearlo"
+     ],
+     "reason": 1,
+     "why": "Lo que importa es cuánto trabajo cuesta. Si se necesita casi todo, leer todo es adecuado. Además, cada índice encarece INSERT, UPDATE y DELETE. Una tabla con índice clustered muestra Clustered Index Scan, no Table Scan."
+    },
+    {
+     "type": "multi",
+     "q": "Una transacción usa READ COMMITTED, sin READ_COMMITTED_SNAPSHOT. Marca todo lo que aún puede ocurrirle.",
+     "options": [
+      "Leer un cambio de otra transacción que no se ha confirmado",
+      "Leer una fila dos veces y obtener valores distintos",
+      "Repetir una búsqueda y encontrar filas nuevas",
+      "Verse elegida como víctima de un deadlock"
+     ],
+     "answers": [
+      1,
+      2,
+      3
+     ],
+     "why": "READ COMMITTED evita la lectura sucia, pero no la lectura no repetible ni las filas fantasma. Tampoco impide los deadlocks, que dependen de cómo se cruzan los bloqueos."
+    },
+    {
+     "type": "choice",
+     "q": "Las dos cuentas existen. El segundo UPDATE provoca un error porque incumple una regla de la tabla. ¿Cómo quedan los saldos?",
+     "code": "SET XACT_ABORT ON;\nBEGIN TRANSACTION;\n    UPDATE Cuentas SET Saldo = Saldo - 100 WHERE Id = 1;\n    UPDATE Cuentas SET Saldo = Saldo + 100 WHERE Id = 2; -- error\nCOMMIT TRANSACTION;",
+     "options": [
+      "La cuenta 1 pierde 100 y la cuenta 2 no cambia",
+      "Las dos cambian, porque COMMIT aparece al final",
+      "Ninguna cambia: se deshace toda la transacción",
+      "La cuenta 1 queda bloqueada hasta reiniciar el servidor"
+     ],
+     "answer": 2,
+     "why": "Con XACT_ABORT ON, un error en ejecución detiene el lote y deshace la transacción completa. El COMMIT no llega a ejecutarse. Sin esa protección, según el error, podría confirmarse solo el primer cambio."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Ordena las líneas para obtener, por cada cliente activo, cuántos pedidos tiene (también si tiene cero), ordenado de más a menos.",
+    "lines": [
+     "SELECT c.Nombre, COUNT(p.Id) AS Pedidos",
+     "FROM Clientes AS c",
+     "LEFT JOIN Pedidos AS p ON p.ClienteId = c.Id",
+     "WHERE c.Activo = 1",
+     "GROUP BY c.Id, c.Nombre",
+     "ORDER BY Pedidos DESC;"
+    ],
+    "why": "En T-SQL se escribe SELECT, FROM, los joins, WHERE, GROUP BY y ORDER BY. WHERE filtra filas antes de agrupar y ORDER BY ordena el resultado final."
+   },
+   "level": "intermedio"
+  },
+  {
+   "number": 2,
+   "key": "fase-6/leccion-2",
+   "title": "EF Core: tracking vs no tracking, migraciones, lazy vs eager loading, N+1, concurrencia optimista con RowVersion",
+   "short": "EF Core",
+   "icon": "layers",
+   "objectives": [
+    "Leer y guardar datos con objetos de C#, sabiendo cuándo EF Core los vigila.",
+    "Cambiar la estructura de la base de datos con migraciones y evitar el problema N+1.",
+    "Detectar cuando dos personas editan el mismo dato con RowVersion."
+   ],
+   "explanation": "<p>Este tema es amplio. Por eso está dividido en dos partes.</p><h3>Parte 1: EF Core, tracking y migraciones</h3><p>Una <strong>base de datos</strong> relacional guarda la información en tablas, con filas y columnas. Se le pregunta con un lenguaje llamado <strong>SQL</strong>.</p><p><strong>Entity Framework Core</strong> (EF Core) es un <strong>ORM</strong> (traductor entre objetos y tablas). Tú escribes C# y él escribe el SQL. Aquí usamos la versión 8.</p><p>En C#, una <strong>clase</strong> es un molde que dice qué datos tiene algo. Un <strong>objeto</strong> es cada cosa creada con ese molde.</p><p>Una <strong>entidad</strong> es una clase que se guarda en una tabla. El <strong>DbContext</strong> es la clase que representa tu conexión de trabajo con la base de datos. Cada <code>DbSet</code> representa una tabla.</p><p>Para probar el ejemplo necesitas el paquete <code>Microsoft.EntityFrameworkCore.SqlServer</code> (versión 8) y <strong>LocalDB</strong>, un SQL Server pequeño para desarrollo en Windows. El texto que dice dónde está la base se llama <strong>cadena de conexión</strong>.</p><h3>Tracking y no tracking</h3><p><strong>Tracking</strong> (seguimiento) significa que EF Core recuerda los objetos que leyó. Al llamar a <code>SaveChanges</code>, compara y guarda solo lo que cambió.</p><p>Si el contexto ya tiene un objeto, te devuelve ese mismo, aunque la base haya cambiado. Por eso el ejemplo muestra 10 en memoria y 8 en la base.</p><table><thead><tr><th></th><th>Con tracking (por defecto)</th><th><code>AsNoTracking()</code></th></tr></thead><tbody><tr><td>A favor</td><td>Modificas el objeto y guardas.</td><td>Más rápido y usa menos memoria.</td></tr><tr><td>En contra</td><td>Cuesta memoria y tiempo.</td><td>Los cambios al objeto no se guardan solos.</td></tr><tr><td>Úsalo para</td><td>Editar.</td><td>Solo mostrar.</td></tr></tbody></table><figure class=\"diagram\"><svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Con tracking: EF Core lee el producto con Stock 10 y recuerda ese valor. Tú lo cambias a 9. Al llamar SaveChanges, compara 10 con 9 y envía un UPDATE.\"><defs><marker id=\"f3-l2-tracking\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"20\" y=\"20\" width=\"250\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"45\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">1. Lees el producto</text><text x=\"145\" y=\"68\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Stock: 10</text><rect x=\"330\" y=\"20\" width=\"250\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"45\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">2. EF Core anota</text><text x=\"455\" y=\"68\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">original: 10</text><rect x=\"330\" y=\"160\" width=\"250\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"185\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">3. Tú cambias</text><text x=\"455\" y=\"208\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Stock: 9</text><rect x=\"20\" y=\"160\" width=\"250\" height=\"60\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"185\" fill=\"var(--on-accent)\" font-size=\"17\" text-anchor=\"middle\">4. SaveChanges:</text><text x=\"145\" y=\"208\" fill=\"var(--on-accent)\" font-size=\"17\" text-anchor=\"middle\">UPDATE Stock = 9</text><path d=\"M270 50H325\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-tracking)\"></path><path d=\"M455 80V155\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-tracking)\"></path><path d=\"M330 190H275\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-tracking)\"></path></svg><figcaption>EF Core compara lo que recuerda con lo que tienes ahora.</figcaption></figure><h3>Migraciones</h3><p>Tus clases cambian con el tiempo. Las tablas deben cambiar con ellas. Una <strong>migración</strong> es un archivo de C# que describe ese cambio, por ejemplo \"añadir la columna Precio\".</p><p>Se usan estos comandos en la <strong>terminal</strong> (la ventana donde escribes órdenes):</p><pre tabindex=\"0\"><code>dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version 8.*\ndotnet add package Microsoft.EntityFrameworkCore.Design --version 8.*\ndotnet tool install --global dotnet-ef --version 8.*\n\ndotnet ef migrations add Inicial   # crea los archivos de la migración\ndotnet ef database update          # aplica los cambios pendientes</code></pre><p>Revisa cada migración antes de aplicarla. Renombrar o quitar una columna puede borrar datos.</p><p><code>EnsureCreated</code>, del ejemplo, crea las tablas sin migraciones. Sirve para pruebas; no lo mezcles con migraciones en un proyecto real.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Cambias una clase, creas una migración que describe el cambio y la aplicas para que cambie la tabla.\"><defs><marker id=\"f3-l2-migracion\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"10\" y=\"70\" width=\"150\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"85\" y=\"100\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Cambias la</text><text x=\"85\" y=\"123\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">clase C#</text><rect x=\"225\" y=\"70\" width=\"150\" height=\"70\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"100\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Migración</text><text x=\"300\" y=\"123\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">(el cambio)</text><rect x=\"440\" y=\"70\" width=\"150\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"515\" y=\"100\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Tabla</text><text x=\"515\" y=\"123\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">actualizada</text><path d=\"M160 105H220\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-migracion)\"></path><path d=\"M375 105H435\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-migracion)\"></path><text x=\"195\" y=\"55\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">migrations add</text><text x=\"405\" y=\"168\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">database update</text></svg><figcaption>La migración es el puente entre tu clase y la tabla.</figcaption></figure><h3>Parte 2: cargar relaciones y evitar choques</h3><p>Un cliente tiene pedidos. La propiedad que lleva de uno a otros, como <code>cliente.Pedidos</code>, se llama <strong>propiedad de navegación</strong>. Hay que decidir cuándo traer esos datos.</p><table><thead><tr><th>Forma</th><th>Cómo funciona</th><th>A favor</th><th>En contra</th></tr></thead><tbody><tr><td><strong>Eager</strong> (anticipada)</td><td><code>Include</code> los trae junto con el cliente.</td><td>Sabes qué se consulta.</td><td>Puede traer datos de más.</td></tr><tr><td><strong>Lazy</strong> (perezosa)</td><td>Se consultan al acceder a la propiedad.</td><td>Solo trae lo que tocas.</td><td>Consultas ocultas.</td></tr></tbody></table><p>La carga perezosa no viene activada. Hay que instalar un paquete y configurarlo:</p><pre tabindex=\"0\"><code>// Paquete Microsoft.EntityFrameworkCore.Proxies (versión 8)\noptions.UseLazyLoadingProxies().UseSqlServer(cadena);\n\n// Las propiedades de navegación deben ser virtual\npublic virtual List&lt;Pedido&gt; Pedidos { get; set; } = [];</code></pre><h3>El problema N+1</h3><p><strong>N+1</strong> es hacer 1 consulta para obtener N filas y luego 1 consulta más por cada fila. Con 100 clientes son 101 viajes a la base de datos.</p><p>Este fragmento supone un contexto con las tablas <code>Clientes</code> y <code>Pedidos</code>:</p><pre tabindex=\"0\"><code>// N+1: 1 consulta para los clientes y 1 más por cada cliente\nvar clientes = db.Clientes.ToList();\nforeach (var c in clientes)\n{\n    var cuantos = db.Pedidos.Count(p =&gt; p.ClienteId == c.Id);\n    Console.WriteLine($&quot;{c.Nombre}: {cuantos}&quot;);\n}\n\n// Arreglo 1, eager loading: clientes y pedidos de una vez\nvar conPedidos = db.Clientes.Include(c =&gt; c.Pedidos).ToList();\n\n// Arreglo 2, proyección: pide solo lo que vas a mostrar\nvar resumen = db.Clientes\n    .Select(c =&gt; new { c.Nombre, Cuantos = c.Pedidos.Count })\n    .ToList();</code></pre><p><strong>Criterio:</strong> para mostrar datos, usa una proyección (<code>Select</code>, que pide solo los datos elegidos). Para modificar cliente y pedidos, usa <code>Include</code>. Si incluyes varias listas y los resultados se multiplican, prueba <code>AsSplitQuery()</code>, que usa varias consultas.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 325\" role=\"img\" aria-label=\"Problema N+1 con tres clientes: una consulta para los clientes y tres más, una por cada cliente, en total cuatro viajes. Con Include: un solo viaje trae clientes y pedidos.\"><defs><marker id=\"f3-l2-n1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"145\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Mal: N+1 (4 viajes)</text><text x=\"455\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Bien: Include (1 viaje)</text><rect x=\"15\" y=\"45\" width=\"190\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"110\" y=\"71\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">clientes</text><path d=\"M205 65H265\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-n1)\"></path><rect x=\"15\" y=\"100\" width=\"190\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"110\" y=\"126\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">pedidos de Ana</text><path d=\"M205 120H265\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-n1)\"></path><rect x=\"15\" y=\"155\" width=\"190\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"110\" y=\"181\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">pedidos de Luis</text><path d=\"M205 175H265\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-n1)\"></path><rect x=\"15\" y=\"210\" width=\"190\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"110\" y=\"236\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">pedidos de Eva</text><path d=\"M205 230H265\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-n1)\"></path><rect x=\"265\" y=\"45\" width=\"80\" height=\"205\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"305\" y=\"154\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Base</text><rect x=\"385\" y=\"45\" width=\"190\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"480\" y=\"80\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">clientes y</text><text x=\"480\" y=\"103\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">sus pedidos</text><path d=\"M385 85H350\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-n1)\"></path></svg><figcaption>Cada flecha que llega a la base es un viaje.</figcaption></figure><h3>Concurrencia optimista con RowVersion</h3><p>La <strong>concurrencia</strong> es que varias personas trabajen a la vez. La versión <strong>optimista</strong> no bloquea: supone que casi nunca chocan y lo comprueba al guardar.</p><p><code>[Timestamp]</code> crea en SQL Server una columna <code>rowversion</code>. No es una fecha: es un valor que SQL Server cambia solo cada vez que la fila cambia.</p><p>Al actualizar, EF Core añade al SQL la condición \"y la versión sigue siendo la que leí\".</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 255\" role=\"img\" aria-label=\"EF Core intenta actualizar la fila solo si su versión es 1. La fila ya está en versión 2, así que se actualizan cero filas y EF Core lanza DbUpdateConcurrencyException.\"><defs><marker id=\"f3-l2-rowversion\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"20\" y=\"20\" width=\"250\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"55\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Tu UPDATE pide:</text><text x=\"145\" y=\"78\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">fila 1 y versión 1</text><rect x=\"330\" y=\"20\" width=\"250\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"55\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Fila guardada:</text><text x=\"455\" y=\"78\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">fila 1, versión 2</text><rect x=\"160\" y=\"165\" width=\"280\" height=\"70\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"300\" y=\"195\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">0 filas cambiadas:</text><text x=\"300\" y=\"218\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">excepción de conflicto</text><path d=\"M145 100L245 160\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-rowversion)\"></path><path d=\"M455 100L355 160\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l2-rowversion)\"></path></svg><figcaption>La versión que leíste ya no coincide, por eso no se pisa nada.</figcaption></figure><p>En una aplicación web, lees en una petición (un mensaje del navegador) y guardas en otra. Envía la versión al navegador, recíbela de vuelta y colócala como valor original:</p><pre tabindex=\"0\"><code>// La versión que el usuario vio al abrir el formulario\ndb.Entry(producto).Property(p =&gt; p.Version).OriginalValue = versionRecibida;\ndb.SaveChanges();</code></pre><p>Ante un conflicto puedes avisar al usuario, volver a leer y reintentar, o sobrescribir a propósito. Para dinero o existencias, no sobrescribas sin revisar.</p>",
+   "analogy": "EF Core es un intérprete entre tu programa y la base de datos. Con tracking, además apunta en una libreta cómo estaba cada cosa que te entregó, para saber qué cambiaste. N+1 es ir al supermercado una vez por cada artículo de la lista. RowVersion es el número de revisión de un documento: si ya no es el que tú leíste, alguien lo cambió.",
+   "definition": "Entity Framework Core es un ORM de .NET que traduce entre objetos de C# y tablas de una base de datos, genera el SQL y sigue los cambios para guardarlos.",
+   "code": "using System.ComponentModel.DataAnnotations;\nusing Microsoft.EntityFrameworkCore;\n\nusing var db = new Tienda();\ndb.Database.EnsureDeleted();  // ¡borra la base! solo para practicar\ndb.Database.EnsureCreated();\ndb.Add(new Producto { Nombre = \"Café\", Stock = 10 });\ndb.SaveChanges();\nvar mio = db.Productos.First();            // con tracking\nusing (var otra = new Tienda())            // otra persona\n{ otra.Productos.First().Stock = 8; otra.SaveChanges(); }\nvar enBase = db.Productos.AsNoTracking().First(); // sin tracking\nConsole.WriteLine($\"En memoria: {mio.Stock}, en la base: {enBase.Stock}\");\nmio.Stock = 9;\ntry { db.SaveChanges(); }                  // RowVersion ya cambió\ncatch (DbUpdateConcurrencyException)\n{ Console.WriteLine(\"Conflicto: otra persona cambió el producto\"); }\n\nclass Producto\n{ public int Id { get; set; } public string Nombre { get; set; } = \"\";\n  public int Stock { get; set; } [Timestamp] public byte[] Version { get; set; } = []; }\nclass Tienda : DbContext\n{ public DbSet<Producto> Productos => Set<Producto>();\n  protected override void OnConfiguring(DbContextOptionsBuilder o) => o.UseSqlServer(\n    @\"Server=(localdb)\\MSSQLLocalDB;Database=TiendaDemo;Trusted_Connection=True\"); }",
+   "output": "En memoria: 10, en la base: 8\nConflicto: otra persona cambió el producto",
+   "warning": "No uses carga perezosa (lazy loading) sin pensarlo: acceder a una propiedad dentro de un bucle puede lanzar una consulta en cada vuelta sin que lo veas. Revisa en los registros (los mensajes que escribe tu programa al trabajar) qué SQL genera tu código.",
+   "diagram": "<svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Concurrencia optimista: Ana y Luis leen la versión 1. Luis guarda primero y la fila pasa a versión 2. Cuando Ana intenta guardar con la versión 1, recibe un conflicto.\"><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"20\" y=\"20\" width=\"270\" height=\"48\" rx=\"8\"></rect><rect x=\"310\" y=\"20\" width=\"270\" height=\"48\" rx=\"8\"></rect><rect x=\"310\" y=\"100\" width=\"270\" height=\"48\" rx=\"8\"></rect><rect x=\"20\" y=\"180\" width=\"270\" height=\"48\" rx=\"8\"></rect></g><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"155\" y=\"50\">1. Ana lee: versión 1</text><text x=\"445\" y=\"50\">2. Luis lee: versión 1</text><text x=\"445\" y=\"130\">3. Luis guarda: versión 2</text><text x=\"155\" y=\"210\">4. Ana guarda: ¡conflicto!</text></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"><path d=\"M445 68V96M439 89L445 98L451 89\"></path><path d=\"M155 68V176M149 169L155 178L161 169\"></path></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "choice",
+     "q": "El producto vale Stock = 10 en la base. ¿Qué queda guardado al final?",
+     "code": "var p = db.Productos.AsNoTracking().First();\np.Stock = 3;\ndb.SaveChanges();",
+     "options": [
+      "Stock = 3, porque SaveChanges guarda todo objeto leído",
+      "Stock = 3, pero solo después de aplicar una migración",
+      "Se lanza una excepción de concurrencia porque el objeto no tiene tracking",
+      "Stock = 10, porque EF Core no está vigilando ese objeto"
+     ],
+     "answer": 3,
+     "why": "AsNoTracking entrega un objeto que el contexto no sigue. SaveChanges no encuentra cambios y no envía ningún UPDATE, sin error. Las migraciones cambian la estructura de las tablas, no sus datos al guardar."
+    },
+    {
+     "type": "case",
+     "scenario": "Una API lista 200 autores con la cantidad de libros de cada uno. Los registros muestran 201 consultas por petición. La pantalla no modifica nada y no muestra ningún otro dato de los libros.",
+     "q": "¿Qué harías?",
+     "options": [
+      "Proyectar con Select el nombre y el conteo de libros en una sola consulta",
+      "Activar la carga perezosa para que los libros se traigan cuando hagan falta",
+      "Añadir RowVersion a Autor y Libro para evitar lecturas repetidas",
+      "Mantener el bucle y añadir AsNoTracking a la consulta de autores"
+     ],
+     "answer": 0,
+     "why": "La proyección pide justo lo que se muestra y evita una consulta por autor. La carga perezosa es precisamente lo que suele producir N+1. AsNoTracking ahorra memoria, pero no reduce la cantidad de consultas."
+    },
+    {
+     "type": "case",
+     "scenario": "En tu clase Cliente renombraste la propiedad Telefono a Celular. La tabla en producción tiene miles de teléfonos guardados y ya generaste una migración nueva.",
+     "q": "¿Qué haces antes de aplicarla?",
+     "options": [
+      "La aplico directamente, porque las migraciones nunca pierden datos",
+      "La sustituyo por EnsureCreated, que actualiza las tablas existentes",
+      "Reviso su contenido y confirmo que renombra la columna sin borrarla",
+      "Borro las migraciones anteriores para que la nueva parta de cero"
+     ],
+     "answer": 2,
+     "why": "Una migración es código que puedes y debes revisar: renombrar o quitar columnas puede destruir datos. EnsureCreated no actualiza una base que ya tiene tablas, y borrar el historial desajusta las migraciones con la base."
+    },
+    {
+     "type": "truefalse",
+     "q": "En una aplicación web basta con añadir [Timestamp] para detectar que otro usuario guardó mientras alguien tenía el formulario abierto, aunque al guardar simplemente vuelvas a leer la fila y la modifiques.",
+     "answer": false,
+     "reasons": [
+      "RowVersion solo detecta cambios hechos por el mismo DbContext",
+      "Hay que devolver la versión que vio el usuario y ponerla como valor original",
+      "RowVersion bloquea la fila al leerla, así que el segundo usuario ni siquiera puede abrirla"
+     ],
+     "reason": 1,
+     "why": "Si vuelves a leer al guardar, obtienes la versión nueva y la comprobación pasa: pisas el cambio ajeno. Hay que enviar la versión al navegador y asignarla a OriginalValue. La concurrencia optimista no bloquea filas."
+    },
+    {
+     "type": "multi",
+     "q": "Marca las afirmaciones correctas sobre este código.",
+     "code": "var cliente = db.Clientes.Include(c => c.Pedidos).First();\ncliente.Pedidos[0].Total += 5;\ndb.SaveChanges();",
+     "options": [
+      "Include trae los pedidos junto con el cliente",
+      "El cambio en el total se guarda porque el pedido está vigilado",
+      "Necesita los proxies de carga perezosa para leer Pedidos",
+      "Si el cliente no tuviera pedidos, el índice 0 fallaría"
+     ],
+     "answers": [
+      0,
+      1,
+      3
+     ],
+     "why": "Include es carga anticipada y los objetos quedan con tracking, así que SaveChanges detecta el cambio. No hacen falta proxies: los datos ya están cargados. Include no inventa pedidos: con la lista vacía, el índice 0 no existe."
+    },
+    {
+     "type": "choice",
+     "q": "El mismo contexto ya leyó el producto con Stock = 10. Otro contexto lo cambia a 8. ¿Qué muestra la última línea?",
+     "code": "var a = db.Productos.First(p => p.Id == 1); // Stock 10\n// otro contexto guarda Stock = 8\nvar b = db.Productos.First(p => p.Id == 1);\nConsole.WriteLine(b.Stock);",
+     "options": [
+      "8",
+      "10",
+      "18",
+      "Lanza DbUpdateConcurrencyException"
+     ],
+     "answer": 1,
+     "why": "La consulta va a la base, pero con tracking el contexto ya conoce esa entidad y devuelve el mismo objeto, con sus valores en memoria. La excepción de concurrencia solo puede ocurrir al guardar."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Ordena los pasos en los que dos personas chocan al editar un producto protegido con RowVersion.",
+    "lines": [
+     "La aplicación lee el producto junto con su versión",
+     "La aplicación envía el producto y la versión al navegador de Ana",
+     "Mientras Ana edita, Luis guarda un cambio y la versión de la fila cambia",
+     "Ana envía el formulario con la versión que había recibido",
+     "La aplicación asigna esa versión como valor original",
+     "SaveChanges intenta el UPDATE y no coincide ninguna fila",
+     "EF Core lanza DbUpdateConcurrencyException"
+    ],
+    "why": "La protección depende de conservar la versión que Ana vio y compararla al actualizar. Como Luis la cambió, el UPDATE de Ana afecta cero filas y EF Core avisa en lugar de pisar el dato."
+   },
+   "level": "intermedio"
+  },
+  {
+   "number": 3,
+   "key": "fase-6/leccion-3",
+   "title": "Dapper para consultas de alto rendimiento y cuándo preferirlo a EF",
+   "short": "Dapper",
+   "icon": "gauge",
+   "objectives": [
+    "Ejecutar tu propio SQL desde C# y recibir objetos con Dapper.",
+    "Usar parámetros para que nadie pueda colar órdenes en tus consultas.",
+    "Decidir con criterio entre Dapper y EF Core."
+   ],
+   "explanation": "<p>Una <strong>base de datos</strong> relacional guarda información en tablas. Se le habla con <strong>SQL</strong>; la versión de SQL Server se llama <strong>T-SQL</strong>.</p><p><strong>Dapper</strong> es una librería (código ya hecho que añades a tu proyecto). Toma tu SQL, lo ejecuta y arma objetos con las filas que vuelven. A esta clase de herramienta se le llama <strong>micro-ORM</strong>.</p><p>Para el ejemplo necesitas los paquetes <code>Dapper</code> y <code>Microsoft.Data.SqlClient</code> (el conector de .NET con SQL Server), además de <strong>LocalDB</strong>, un SQL Server pequeño para desarrollo en Windows.</p><p>En el código, <code>record</code> declara en una línea una clase pensada para guardar datos. El <code>#</code> delante de <code>Productos</code> indica una tabla temporal, que desaparece sola.</p><h3>Los métodos que más usarás</h3><p>Un <strong>método</strong> es una acción que puedes pedir desde el código. La <code>T</code> se cambia por el tipo de dato que quieres recibir, por ejemplo <code>Producto</code>.</p><table><thead><tr><th>Método</th><th>Para qué</th></tr></thead><tbody><tr><td><code>QueryAsync&lt;T&gt;</code></td><td>Leer varias filas.</td></tr><tr><td><code>QuerySingleOrDefaultAsync&lt;T&gt;</code></td><td>Leer una fila o ninguna. Falla si hay más de una.</td></tr><tr><td><code>ExecuteScalarAsync&lt;T&gt;</code></td><td>Leer un solo valor, como un conteo.</td></tr><tr><td><code>ExecuteAsync</code></td><td>Insertar, cambiar o borrar. Devuelve las filas afectadas.</td></tr></tbody></table><p><code>Async</code> significa que el programa puede atender otras cosas mientras la base responde. <code>await</code> espera el resultado.</p><p>Dapper empareja cada columna con la propiedad o parámetro del mismo nombre. Si no coinciden, usa un alias en el SQL: <code>SELECT nombre_completo AS Nombre</code>.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Las columnas Id, Nombre y Stock de una fila se copian a las propiedades Id, Nombre y Stock del objeto Producto porque tienen el mismo nombre.\"><defs><marker id=\"f3-l3-mapeo\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"110\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Fila de SQL</text><text x=\"480\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Objeto Producto</text><rect x=\"20\" y=\"45\" width=\"180\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"110\" y=\"71\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Id: 1</text><rect x=\"390\" y=\"45\" width=\"180\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"480\" y=\"71\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Id</text><path d=\"M200 65H385\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-mapeo)\"></path><rect x=\"20\" y=\"100\" width=\"180\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"110\" y=\"126\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Nombre: Café</text><rect x=\"390\" y=\"100\" width=\"180\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"480\" y=\"126\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Nombre</text><path d=\"M200 120H385\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-mapeo)\"></path><rect x=\"20\" y=\"155\" width=\"180\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"110\" y=\"181\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Stock: 3</text><rect x=\"390\" y=\"155\" width=\"180\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"480\" y=\"181\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Stock</text><path d=\"M200 175H385\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-mapeo)\"></path></svg><figcaption>Dapper empareja por nombre.</figcaption></figure><h3>Parámetros: tu defensa</h3><p>Un <strong>parámetro</strong> es un hueco con nombre, como <code>@nombre</code>, que se llena con un valor aparte.</p><pre tabindex=\"0\"><code>// MAL: el texto del usuario se mezcla con el SQL\nvar mal = &quot;SELECT * FROM Usuarios WHERE Nombre = &#39;&quot; + nombre + &quot;&#39;&quot;;\n\n// BIEN: el texto viaja como parámetro\nvar usuario = await conexion.QuerySingleOrDefaultAsync&lt;Usuario&gt;(\n    &quot;SELECT Id, Nombre FROM Usuarios WHERE Nombre = @nombre&quot;,\n    new { nombre });</code></pre><p>Los parámetros sirven para valores. No sirven para nombres de tablas o columnas. Si el usuario elige por qué columna ordenar, compara su elección con una lista fija de nombres permitidos.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 290\" role=\"img\" aria-label=\"Un usuario escribe un texto con órdenes escondidas. Si lo pegas en el SQL, la base lo ejecuta como órdenes. Si lo envías como parámetro, la base lo trata solo como un texto a buscar.\"><defs><marker id=\"f3-l3-inyeccion\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"150\" y=\"15\" width=\"300\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"40\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">El usuario escribe texto</text><text x=\"300\" y=\"63\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">con órdenes: ' OR 1=1 --</text><rect x=\"20\" y=\"120\" width=\"260\" height=\"50\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"150\" y=\"151\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pegado en el SQL</text><rect x=\"320\" y=\"120\" width=\"260\" height=\"50\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"450\" y=\"151\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Enviado como @nombre</text><rect x=\"20\" y=\"215\" width=\"260\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"150\" y=\"240\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Se ejecuta como orden:</text><text x=\"150\" y=\"263\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">devuelve todo</text><rect x=\"320\" y=\"215\" width=\"260\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"450\" y=\"240\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Es solo un dato:</text><text x=\"450\" y=\"263\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">no encuentra a nadie</text><path d=\"M230 75L160 115\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-inyeccion)\"></path><path d=\"M370 75L440 115\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-inyeccion)\"></path><path d=\"M150 170V210\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-inyeccion)\"></path><path d=\"M450 170V210\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-inyeccion)\"></path></svg><figcaption>El mismo texto es peligroso pegado e inofensivo como parámetro.</figcaption></figure><h3>Dapper frente a EF Core</h3><p><strong>EF Core</strong> es el ORM de Microsoft: un traductor que genera el SQL a partir de tu código C# y sigue los cambios de los objetos.</p><table><thead><tr><th></th><th>EF Core</th><th>Dapper</th></tr></thead><tbody><tr><td>El SQL</td><td>Lo genera casi siempre.</td><td>Lo escribes tú.</td></tr><tr><td>Guardar cambios</td><td>Detecta lo que cambiaste.</td><td>Escribes cada UPDATE.</td></tr><tr><td>Migraciones (cambios de tablas)</td><td>Incluidas.</td><td>No incluidas.</td></tr><tr><td>Errores de nombres</td><td>Muchos salen al compilar (preparar el programa, antes de ejecutarlo).</td><td>Salen al ejecutar.</td></tr><tr><td>Rendimiento</td><td>Bueno; depende de cómo consultes.</td><td>Muy poco trabajo extra sobre la conexión.</td></tr></tbody></table><p><strong>Criterio:</strong> empieza con EF Core para el trabajo diario. Elige Dapper para una consulta concreta cuando necesites un SQL muy específico (reportes, procedimientos almacenados) o cuando hayas medido que EF Core no basta.</p><p>Antes de cambiar, prueba con EF Core: <code>AsNoTracking()</code> (leer sin seguir cambios), pedir solo las columnas necesarias y revisar los índices (estructuras que aceleran las búsquedas). Si el SQL en sí es lento, Dapper no lo arregla.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 265\" role=\"img\" aria-label=\"Camino para elegir: empieza con EF Core, mide, y si una consulta concreta sigue lenta o necesita un SQL especial, escríbela con Dapper. Si no, quédate con EF Core.\"><defs><marker id=\"f3-l3-elegir\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"160\" y=\"15\" width=\"280\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"44\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Empieza con EF Core</text><rect x=\"160\" y=\"95\" width=\"280\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"120\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Mide: ¿consulta lenta</text><text x=\"300\" y=\"143\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">o SQL muy especial?</text><rect x=\"20\" y=\"205\" width=\"240\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"140\" y=\"234\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">No: sigue con EF Core</text><rect x=\"340\" y=\"205\" width=\"240\" height=\"45\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"460\" y=\"234\" fill=\"var(--on-accent)\" font-size=\"17\" text-anchor=\"middle\">Sí: usa Dapper ahí</text><path d=\"M300 60V90\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-elegir)\"></path><path d=\"M225 155L150 200\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-elegir)\"></path><path d=\"M375 155L450 200\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l3-elegir)\"></path></svg><figcaption>Dapper entra solo donde hay un motivo comprobado.</figcaption></figure><h3>Usar los dos juntos</h3><p>No tienes que elegir uno para todo el proyecto. Dapper puede usar la misma conexión de EF Core:</p><pre tabindex=\"0\"><code>// db es tu DbContext de EF Core\nvar conexion = db.Database.GetDbConnection();\nvar filas = await conexion.QueryAsync&lt;VentaMensual&gt;(\n    @&quot;SELECT MONTH(Fecha) AS Mes, SUM(Total) AS Total\n      FROM Pedidos\n      WHERE Fecha &gt;= @desde AND Fecha &lt; @hasta\n      GROUP BY MONTH(Fecha)&quot;,\n    new { desde, hasta });</code></pre><p>Aquí <code>VentaMensual</code> sería una clase tuya con las propiedades <code>Mes</code> y <code>Total</code>. Si hay una transacción abierta (un grupo de cambios que se guardan todos o ninguno), debes pasársela a Dapper con <code>transaction:</code>.</p>",
+   "analogy": "EF Core es un taxi: dices a dónde vas y el conductor elige la ruta. Dapper es un auto propio: tú eliges cada calle. Ganas control, pero también conduces tú.",
+   "definition": "Dapper es una librería ligera (micro-ORM) que ejecuta el SQL que tú escribes sobre una conexión y convierte las filas del resultado en objetos de C#.",
+   "code": "using Dapper;\nusing Microsoft.Data.SqlClient;\n\nvar cadena = @\"Server=(localdb)\\MSSQLLocalDB;Database=tempdb;Trusted_Connection=True\";\nusing var conexion = new SqlConnection(cadena);\nawait conexion.OpenAsync();\n// Tabla temporal: desaparece al terminar la conexión\nawait conexion.ExecuteAsync(\n    \"CREATE TABLE #Productos (Id int PRIMARY KEY, Nombre nvarchar(50), Stock int)\");\n// Con una lista, Dapper ejecuta el INSERT una vez por elemento\nawait conexion.ExecuteAsync(\n    \"INSERT INTO #Productos VALUES (@Id, @Nombre, @Stock)\",\n    new[] { new Producto(1, \"Café\", 3), new Producto(2, \"Té\", 40),\n            new Producto(3, \"Miel\", 5) });\n// @Minimo es un parámetro: el valor viaja separado del SQL\nvar pocos = await conexion.QueryAsync<Producto>(\n    @\"SELECT Id, Nombre, Stock FROM #Productos\n      WHERE Stock < @Minimo ORDER BY Stock\",\n    new { Minimo = 10 });\nforeach (var p in pocos)\n    Console.WriteLine($\"{p.Nombre}: {p.Stock}\");\n\nrecord Producto(int Id, string Nombre, int Stock);",
+   "output": "Café: 3\nMiel: 5",
+   "warning": "Nunca construyas el SQL pegando texto que escribió un usuario. Permite la inyección SQL: que alguien cuele órdenes para leer o borrar datos. Usa siempre parámetros como @nombre.",
+   "diagram": "<svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Con Dapper, tu código entrega SQL y parámetros a Dapper, que los envía a SQL Server. Las filas vuelven y Dapper las convierte en objetos.\"><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"10\" y=\"80\" width=\"140\" height=\"70\" rx=\"8\"></rect><rect x=\"230\" y=\"80\" width=\"140\" height=\"70\" rx=\"8\"></rect><rect x=\"450\" y=\"80\" width=\"140\" height=\"70\" rx=\"8\"></rect></g><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"80\" y=\"121\">Tu código</text><text x=\"300\" y=\"121\">Dapper</text><text x=\"520\" y=\"121\">SQL Server</text><text x=\"300\" y=\"35\">Ida: tu SQL y parámetros</text><text x=\"300\" y=\"205\">Vuelta: filas convertidas en objetos</text></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"><path d=\"M80 80V52H520V76M514 68L520 78L526 68\"></path><path d=\"M520 150V178H80V154M74 162L80 152L86 162\"></path></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "choice",
+     "q": "La tabla tiene una columna llamada nombre_completo. ¿Qué cambio hace que Dapper llene bien la propiedad Nombre?",
+     "code": "record Cliente(int Id, string Nombre);\nvar lista = await conexion.QueryAsync<Cliente>(\n    \"SELECT Id, nombre_completo FROM Clientes\");",
+     "options": [
+      "Escribir nombre_completo AS Nombre en el SELECT",
+      "Ejecutar una migración desde Dapper antes de consultar",
+      "Pasar @Nombre como parámetro de la consulta",
+      "Cambiar QueryAsync por ExecuteAsync"
+     ],
+     "answer": 0,
+     "why": "Dapper empareja por nombre, y un alias hace que la columna llegue como Nombre. Dapper no tiene migraciones. Los parámetros envían valores, no renombran columnas, y ExecuteAsync no devuelve filas."
+    },
+    {
+     "type": "case",
+     "scenario": "Una pantalla permite ordenar productos por la columna que elija el usuario. Un compañero pasa el nombre elegido como @columna en ORDER BY y la ordenación no funciona como esperaba.",
+     "q": "¿Cómo lo resuelves de forma segura?",
+     "options": [
+      "Concatenar el texto del usuario en el SQL, porque ORDER BY solo ordena y no modifica datos",
+      "Buscar la elección en una lista fija de columnas y usar solo ese nombre permitido",
+      "Encerrar el parámetro entre comillas dentro del ORDER BY",
+      "Guardar el texto del usuario en un stored procedure y concatenarlo allí"
+     ],
+     "answer": 1,
+     "why": "Un parámetro representa un valor, no un nombre de columna. La lista fija garantiza que solo entra en el SQL un texto escrito por ti. Concatenar lo del usuario abre la inyección, también dentro de un procedimiento."
+    },
+    {
+     "type": "case",
+     "scenario": "Tu aplicación usa EF Core. Un reporte mensual tarda mucho: lo mediste, ya usa AsNoTracking y solo pide las columnas necesarias. El equipo quiere un SQL con una forma que EF Core no genera.",
+     "q": "¿Qué decisión es la más razonable?",
+     "options": [
+      "Reescribir toda la aplicación con Dapper para que sea coherente",
+      "Activar la carga perezosa para que el reporte pida menos datos al principio",
+      "Escribir ese reporte con Dapper y dejar el resto en EF Core",
+      "Mantener EF Core y añadir RowVersion a las tablas del reporte"
+     ],
+     "answer": 2,
+     "why": "Se pueden combinar: Dapper solo donde hay un motivo medido. Reescribir todo cuesta mucho y pierde seguimiento de cambios y migraciones. La carga perezosa multiplica consultas y RowVersion sirve para detectar choques al guardar."
+    },
+    {
+     "type": "truefalse",
+     "q": "Si una consulta es lenta porque a la tabla le falta un índice, cambiar de EF Core a Dapper la arregla.",
+     "answer": false,
+     "reasons": [
+      "Dapper no puede ejecutar consultas sobre tablas que tengan índices",
+      "El trabajo lento lo hace SQL Server, sea cual sea la librería que envía el SQL",
+      "Dapper crea los índices que faltan cuando detecta una consulta lenta"
+     ],
+     "reason": 1,
+     "why": "Dapper reduce el trabajo extra del lado de .NET, pero SQL Server seguirá recorriendo la tabla. Primero mira el plan de ejecución y el índice. Dapper ni crea índices ni tiene problema con ellos."
+    },
+    {
+     "type": "multi",
+     "q": "Un usuario escribe el valor de nombre. Marca las llamadas protegidas contra inyección SQL.",
+     "options": [
+      "QueryAsync<U>(\"SELECT * FROM U WHERE Nombre = @nombre\", new { nombre })",
+      "QueryAsync<U>($\"SELECT * FROM U WHERE Nombre = '{nombre}'\")",
+      "ExecuteAsync(\"UPDATE U SET Nombre = @nombre WHERE Id = @id\", new { nombre, id })",
+      "QueryAsync<U>(\"SELECT * FROM U WHERE Nombre = '\" + nombre + \"'\")"
+     ],
+     "answers": [
+      0,
+      2
+     ],
+     "why": "Con @nombre el valor viaja separado del texto SQL. La interpolación de C# y la suma de textos pegan el valor antes de que Dapper reciba nada, aunque el código parezca más limpio."
+    },
+    {
+     "type": "choice",
+     "q": "Hay dos usuarios llamados Ana. ¿Qué ocurre?",
+     "code": "var u = await conexion.QuerySingleOrDefaultAsync<Usuario>(\n    \"SELECT Id, Nombre FROM Usuarios WHERE Nombre = @nombre\",\n    new { nombre = \"Ana\" });",
+     "options": [
+      "Devuelve la primera Ana que encuentre",
+      "Devuelve null porque la búsqueda es ambigua",
+      "Devuelve una lista con las dos filas",
+      "Lanza una excepción porque hay más de una fila"
+     ],
+     "answer": 3,
+     "why": "Single exige como máximo un resultado; OrDefault solo cubre el caso de cero filas. Si esperas varias, usa QueryAsync. Si el nombre debe ser único, la base de datos debe garantizarlo."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Escribe la salida exacta. Fíjate en cómo queda el texto SQL.",
+    "code": "var nombre = \"x' OR '1'='1\";\nvar pegado = \"WHERE Nombre = '\" + nombre + \"'\";\nvar seguro = \"WHERE Nombre = @nombre\";\n\nConsole.WriteLine(pegado);\nConsole.WriteLine(seguro);\nConsole.WriteLine(pegado.Contains(\" OR \"));\nConsole.WriteLine(seguro.Contains(nombre));",
+    "answer": "WHERE Nombre = 'x' OR '1'='1'\nWHERE Nombre = @nombre\nTrue\nFalse",
+    "why": "Al concatenar, las comillas del usuario cierran el texto y OR pasa a formar parte de la orden. Con el parámetro, el texto SQL no cambia nunca y el valor se envía aparte."
+   },
+   "level": "avanzado"
+  },
+  {
+   "number": 4,
+   "key": "fase-6/leccion-4",
+   "title": "Normalización (1FN a 3FN) y cuándo desnormalizar",
+   "short": "Normalización",
+   "icon": "table",
+   "objectives": [
+    "Reconocer datos repetidos y los errores que provocan.",
+    "Ordenar una tabla paso a paso hasta la primera, segunda y tercera forma normal.",
+    "Decidir cuándo conviene repetir un dato a propósito."
+   ],
+   "explanation": "<p>Una <strong>tabla</strong> guarda información en filas (registros) y columnas (datos). La <strong>clave primaria</strong> es la columna, o grupo de columnas, que identifica cada fila sin repetirse. Si son varias, se llama <strong>clave compuesta</strong>.</p><p>Una columna <strong>depende</strong> de la clave si, al saber la clave, queda determinado su valor. Saber el número de cliente determina su nombre.</p><p>En el código, <code>CREATE TABLE</code> crea una tabla, <code>INSERT</code> añade filas y <code>SELECT</code> las pide. <code>REFERENCES</code> indica que una columna apunta a la clave de otra tabla.</p><h3>El problema: una tabla con todo</h3><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th>Productos</th></tr></thead><tbody><tr><td>100</td><td>Ana</td><td>Lima</td><td>Lápiz x3, Cuaderno x1</td></tr><tr><td>101</td><td>Ana</td><td>Lima</td><td>Lápiz x2</td></tr></tbody></table><p>La ciudad de Ana está repetida. Esto causa tres problemas, llamados <strong>anomalías</strong>:</p><ul><li><strong>Al cambiar:</strong> si Ana se muda y solo corriges una fila, hay dos ciudades distintas.</li><li><strong>Al insertar:</strong> no puedes registrar un cliente que aún no compró.</li><li><strong>Al borrar:</strong> si borras sus pedidos, pierdes también sus datos.</li></ul><p><strong>Normalizar</strong> es separar la tabla para eliminar esos problemas. Las reglas se aplican en orden.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 220\" role=\"img\" aria-label=\"Antes, los pedidos 100 y 101 dicen que Ana vive en Lima. Ana se muda a Cusco y solo se corrige el pedido 100. Después, una fila dice Cusco y la otra Lima.\"><defs><marker id=\"f3-l4-anomalia\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"130\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Antes</text><text x=\"470\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Después de mudarse</text><rect x=\"20\" y=\"45\" width=\"220\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"130\" y=\"74\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">100 · Ana · Lima</text><rect x=\"20\" y=\"105\" width=\"220\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"130\" y=\"134\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">101 · Ana · Lima</text><rect x=\"360\" y=\"45\" width=\"220\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"470\" y=\"74\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">100 · Ana · Cusco</text><rect x=\"360\" y=\"105\" width=\"220\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"470\" y=\"134\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">101 · Ana · Lima</text><path d=\"M250 98H350\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-anomalia)\"></path><text x=\"300\" y=\"195\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">¿Dónde vive Ana? Los datos se contradicen.</text></svg><figcaption>Al repetir un dato, es fácil corregir una copia y olvidar otra.</figcaption></figure><h3>1FN: un valor por celda</h3><p>La <strong>primera forma normal</strong> pide que cada celda tenga un solo valor y que cada fila se pueda identificar. No hay listas ni columnas como Producto1, Producto2.</p><table><thead><tr><th>Pedido (clave)</th><th>Producto (clave)</th><th>Cantidad</th><th>Cliente</th><th>Ciudad</th></tr></thead><tbody><tr><td>100</td><td>Lápiz</td><td>3</td><td>Ana</td><td>Lima</td></tr><tr><td>100</td><td>Cuaderno</td><td>1</td><td>Ana</td><td>Lima</td></tr><tr><td>101</td><td>Lápiz</td><td>2</td><td>Ana</td><td>Lima</td></tr></tbody></table><p>La clave ahora es compuesta: Pedido y Producto.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"Antes de la primera forma normal, una celda tiene Lápiz x3 y Cuaderno x1. Después hay dos filas: pedido 100, Lápiz, 3; y pedido 100, Cuaderno, 1.\"><defs><marker id=\"f3-l4-1fn\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"120\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Antes: una celda</text><text x=\"465\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Después: dos filas</text><rect x=\"15\" y=\"65\" width=\"215\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"122.5\" y=\"100\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">100 · Lápiz x3,</text><text x=\"122.5\" y=\"123\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Cuaderno x1</text><rect x=\"350\" y=\"45\" width=\"235\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"467.5\" y=\"74\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">100 · Lápiz · 3</text><rect x=\"350\" y=\"120\" width=\"235\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"467.5\" y=\"149\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">100 · Cuaderno · 1</text><path d=\"M240 105H340\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-1fn)\"></path></svg><figcaption>Una celda con una lista se convierte en varias filas.</figcaption></figure><h3>2FN: depender de toda la clave</h3><p>La <strong>segunda forma normal</strong> pide cumplir la 1FN y que ninguna columna fuera de la clave dependa solo de una parte de ella.</p><p><code>Cliente</code> y <code>Ciudad</code> dependen solo del pedido, no del producto. Los movemos a una tabla <code>Pedidos</code>. En <code>Lineas</code> queda <code>Cantidad</code>, que depende del pedido y del producto juntos.</p><p>Además, cada producto pasa a su propia tabla <code>Productos</code> y se identifica con un número (<code>Id</code>).</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"La tabla con clave Pedido y Producto se divide. En Lineas quedan Pedido, Producto y Cantidad. En Pedidos quedan Pedido, Cliente y Ciudad.\"><defs><marker id=\"f3-l4-2fn\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"40\" y=\"15\" width=\"520\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"300\" y=\"44\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedido · Producto · Cantidad · Cliente · Ciudad</text><rect x=\"20\" y=\"130\" width=\"270\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"155\" y=\"165\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Lineas</text><text x=\"155\" y=\"188\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedido, Producto, Cantidad</text><rect x=\"310\" y=\"130\" width=\"270\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"445\" y=\"165\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedidos</text><text x=\"445\" y=\"188\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedido, Cliente, Ciudad</text><path d=\"M200 60L155 125\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-2fn)\"></path><path d=\"M400 60L445 125\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-2fn)\"></path><text x=\"155\" y=\"240\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">clave: Pedido + Producto</text><text x=\"445\" y=\"240\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">clave: Pedido</text></svg><figcaption>Cliente y ciudad solo dependen del pedido, así que salen a su propia tabla.</figcaption></figure><h3>3FN: depender solo de la clave</h3><p>La <strong>tercera forma normal</strong> pide cumplir la 2FN y que las columnas que no son clave no dependan unas de otras.</p><p>En <code>Pedidos</code>, la ciudad depende del cliente, y el cliente del pedido. Es una dependencia indirecta (<strong>transitiva</strong>). Movemos los datos del cliente a <code>Clientes</code>.</p><p>En el ejemplo también hay una tabla <code>Ciudades</code>: así el nombre de cada ciudad se escribe una sola vez. No lo exige la 3FN por sí sola; lo exigiría si guardaras además datos propios de la ciudad, como su región.</p><p>Una frase para recordar: cada dato depende de la clave, de toda la clave y de nada más que la clave.</p><p>Un <strong>join</strong> es la instrucción que vuelve a unir las tablas al consultar, como ves al final del código.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Cadena de dependencia transitiva: Pedido determina Cliente y Cliente determina Ciudad. Se separa en Pedidos, con Pedido y Cliente, y Clientes, con Cliente y Ciudad.\"><defs><marker id=\"f3-l4-3fn\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"30\" y=\"20\" width=\"130\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"95\" y=\"49\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedido</text><rect x=\"235\" y=\"20\" width=\"130\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"49\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Cliente</text><rect x=\"440\" y=\"20\" width=\"130\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"505\" y=\"49\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Ciudad</text><path d=\"M160 42H230\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-3fn)\"></path><path d=\"M365 42H435\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-3fn)\"></path><rect x=\"30\" y=\"130\" width=\"250\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"155\" y=\"165\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedidos</text><text x=\"155\" y=\"188\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedido, Cliente</text><rect x=\"320\" y=\"130\" width=\"250\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"445\" y=\"165\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Clientes</text><text x=\"445\" y=\"188\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Cliente, Ciudad</text><path d=\"M200 75L160 125\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-3fn)\"></path><path d=\"M400 75L440 125\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l4-3fn)\"></path></svg><figcaption>La ciudad colgaba del cliente, no directamente del pedido.</figcaption></figure><h3>Desnormalizar</h3><p><strong>Desnormalizar</strong> es repetir o precalcular datos a propósito para leer más rápido. Ejemplo: guardar <code>CantidadArticulos</code> en <code>Pedidos</code> en vez de sumar las líneas cada vez.</p><table><thead><tr><th></th><th>Normalizado</th><th>Desnormalizado</th></tr></thead><tbody><tr><td>Escribir</td><td>Un cambio en un solo lugar.</td><td>Hay que actualizar las copias.</td></tr><tr><td>Leer</td><td>Puede requerir varios joins.</td><td>Menos trabajo en esa consulta.</td></tr><tr><td>Riesgo</td><td>Bajo de contradicciones.</td><td>Copias que no coinciden.</td></tr></tbody></table><p><strong>Criterio:</strong> empieza en 3FN. Desnormaliza solo si una lectura frecuente sigue lenta tras medir y crear índices (estructuras que aceleran las búsquedas). Actualiza la copia en la misma transacción (todo se guarda o nada), o acepta a propósito que vaya con retraso, como en reportes.</p><p>Ojo: el precio que tenía un producto el día de la venta debe guardarse en la línea del pedido. No es una copia del precio actual: es otro hecho, y no debe cambiar cuando suba el precio.</p><p>En el diagrama, \"1 a N\" significa \"uno a muchos\": por ejemplo, un cliente puede tener muchos pedidos.</p>",
+   "analogy": "Si anotas la dirección de una amiga en cada tarjeta de cumpleaños guardada, al mudarse tendrás que corregirlas todas y olvidarás alguna. Si la anotas solo en tu agenda, la cambias una vez.",
+   "definition": "Normalizar es organizar las tablas siguiendo reglas (las formas normales) para que cada hecho se guarde una sola vez y no aparezcan contradicciones.",
+   "code": "-- Diseño en 3FN: cada dato se guarda en un solo lugar\nCREATE TABLE Ciudades (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL);\nCREATE TABLE Clientes (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL,\n    CiudadId int NOT NULL REFERENCES Ciudades(Id));\nCREATE TABLE Productos (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL);\nCREATE TABLE Pedidos (Id int PRIMARY KEY,\n    ClienteId int NOT NULL REFERENCES Clientes(Id));\nCREATE TABLE Lineas (\n    PedidoId int NOT NULL REFERENCES Pedidos(Id),\n    ProductoId int NOT NULL REFERENCES Productos(Id),\n    Cantidad int NOT NULL,\n    PRIMARY KEY (PedidoId, ProductoId));\nINSERT INTO Ciudades VALUES (1, N'Lima');\nINSERT INTO Clientes VALUES (1, N'Ana', 1);\nINSERT INTO Productos VALUES (1, N'Lápiz'), (2, N'Cuaderno');\nINSERT INTO Pedidos VALUES (100, 1);\nINSERT INTO Lineas VALUES (100, 1, 3), (100, 2, 1);\n-- Los joins vuelven a juntar lo que separamos\nSELECT c.Nombre AS Cliente, pr.Nombre AS Producto, l.Cantidad\nFROM Lineas AS l\nJOIN Pedidos AS pe ON pe.Id = l.PedidoId\nJOIN Clientes AS c ON c.Id = pe.ClienteId\nJOIN Productos AS pr ON pr.Id = l.ProductoId\nORDER BY pr.Id;",
+   "output": "Cliente  Producto  Cantidad\nAna      Lápiz     3\nAna      Cuaderno  1",
+   "warning": "No desnormalices 'por si acaso'. Cada copia de un dato es algo que debes mantener igual para siempre. Primero mide, prueba con índices, y solo entonces repite datos, dejando claro cuál es la copia original.",
+   "diagram": "<svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Relaciones: una ciudad tiene muchos clientes, un cliente muchos pedidos, un pedido muchas líneas y un producto aparece en muchas líneas.\"><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"10\" y=\"30\" width=\"140\" height=\"50\" rx=\"8\"></rect><rect x=\"230\" y=\"30\" width=\"140\" height=\"50\" rx=\"8\"></rect><rect x=\"450\" y=\"30\" width=\"140\" height=\"50\" rx=\"8\"></rect><rect x=\"450\" y=\"165\" width=\"140\" height=\"50\" rx=\"8\"></rect><rect x=\"230\" y=\"165\" width=\"140\" height=\"50\" rx=\"8\"></rect></g><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"80\" y=\"61\">Ciudades</text><text x=\"300\" y=\"61\">Clientes</text><text x=\"520\" y=\"61\">Pedidos</text><text x=\"520\" y=\"196\">Líneas</text><text x=\"300\" y=\"196\">Productos</text><text x=\"190\" y=\"45\">1 a N</text><text x=\"410\" y=\"45\">1 a N</text><text x=\"485\" y=\"128\">1 a N</text><text x=\"410\" y=\"178\">1 a N</text></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"><path d=\"M150 55H230M370 55H450M520 80V165M370 190H450\"></path></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "choice",
+     "q": "¿Qué problema de diseño tiene esta tabla?",
+     "code": "CREATE TABLE Matriculas (\n    AlumnoId int,\n    CursoId int,\n    NombreCurso nvarchar(50),\n    Nota int,\n    PRIMARY KEY (AlumnoId, CursoId));",
+     "options": [
+      "Incumple la 1FN porque la clave tiene dos columnas",
+      "Incumple la 2FN porque NombreCurso depende solo de CursoId",
+      "Incumple la 3FN porque Nota depende del alumno y del curso",
+      "Ninguno: cada columna tiene un solo valor, y eso basta"
+     ],
+     "answer": 1,
+     "why": "NombreCurso depende de una parte de la clave compuesta. Debe ir en una tabla Cursos. Nota sí depende de toda la clave. Tener un valor por celda solo asegura la 1FN."
+    },
+    {
+     "type": "case",
+     "scenario": "La tabla Empleados tiene EmpleadoId, DepartamentoId y TelefonoDepartamento. Al cambiar el teléfono de un departamento, algunas filas quedaron con el número antiguo.",
+     "q": "¿Qué harías?",
+     "options": [
+      "Crear un índice por DepartamentoId para que las copias coincidan",
+      "Añadir una columna TelefonoAnterior a cada empleado",
+      "Mover el teléfono a una tabla Departamentos y referenciarla",
+      "Unir departamento y teléfono en una sola columna de texto"
+     ],
+     "answer": 2,
+     "why": "El teléfono depende del departamento, no del empleado: es una dependencia transitiva (3FN). Guardado una vez no puede contradecirse. Un índice acelera búsquedas, pero no mantiene iguales las copias."
+    },
+    {
+     "type": "case",
+     "scenario": "Una tienda calcula las facturas antiguas con el precio actual de la tabla Productos. Al subir un precio, cambian los importes de ventas ya cerradas.",
+     "q": "¿Qué diseño lo corrige?",
+     "options": [
+      "Guardar en cada línea el precio al que se vendió el producto",
+      "Seguir leyendo de Productos, porque copiar el precio rompe la normalización",
+      "Impedir que se modifiquen los precios una vez creado el producto",
+      "Guardar el precio actual en la tabla Clientes para cada comprador"
+     ],
+     "answer": 0,
+     "why": "El precio de venta es un hecho distinto del precio actual y pertenece a la línea del pedido. No es una copia redundante. Prohibir subir precios no sirve al negocio, y el cliente no determina el precio histórico."
+    },
+    {
+     "type": "truefalse",
+     "q": "Para que una lectura sea rápida conviene desnormalizar desde el primer diseño.",
+     "answer": false,
+     "reasons": [
+      "SQL Server no permite guardar un mismo dato en dos tablas",
+      "Cada copia obliga a mantenerla, así que conviene medir y probar índices antes",
+      "Las consultas con joins son siempre más rápidas que las de una sola tabla"
+     ],
+     "reason": 1,
+     "why": "Desnormalizar cambia escrituras más complejas y riesgo de contradicciones por lecturas más simples. Se hace ante una necesidad medida. SQL Server permite repetir datos y los joins no son gratis."
+    },
+    {
+     "type": "multi",
+     "q": "Guardas CantidadArticulos en Pedidos para no sumar las líneas cada vez. Marca las decisiones que mantienen el diseño bajo control.",
+     "options": [
+      "Actualizar el total en la misma transacción que cambia las líneas",
+      "Considerar las líneas como el dato original y el total como copia",
+      "Actualizar el total solo cuando un usuario note que está mal",
+      "Contemplar también borrados y cambios de cantidad, no solo altas"
+     ],
+     "answers": [
+      0,
+      1,
+      3
+     ],
+     "why": "Una copia necesita un origen claro y actualizarse en todos los caminos que lo cambian, idealmente de forma atómica. Esperar a que alguien lo note deja datos falsos en producción."
+    },
+    {
+     "type": "choice",
+     "q": "Con este diseño, ¿qué no puede registrarse sin inventar datos?",
+     "code": "CREATE TABLE Ventas (\n    PedidoId int NOT NULL,\n    ProductoId int NOT NULL,\n    NombreProducto nvarchar(50) NOT NULL,\n    Cantidad int NOT NULL,\n    PRIMARY KEY (PedidoId, ProductoId));",
+     "options": [
+      "Dos productos distintos dentro de un mismo pedido",
+      "Un mismo producto vendido en dos pedidos distintos",
+      "Un producto nuevo que todavía no se ha vendido",
+      "Una venta con una cantidad mayor que uno"
+     ],
+     "answer": 2,
+     "why": "El producto solo existe como parte de una venta, porque PedidoId es obligatorio. Es una anomalía de inserción. Una tabla Productos separada la elimina; las otras situaciones ya caben en esta tabla."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Partes de una tabla con pedidos cuya columna Productos contiene listas. Ordena los pasos para normalizarla.",
+    "lines": [
+     "Separar la lista para tener una fila por cada producto de cada pedido",
+     "Fijar la clave compuesta (Pedido, Producto) de esas filas",
+     "Mover a Pedidos lo que depende solo del número de pedido: cliente y ciudad",
+     "Mover a Clientes la ciudad, que depende del cliente y no directamente del pedido"
+    ],
+    "why": "Primero un valor por celda (1FN). Con la clave ya definida se detectan las dependencias de solo una parte (2FN). Al final se quitan las dependencias a través de otra columna (3FN)."
+   },
+   "level": "avanzado"
+  },
+  {
+   "number": 5,
+   "key": "fase-6/leccion-5",
+   "title": "Caché: IMemoryCache, Redis, cache-aside e invalidación",
+   "short": "Caché",
+   "icon": "bolt",
+   "objectives": [
+    "Explicar qué es una caché y cuándo ayuda.",
+    "Aplicar el patrón cache-aside con IMemoryCache y reconocer cuándo usar Redis.",
+    "Invalidar copias viejas para no mostrar datos equivocados."
+   ],
+   "explanation": "<p>Consultar una <strong>base de datos</strong> (el programa que guarda la información) lleva tiempo. Si mil personas piden el mismo dato, preguntarlo mil veces es un desperdicio.</p><p>Una <strong>caché</strong> es una copia temporal en un lugar rápido. Encontrar el dato en ella se llama <strong>cache hit</strong> (acierto). No encontrarlo es un <strong>cache miss</strong> (fallo).</p><p>Conviene para datos que se leen mucho y cambian poco. No conviene para datos que deben estar siempre exactos, como el saldo antes de un retiro.</p><h3>Parte 1: cache-aside e IMemoryCache</h3><p><strong>Cache-aside</strong> (caché al lado) es el patrón más común, y lo controla tu código:</p><ul><li>Busca en la caché.</li><li>Si está, devuélvelo.</li><li>Si no está, léelo de la base de datos, guarda una copia y devuélvelo.</li></ul><p>Cada copia se guarda con una <strong>clave</strong> (un nombre único), como <code>precio:1</code>.</p><p><strong>IMemoryCache</strong> guarda las copias en la memoria de tu propia aplicación. En el código, un <code>Dictionary</code> (una lista de parejas nombre y valor) hace de base de datos de mentira. El ejemplo de consola necesita el paquete <code>Microsoft.Extensions.Caching.Memory</code> (versión 8). En ASP.NET Core (las herramientas de .NET para hacer webs) se activa con <code>builder.Services.AddMemoryCache();</code>.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 225\" role=\"img\" aria-label=\"Primera petición: la caché no tiene el precio, se va a la base de datos, que tarda más, y se guarda una copia. Segunda petición: la copia está en la caché y se responde sin ir a la base.\"><defs><marker id=\"f3-l5-hit\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"20\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">1.ª petición: fallo (miss)</text><rect x=\"20\" y=\"40\" width=\"140\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"90\" y=\"69\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pide precio</text><rect x=\"230\" y=\"40\" width=\"140\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"300\" y=\"69\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Caché: no</text><rect x=\"440\" y=\"40\" width=\"140\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"510\" y=\"69\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Base: sí</text><path d=\"M160 62H225\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-hit)\"></path><path d=\"M370 62H435\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-hit)\"></path><text x=\"20\" y=\"145\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">2.ª petición: acierto (hit)</text><rect x=\"20\" y=\"160\" width=\"140\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"90\" y=\"189\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pide precio</text><rect x=\"230\" y=\"160\" width=\"140\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"189\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Caché: sí</text><path d=\"M160 182H225\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-hit)\"></path></svg><figcaption>Solo la primera petición paga el viaje largo.</figcaption></figure><h3>Invalidación: tirar la copia vieja</h3><p><strong>Invalidar</strong> es descartar una copia que ya no sirve. Hay dos herramientas y conviene combinarlas:</p><ul><li><strong>Borrar al cambiar:</strong> guarda el dato nuevo en la base y después borra la clave.</li><li><strong>Caducidad (TTL, tiempo de vida):</strong> la copia desaparece sola pasado un plazo.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Sin invalidar, la base cambia el precio a 60 pero la caché sigue mostrando 50. Invalidando, se guarda 60 en la base, se borra la clave y la siguiente lectura trae 60.\"><defs><marker id=\"f3-l5-invalidar\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"20\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">Sin invalidar</text><rect x=\"20\" y=\"40\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"100\" y=\"65\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Base: 60</text><text x=\"100\" y=\"88\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">(nuevo)</text><rect x=\"220\" y=\"40\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"300\" y=\"65\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Caché: 50</text><text x=\"300\" y=\"88\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">(vieja)</text><rect x=\"420\" y=\"40\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"500\" y=\"65\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Usuario ve</text><text x=\"500\" y=\"88\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">50</text><path d=\"M380 70H415\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-invalidar)\"></path><text x=\"20\" y=\"145\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"start\">Con invalidación</text><rect x=\"20\" y=\"160\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"100\" y=\"185\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">1. Guardar 60</text><text x=\"100\" y=\"208\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">en la base</text><rect x=\"220\" y=\"160\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"185\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">2. Borrar</text><text x=\"300\" y=\"208\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">la clave</text><rect x=\"420\" y=\"160\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"500\" y=\"185\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">3. Leer:</text><text x=\"500\" y=\"208\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">llega 60</text><path d=\"M180 190H215\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-invalidar)\"></path><path d=\"M380 190H415\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-invalidar)\"></path></svg><figcaption>Cambiar la base no cambia la copia: hay que borrarla.</figcaption></figure><p>La caducidad puede ser <strong>absoluta</strong> (a los 5 minutos de guardarla) o <strong>deslizante</strong> (tras 5 minutos sin usarla). Una deslizante muy consultada podría no caducar nunca, así que acompáñala de una absoluta.</p><p>Ni así es perfecto: una lectura que ocurre a la vez que el cambio puede volver a guardar el valor viejo. La caducidad limita cuánto dura ese error.</p><p>Otro problema es la <strong>estampida</strong>: una clave muy popular caduca y cientos de peticiones van a la vez a la base. Se reduce dejando que solo una la recargue y que las demás esperen.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"En la estampida, caduca una clave popular y tres peticiones van a la vez a la base de datos. La solución es que solo una vaya a la base y las otras dos esperen la copia.\"><defs><marker id=\"f3-l5-estampida\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"145\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Estampida</text><text x=\"455\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Una sola recarga</text><rect x=\"20\" y=\"50\" width=\"70\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"55\" y=\"79\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">P1</text><rect x=\"320\" y=\"50\" width=\"70\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"355\" y=\"79\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">P1</text><rect x=\"110\" y=\"50\" width=\"70\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"145\" y=\"79\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">P2</text><rect x=\"415\" y=\"50\" width=\"70\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"450\" y=\"79\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">P2</text><rect x=\"200\" y=\"50\" width=\"70\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"235\" y=\"79\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">P3</text><rect x=\"510\" y=\"50\" width=\"70\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"545\" y=\"79\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">P3</text><rect x=\"40\" y=\"180\" width=\"210\" height=\"50\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"211\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Base de datos</text><rect x=\"320\" y=\"180\" width=\"210\" height=\"50\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"425\" y=\"211\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Base de datos</text><path d=\"M55 95L100 175\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-estampida)\"></path><path d=\"M145 95V175\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-estampida)\"></path><path d=\"M235 95L190 175\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-estampida)\"></path><path d=\"M355 95V175\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-estampida)\"></path><text x=\"485\" y=\"135\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">P2 y P3 esperan</text></svg><figcaption>Cuenta las flechas que llegan a la base de datos.</figcaption></figure><h3>Parte 2: Redis</h3><p><strong>Redis</strong> es un programa aparte que guarda datos en memoria y atiende por la red. Todos tus servidores pueden compartirlo.</p><p>Aquí, un <strong>servidor</strong> es cada copia de tu aplicación que atiende a los usuarios. Una <strong>API</strong> es la puerta de entrada que otros programas usan para pedirle cosas.</p><table><thead><tr><th></th><th>IMemoryCache</th><th>Redis</th></tr></thead><tbody><tr><td>Dónde vive</td><td>Dentro de tu aplicación.</td><td>En un servicio aparte.</td></tr><tr><td>A favor</td><td>Muy rápida y sin instalar nada más.</td><td>Compartida, y sobrevive si reinicias tu aplicación.</td></tr><tr><td>En contra</td><td>Cada servidor tiene su copia; se pierde al reiniciar.</td><td>Requiere red, mantenimiento y convertir objetos a texto o bytes (datos en forma de números).</td></tr></tbody></table><figure class=\"diagram\"><svg viewBox=\"0 0 600 280\" role=\"img\" aria-label=\"Con IMemoryCache cada uno de los dos servidores tiene su propia copia y pueden no coincidir. Con Redis, los dos servidores consultan una misma caché compartida.\"><defs><marker id=\"f3-l5-redis\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"145\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">IMemoryCache</text><text x=\"455\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Redis</text><rect x=\"10\" y=\"45\" width=\"130\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"75\" y=\"75\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Servidor A</text><text x=\"75\" y=\"98\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">precio 60</text><rect x=\"150\" y=\"45\" width=\"130\" height=\"70\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"215\" y=\"75\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Servidor B</text><text x=\"215\" y=\"98\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">precio 50</text><rect x=\"320\" y=\"45\" width=\"130\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"385\" y=\"86\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Servidor A</text><rect x=\"460\" y=\"45\" width=\"130\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"525\" y=\"86\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Servidor B</text><rect x=\"365\" y=\"200\" width=\"180\" height=\"60\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"225\" fill=\"var(--on-accent)\" font-size=\"17\" text-anchor=\"middle\">Redis</text><text x=\"455\" y=\"248\" fill=\"var(--on-accent)\" font-size=\"17\" text-anchor=\"middle\">precio 60</text><path d=\"M385 115L425 195\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-redis)\"></path><path d=\"M525 115L485 195\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l5-redis)\"></path></svg><figcaption>Copias separadas pueden mostrar datos distintos.</figcaption></figure><p><strong>Criterio:</strong> con un solo servidor, empieza con IMemoryCache. Con varios servidores que deben ver lo mismo, usa Redis.</p><p>Este ejemplo usa el paquete <code>StackExchange.Redis</code> y necesita un Redis encendido en tu equipo (por ejemplo, con Docker, una herramienta que ejecuta programas empaquetados):</p><pre tabindex=\"0\"><code>using StackExchange.Redis;\n\n// Crea la conexión una vez y reutilízala en toda la aplicación\nusing var redis = await ConnectionMultiplexer.ConnectAsync(&quot;localhost:6379&quot;);\nIDatabase db = redis.GetDatabase();\n\nvar clave = &quot;producto:1:nombre&quot;;\nRedisValue nombre = await db.StringGetAsync(clave);\nif (nombre.IsNull)                      // no estaba en la caché\n{\n    nombre = &quot;Café&quot;;                    // aquí leerías la base de datos\n    await db.StringSetAsync(clave, nombre, TimeSpan.FromMinutes(5));\n}\nConsole.WriteLine(nombre);\nawait db.KeyDeleteAsync(clave);         // invalidar</code></pre><p>.NET también ofrece <code>IDistributedCache</code>, una forma común de usar cachés compartidas. El paquete <code>Microsoft.Extensions.Caching.StackExchangeRedis</code> la conecta con Redis mediante <code>AddStackExchangeRedisCache</code>.</p><p>Trata la caché como prescindible: si Redis se cae, tu aplicación debería poder leer de la base de datos, aunque vaya más lenta. Eso tienes que programarlo, capturando sus errores.</p>",
+   "analogy": "Dejas en tu escritorio una fotocopia del documento que consultas a cada rato, para no ir al archivo cada vez. Si el original cambia, tienes que tirar la fotocopia; si no, trabajarás con datos viejos.",
+   "definition": "Una caché es un almacén temporal y rápido de copias de datos que cuestan obtener, para reutilizarlas sin volver a la fuente original.",
+   "code": "using Microsoft.Extensions.Caching.Memory;\n\nusing var cache = new MemoryCache(new MemoryCacheOptions());\nvar baseDeDatos = new Dictionary<int, int> { [1] = 50 }; // simulada\n\nint ObtenerPrecio(int id)                 // patrón cache-aside\n{\n    var clave = $\"precio:{id}\";\n    if (cache.TryGetValue(clave, out int precio))\n    { Console.WriteLine(\"(desde la caché)\"); return precio; }\n\n    Console.WriteLine(\"(desde la base de datos)\");\n    precio = baseDeDatos[id];\n    cache.Set(clave, precio, TimeSpan.FromMinutes(5)); // caduca sola\n    return precio;\n}\n\nConsole.WriteLine(ObtenerPrecio(1));\nConsole.WriteLine(ObtenerPrecio(1));\nbaseDeDatos[1] = 60;          // 1) cambia el dato original\ncache.Remove(\"precio:1\");     // 2) invalida la copia\nConsole.WriteLine(ObtenerPrecio(1));",
+   "output": "(desde la base de datos)\n50\n(desde la caché)\n50\n(desde la base de datos)\n60",
+   "warning": "No guardes datos privados con una clave compartida. Si la clave es 'mis-pedidos' y no incluye quién es el usuario, una persona puede ver los pedidos de otra. Incluye en la clave todo lo que cambie el resultado.",
+   "diagram": "<svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Cache-aside: la aplicación consulta primero la caché. Si el dato no está, lo lee de la base de datos y guarda una copia en la caché.\"><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"20\" y=\"95\" width=\"160\" height=\"60\" rx=\"8\"></rect><rect x=\"400\" y=\"20\" width=\"180\" height=\"60\" rx=\"8\"></rect><rect x=\"400\" y=\"170\" width=\"180\" height=\"60\" rx=\"8\"></rect></g><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"100\" y=\"131\">Aplicación</text><text x=\"490\" y=\"56\">Caché</text><text x=\"490\" y=\"206\">Base de datos</text><text x=\"230\" y=\"35\">1. ¿Está aquí?</text><text x=\"230\" y=\"230\">2. Si no, leer</text><text x=\"335\" y=\"131\">3. Guardar copia</text></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"><path d=\"M100 95V50H396M386 44L398 50L386 56\"></path><path d=\"M100 155V200H396M386 194L398 200L386 206\"></path><path d=\"M180 110L396 68M384 64L398 68L387 77\" stroke-dasharray=\"7 5\"></path></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "choice",
+     "q": "¿Qué error tiene este código?",
+     "code": "var clave = \"pedidos-recientes\";\nif (!cache.TryGetValue(clave, out List<Pedido>? lista))\n{\n    lista = ObtenerPedidos(usuarioId);\n    cache.Set(clave, lista, TimeSpan.FromMinutes(5));\n}\nreturn lista;",
+     "options": [
+      "La clave no distingue usuarios: uno puede recibir pedidos de otro",
+      "Cache-aside exige guardar una copia en la caché antes de leer la base de datos",
+      "IMemoryCache no admite listas, solo textos y números",
+      "La caducidad hace que la clave se comparta entre servidores"
+     ],
+     "answer": 0,
+     "why": "Todo lo que cambia el resultado debe formar parte de la clave, por ejemplo pedidos-recientes:{usuarioId}. El orden leer-fuente y luego guardar es el correcto, IMemoryCache admite objetos y nada aquí se comparte entre servidores."
+    },
+    {
+     "type": "case",
+     "scenario": "Tu API corre en tres servidores con IMemoryCache. Tras cambiar un precio borras la clave en el servidor que recibió el cambio. Los clientes ven precios distintos según qué servidor los atiende.",
+     "q": "¿Qué harías?",
+     "options": [
+      "Usar caducidad deslizante para que las copias de los tres servidores se sincronicen",
+      "Compartir la caché con Redis para que todos consulten la misma copia",
+      "Crear tres claves distintas dentro de cada servidor",
+      "Borrar la clave dos veces en el servidor que recibió el cambio"
+     ],
+     "answer": 1,
+     "why": "Cada IMemoryCache es independiente y el borrado solo afecta a uno. Redis da una copia común que se invalida para todos. La caducidad no sincroniza, y repetir el borrado local no llega a los otros servidores."
+    },
+    {
+     "type": "case",
+     "scenario": "El Redis que usas como caché deja de responder. La base de datos sigue funcionando, pero las páginas de productos devuelven error.",
+     "q": "¿Qué comportamiento deberías programar?",
+     "options": [
+      "Capturar el fallo de Redis y leer de la base, aceptando más lentitud",
+      "Devolver las páginas con precios en cero hasta que Redis vuelva a estar disponible",
+      "Reintentar sin límite hasta que Redis conteste antes de responder",
+      "Guardar los datos solo en Redis para evitar dos fuentes"
+     ],
+     "answer": 0,
+     "why": "La caché es una ayuda, no la fuente original: sin ella la aplicación debe seguir, más lenta. Inventar valores es peor que fallar, reintentar sin límite cuelga las peticiones y usar Redis como único origen aumenta la dependencia."
+    },
+    {
+     "type": "truefalse",
+     "q": "Si borras la clave justo después de cada escritura, ya no hace falta ninguna caducidad.",
+     "answer": false,
+     "reasons": [
+      "La caducidad es necesaria para que la base acepte la escritura",
+      "Un borrado puede fallar u olvidarse, o una lectura simultánea puede reponer el valor viejo",
+      "Sin caducidad, la caché elimina la clave inmediatamente después de guardarla"
+     ],
+     "reason": 1,
+     "why": "La caducidad es la red de seguridad que limita cuánto puede durar un dato viejo. No interviene en la escritura en la base, y una entrada sin plazo no desaparece enseguida por sí sola."
+    },
+    {
+     "type": "multi",
+     "q": "Una clave muy consultada caduca cada minuto y la base sufre picos. Marca las medidas que atacan el problema.",
+     "options": [
+      "Dejar que solo una petición recargue el dato y que las demás esperen",
+      "Reducir la caducidad a un segundo para repartir mejor las cargas",
+      "Borrar la clave en cada lectura para que siempre esté fresca",
+      "Recargar esa clave antes de que caduque, desde un solo proceso"
+     ],
+     "answers": [
+      0,
+      3
+     ],
+     "why": "Es una estampida: conviene que solo alguien recargue, ya sea al fallar o antes de caducar. Acortar el plazo multiplica las recargas y borrar al leer elimina el beneficio de la caché."
+    },
+    {
+     "type": "choice",
+     "q": "El producto se consulta cada pocos segundos y otro sistema cambia su precio directamente en la base. ¿Cuándo se verá el precio nuevo?",
+     "code": "var opciones = new MemoryCacheEntryOptions\n{\n    SlidingExpiration = TimeSpan.FromMinutes(5)\n};\ncache.Set(\"precio:1\", precio, opciones);",
+     "options": [
+      "A los cinco minutos exactos de haberlo guardado",
+      "En la siguiente lectura, porque la base avisa a la caché",
+      "Quizá nunca mientras sigan las lecturas, porque cada uso renueva el plazo",
+      "A los diez minutos, sumando el plazo y la primera lectura"
+     ],
+     "answer": 2,
+     "why": "La caducidad deslizante cuenta desde el último uso. Con lecturas continuas la entrada sigue viva. Combínala con una caducidad absoluta o invalida la clave; la base no avisa sola a la caché."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Escribe la salida exacta.",
+    "code": "var baseDatos = new Dictionary<string, int> { [\"a\"] = 1, [\"b\"] = 2 };\nvar cache = new Dictionary<string, int>();\n\nint Leer(string clave)\n{\n    if (cache.TryGetValue(clave, out var copia)) return copia;\n    return cache[clave] = baseDatos[clave];\n}\n\nConsole.WriteLine(Leer(\"a\"));\nbaseDatos[\"a\"] = 10;\nbaseDatos[\"b\"] = 20;\nConsole.WriteLine(Leer(\"a\") + Leer(\"b\"));\ncache.Remove(\"a\");\nbaseDatos[\"b\"] = 30;\nConsole.WriteLine(Leer(\"a\") + Leer(\"b\"));",
+    "answer": "1\n21\n30",
+    "why": "La primera lectura copia a=1. Después, a sigue vieja (1) y b se carga por primera vez con 20: suma 21. Al borrar solo a, se relee 10, pero b conserva la copia de 20: suma 30."
+   },
+   "level": "intermedio"
+  },
+  {
+   "number": 6,
+   "key": "fase-6/leccion-6",
+   "title": "NoSQL básico: MongoDB o Cosmos DB y cuándo elegirlo frente a SQL",
+   "short": "NoSQL",
+   "icon": "doc",
+   "objectives": [
+    "Explicar qué es NoSQL y en qué se diferencia de una base de datos con tablas.",
+    "Guardar y buscar documentos con MongoDB, y conocer lo esencial de Cosmos DB.",
+    "Elegir entre SQL y NoSQL según cómo se usan los datos."
+   ],
+   "explanation": "<p>Una <strong>base de datos relacional</strong>, como SQL Server, guarda tablas con columnas definidas. Se le pregunta con el lenguaje <strong>SQL</strong>. El conjunto de tablas y columnas se llama <strong>esquema</strong>.</p><p><strong>NoSQL</strong> agrupa las bases que trabajan de otra forma. Se suele leer como \"no solo SQL\".</p><table><thead><tr><th>Tipo</th><th>Guarda</th><th>Ejemplo</th></tr></thead><tbody><tr><td>Documentos</td><td>Objetos con campos anidados.</td><td>MongoDB, Cosmos DB</td></tr><tr><td>Clave-valor</td><td>Un valor bajo un nombre.</td><td>Redis</td></tr><tr><td>Columnas anchas</td><td>Filas con columnas variables, repartidas en muchos equipos.</td><td>Cassandra</td></tr><tr><td>Grafos</td><td>Puntos y conexiones entre ellos.</td><td>Neo4j</td></tr></tbody></table><p>Aquí veremos las bases de documentos.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 305\" role=\"img\" aria-label=\"Cuatro formas de guardar datos: un documento con varios campos, un par clave y valor, filas con columnas variables y un grafo de puntos conectados.\"><defs><marker id=\"f3-l6-tipos\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"145\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Documento</text><rect x=\"20\" y=\"40\" width=\"250\" height=\"75\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"72\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">nombre: Ana</text><text x=\"145\" y=\"95\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">pedidos: 10, 11</text><text x=\"455\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Clave-valor</text><rect x=\"330\" y=\"50\" width=\"100\" height=\"55\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"380\" y=\"84\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">precio:1</text><rect x=\"480\" y=\"50\" width=\"100\" height=\"55\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"530\" y=\"84\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">50</text><path d=\"M430 77H475\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-tipos)\"></path><text x=\"145\" y=\"165\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Columnas anchas</text><rect x=\"20\" y=\"185\" width=\"250\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"211\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">fila 1: nombre, ciudad</text><rect x=\"20\" y=\"235\" width=\"250\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"261\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">fila 2: nombre</text><text x=\"455\" y=\"165\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Grafo</text><rect x=\"325\" y=\"185\" width=\"90\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"370\" y=\"211\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Ana</text><rect x=\"490\" y=\"185\" width=\"90\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"535\" y=\"211\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Luis</text><rect x=\"407\" y=\"255\" width=\"90\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"452\" y=\"281\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Eva</text><path d=\"M415 205H485\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-tipos)\"></path><path d=\"M375 225L420 252\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-tipos)\"></path><path d=\"M530 225L485 252\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-tipos)\"></path></svg><figcaption>Cada tipo tiene una forma distinta de guardar la información.</figcaption></figure><h3>Documentos y colecciones</h3><p>Un <strong>documento</strong> es un registro con forma de objeto. Se suele mostrar en <strong>JSON</strong>, un formato de texto con nombres y valores. Una <strong>colección</strong> es un grupo de documentos.</p><pre tabindex=\"0\"><code>{\n  &quot;_id&quot;: &quot;pedido-100&quot;,\n  &quot;clienteId&quot;: &quot;c-1&quot;,\n  &quot;fecha&quot;: &quot;2026-03-05T10:00:00Z&quot;,\n  &quot;lineas&quot;: [\n    { &quot;producto&quot;: &quot;Lápiz&quot;, &quot;cantidad&quot;: 3 },\n    { &quot;producto&quot;: &quot;Cuaderno&quot;, &quot;cantidad&quot;: 1 }\n  ]\n}</code></pre><p>Las líneas del pedido van dentro del pedido (<strong>incrustadas</strong>). Se leen de una vez, sin unir tablas.</p><p><strong>Regla práctica:</strong> incrusta lo que se lee junto y no crece sin límite. Guarda una referencia (solo el identificador) cuando el dato se comparte mucho o la lista puede crecer sin parar.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Incrustar: el pedido contiene sus líneas dentro. Referenciar: el pedido guarda solo el identificador c-1 y los datos del cliente están en otro documento.\"><defs><marker id=\"f3-l6-incrustar\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><text x=\"140\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Incrustar</text><rect x=\"20\" y=\"40\" width=\"240\" height=\"200\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"140\" y=\"70\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedido 100</text><rect x=\"40\" y=\"90\" width=\"200\" height=\"55\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"140\" y=\"124\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Línea: Lápiz x3</text><rect x=\"40\" y=\"165\" width=\"200\" height=\"55\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"140\" y=\"199\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Línea: Cuaderno x1</text><text x=\"455\" y=\"24\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Referenciar</text><rect x=\"330\" y=\"40\" width=\"250\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"75\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Pedido 100</text><text x=\"455\" y=\"98\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">clienteId: c-1</text><rect x=\"330\" y=\"180\" width=\"250\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"205\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Cliente c-1</text><text x=\"455\" y=\"228\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">nombre: Ana</text><path d=\"M455 120V175\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-incrustar)\"></path></svg><figcaption>Dentro, lo que se lee junto. Por referencia, lo que se comparte.</figcaption></figure><h3>MongoDB</h3><p><strong>MongoDB</strong> es una base de documentos que puedes instalar en tu equipo o usar como servicio en la nube. Para el ejemplo necesitas el paquete <code>MongoDB.Driver</code> y un servidor MongoDB encendido en tu equipo.</p><p>En el código, <code>Atributos</code> es un diccionario: una lista de parejas nombre y valor. El ejemplo busca los productos de talla M. La laptop no tiene talla, así que no aparece.</p><p>Cada documento de MongoDB tiene un <code>_id</code> único. El código usa <code>ObjectId</code>, su tipo habitual para ese identificador.</p><h3>Cosmos DB</h3><p><strong>Azure Cosmos DB</strong> es la base NoSQL de Azure, la nube (computadoras alquiladas por internet) de Microsoft. Su uso más común es la API para NoSQL, con documentos JSON.</p><ul><li><strong>Clave de partición:</strong> un campo que decide en qué grupo se guarda cada documento. Elige uno con muchos valores distintos y presente en tus consultas. Cambiarla después obliga a copiar los datos, así que piénsala bien.</li><li><strong>RU (Request Units):</strong> la unidad con la que se mide y cobra el trabajo de cada operación.</li><li><strong>Niveles de consistencia:</strong> eliges entre ver siempre el último dato (strong) o responder antes aceptando un pequeño retraso (como eventual). El valor por defecto es <em>session</em>: cada usuario ve sus propios cambios.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 255\" role=\"img\" aria-label=\"La clave de partición es clienteId. Los pedidos del cliente c-1 van a un grupo y los de c-2 a otro. Una consulta que indica c-1 mira un solo grupo; una sin la clave mira todos.\"><defs><marker id=\"f3-l6-particion\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"10\" y=\"15\" width=\"270\" height=\"50\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"46\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Consulta con c-1</text><rect x=\"320\" y=\"15\" width=\"270\" height=\"50\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-dasharray=\"7 5\"></rect><text x=\"455\" y=\"46\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Consulta sin clave</text><rect x=\"20\" y=\"160\" width=\"250\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"145\" y=\"195\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Partición c-1</text><text x=\"145\" y=\"218\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">pedidos 100, 101</text><rect x=\"330\" y=\"160\" width=\"250\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"455\" y=\"195\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Partición c-2</text><text x=\"455\" y=\"218\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">pedido 200</text><path d=\"M115 65V155\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-particion)\"></path><path d=\"M400 65L235 155\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 5\" marker-end=\"url(#f3-l6-particion)\"></path><path d=\"M460 65V155\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 5\" marker-end=\"url(#f3-l6-particion)\"></path></svg><figcaption>Si indicas la clave, Cosmos DB sabe a qué grupo ir.</figcaption></figure><p>En C#, un <strong>contenedor</strong> equivale a una colección. Leer un documento por id y clave de partición es la operación más barata:</p><pre tabindex=\"0\"><code>// Paquete Microsoft.Azure.Cosmos; &quot;contenedor&quot; es un objeto Container\nvar respuesta = await contenedor.ReadItemAsync&lt;Pedido&gt;(\n    &quot;pedido-100&quot;,                  // id del documento\n    new PartitionKey(&quot;c-1&quot;));      // clave de partición: el cliente\n\nConsole.WriteLine(respuesta.RequestCharge); // costo en RU</code></pre><h3>¿SQL o NoSQL?</h3><table><thead><tr><th></th><th>Relacional (SQL)</th><th>Documentos (NoSQL)</th></tr></thead><tbody><tr><td>A favor</td><td>Reglas entre tablas, consultas variadas y transacciones naturales.</td><td>Forma flexible y lectura directa de objetos completos.</td></tr><tr><td>En contra</td><td>Cambiar el esquema requiere planificarlo.</td><td>Datos repetidos y consultas no previstas más difíciles.</td></tr><tr><td>Encaja con</td><td>Bancos, facturas, inventario.</td><td>Catálogos variados, perfiles, contenido.</td></tr></tbody></table><figure class=\"diagram\"><svg viewBox=\"0 0 600 245\" role=\"img\" aria-label=\"Para elegir: si conoces bien tus consultas y lees objetos completos con forma variable, considera documentos. Si necesitas reglas entre tablas y consultas variadas, o tienes dudas, usa SQL.\"><defs><marker id=\"f3-l6-elegir\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"150\" y=\"15\" width=\"300\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><text x=\"300\" y=\"44\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">¿Cómo usarás los datos?</text><rect x=\"10\" y=\"120\" width=\"280\" height=\"110\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"150\" y=\"158\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Muchas relaciones,</text><text x=\"150\" y=\"181\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">reportes variados</text><text x=\"150\" y=\"204\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">o tienes dudas: SQL</text><rect x=\"310\" y=\"120\" width=\"280\" height=\"110\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><text x=\"450\" y=\"158\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">Consultas conocidas,</text><text x=\"450\" y=\"181\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">objetos completos y</text><text x=\"450\" y=\"204\" fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\">forma flexible: NoSQL</text><path d=\"M225 60L160 115\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-elegir)\"></path><path d=\"M375 60L440 115\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f3-l6-elegir)\"></path></svg><figcaption>Ante la duda, empieza con SQL.</figcaption></figure><p>Una <strong>transacción</strong> es un grupo de cambios que se guardan todos o ninguno. MongoDB y Cosmos DB las tienen, con condiciones: en MongoDB, las de varios documentos requieren un conjunto de réplicas (servidores con copias coordinadas) o un clúster fragmentado (datos repartidos entre varios de esos conjuntos); en Cosmos DB se limitan a una misma partición.</p><p>Las dos familias pueden crecer mucho. No elijas NoSQL solo porque \"escala\" (crece para atender más datos o usuarios).</p><p><strong>Criterio:</strong> si dudas, empieza con SQL. Elige NoSQL cuando conozcas bien tus consultas, casi siempre leas objetos completos y necesites una forma flexible o repartir muchos datos entre equipos. También puedes usar ambos en un mismo sistema.</p>",
+   "analogy": "Una base SQL es un formulario con casillas fijas: todos llenan las mismas y los datos se reparten en varios archivadores. Una base de documentos es una carpeta por caso: dentro va todo junto, y cada carpeta puede tener hojas distintas.",
+   "definition": "NoSQL es la familia de bases de datos que no organizan la información principalmente en tablas relacionadas, sino como documentos, pares clave-valor, columnas anchas o grafos.",
+   "code": "using MongoDB.Bson;\nusing MongoDB.Driver;\n\nvar cliente = new MongoClient(\"mongodb://localhost:27017\");\nvar productos = cliente.GetDatabase(\"tienda\")\n                       .GetCollection<Producto>(\"productos\");\nawait productos.DeleteManyAsync(_ => true); // vacía: solo para practicar\n\n// Cada documento puede tener atributos distintos\nawait productos.InsertOneAsync(new Producto(ObjectId.GenerateNewId(),\n    \"Camiseta\", new() { [\"talla\"] = \"M\", [\"color\"] = \"azul\" }));\nawait productos.InsertOneAsync(new Producto(ObjectId.GenerateNewId(),\n    \"Laptop\", new() { [\"memoria\"] = \"16 GB\" }));\n\n// Buscar por un dato que está dentro del documento\nvar tallaM = await productos\n    .Find(p => p.Atributos[\"talla\"] == \"M\")\n    .ToListAsync();\n\nforeach (var p in tallaM)\n    Console.WriteLine($\"{p.Nombre}, color {p.Atributos[\"color\"]}\");\n\nrecord Producto(ObjectId Id, string Nombre,\n                Dictionary<string, string> Atributos);",
+   "output": "Camiseta, color azul",
+   "warning": "Que una base de documentos no exija un esquema no significa que no haya estructura. Tu código espera ciertos campos. Si guardas formas distintas sin control, fallará al leer datos antiguos. Valida lo que guardas y planifica los cambios.",
+   "diagram": "<svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Comparación: en SQL un pedido se reparte en la tabla Pedidos y la tabla Líneas, unidas con un join. En documentos, el pedido y sus líneas están juntos en un solo documento.\"><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"40\" y=\"60\" width=\"180\" height=\"50\" rx=\"8\"></rect><rect x=\"40\" y=\"160\" width=\"180\" height=\"50\" rx=\"8\"></rect><rect x=\"350\" y=\"60\" width=\"220\" height=\"150\" rx=\"8\"></rect></g><rect x=\"370\" y=\"120\" width=\"180\" height=\"70\" rx=\"6\" fill=\"var(--surface)\" stroke=\"var(--border)\"></rect><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"130\" y=\"30\">SQL: tablas</text><text x=\"460\" y=\"30\">NoSQL: documento</text><text x=\"130\" y=\"91\">Pedidos</text><text x=\"130\" y=\"191\">Líneas</text><text x=\"170\" y=\"141\">join</text><text x=\"460\" y=\"96\">Pedido 100</text><text x=\"460\" y=\"150\">Línea: Lápiz x3</text><text x=\"460\" y=\"177\">Línea: Cuaderno x1</text></g><path d=\"M130 110V160\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"></path></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "choice",
+     "q": "Cada publicación puede recibir millones de comentarios, que se muestran de 20 en 20. ¿Qué modelo de documentos conviene?",
+     "options": [
+      "Incrustar todos los comentarios en el documento de la publicación",
+      "Guardar cada comentario aparte con el id de su publicación",
+      "Incrustar la publicación completa y todos sus comentarios en cada autor",
+      "Juntar todos los comentarios del sistema en un único documento"
+     ],
+     "answer": 1,
+     "why": "Una lista que crece sin límite no debe ir incrustada: el documento crecería sin parar y se leería mucho más de lo necesario. Con referencia puedes pedir solo una página de comentarios."
+    },
+    {
+     "type": "case",
+     "scenario": "En Cosmos DB guardas pedidos y casi todas las consultas piden los pedidos de un cliente. Hay muchos clientes con actividad parecida. Debes elegir la clave de partición.",
+     "q": "¿Cuál eliges?",
+     "options": [
+      "El país, porque agrupa muchos pedidos en pocos grupos",
+      "El estado del pedido, porque tiene valores conocidos y estables",
+      "El identificador del cliente, presente en las consultas",
+      "Un valor fijo igual para todos, para consultar un solo grupo"
+     ],
+     "answer": 2,
+     "why": "Tiene muchos valores distintos, reparte bien y permite ir a un solo grupo en la consulta habitual. País y estado tienen pocos valores y concentran datos; un valor fijo mete todo en una única partición."
+    },
+    {
+     "type": "case",
+     "scenario": "Un equipo pequeño crea un sistema de contabilidad. Cada operación toca varias cuentas y los auditores piden reportes que aún no se conocen. Alguien propone NoSQL \"porque escala\".",
+     "q": "¿Qué recomiendas?",
+     "options": [
+      "Una base relacional, por sus reglas, transacciones y consultas variadas",
+      "Cosmos DB, porque sus transacciones pueden abarcar documentos de cualquier partición",
+      "MongoDB sin esquema, para no tener que pensar en las relaciones",
+      "Redis como almacén principal, porque responde más rápido"
+     ],
+     "answer": 0,
+     "why": "El problema pide integridad entre registros y reportes no previstos. Las transacciones de Cosmos DB se limitan a una partición, la falta de esquema no elimina las relaciones y la velocidad de una caché no responde a estos requisitos."
+    },
+    {
+     "type": "truefalse",
+     "q": "Como MongoDB permite documentos con campos distintos, la aplicación no necesita validar ni planificar cambios de forma.",
+     "answer": false,
+     "reasons": [
+      "MongoDB rechaza cualquier documento con campos distintos a los del primero",
+      "El código que lee sigue esperando ciertos campos, también en los datos antiguos",
+      "Los documentos antiguos se convierten solos a la forma del más reciente"
+     ],
+     "reason": 1,
+     "why": "La flexibilidad traslada la responsabilidad a la aplicación: hay una estructura implícita. MongoDB no obliga por defecto a que coincidan los campos ni reescribe los documentos antiguos."
+    },
+    {
+     "type": "multi",
+     "q": "Marca lo que es cierto sobre esta operación de Cosmos DB.",
+     "code": "var r = await contenedor.ReadItemAsync<Pedido>(\n    \"pedido-100\", new PartitionKey(\"c-1\"));\nConsole.WriteLine(r.RequestCharge);",
+     "options": [
+      "Indica tanto el documento como su partición",
+      "RequestCharge informa el costo de la operación en RU",
+      "Sirve para buscar el pedido en todas las particiones",
+      "Es una forma barata de leer un documento cuyo id y clave conoces"
+     ],
+     "answers": [
+      0,
+      1,
+      3
+     ],
+     "why": "Es una lectura puntual: con id y clave de partición va directo al documento, y el costo se mide en RU. No recorre las demás particiones; si la clave es errónea, no encontrará el documento."
+    },
+    {
+     "type": "choice",
+     "q": "Con esta consulta, ¿qué ocurre con los productos que no tienen el atributo talla?",
+     "code": "var lista = await productos\n    .Find(p => p.Atributos[\"talla\"] == \"M\")\n    .ToListAsync();",
+     "options": [
+      "Se añaden con talla M por defecto",
+      "Simplemente no aparecen en el resultado",
+      "La consulta falla porque todos deben tener los mismos campos",
+      "Aparecen al final con la talla vacía"
+     ],
+     "answer": 1,
+     "why": "El filtro se evalúa en la base: un documento sin ese campo no es igual a \"M\". No se completa ni falla, porque los documentos de una colección pueden tener campos distintos."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "Este programa imita una colección con documentos de formas distintas. Escribe la salida exacta.",
+    "code": "var docs = new List<Dictionary<string, string>>\n{\n    new() { [\"nombre\"] = \"Camiseta\", [\"talla\"] = \"M\" },\n    new() { [\"nombre\"] = \"Laptop\" },\n    new() { [\"nombre\"] = \"Gorra\", [\"talla\"] = \"\" },\n    new() { [\"nombre\"] = \"Short\", [\"talla\"] = \"M\" },\n};\n\nvar conTalla = docs.Where(d => d.ContainsKey(\"talla\")).ToList();\nConsole.WriteLine(conTalla.Count);\nforeach (var d in docs.Where(d => d.GetValueOrDefault(\"talla\") == \"M\"))\n    Console.WriteLine(d[\"nombre\"]);\nConsole.WriteLine(docs[1].GetValueOrDefault(\"talla\", \"sin talla\"));",
+    "answer": "3\nCamiseta\nShort\nsin talla",
+    "why": "Un campo presente pero vacío (Gorra) no es lo mismo que un campo ausente (Laptop). Solo Camiseta y Short tienen talla M, y para el campo que falta se usa el valor alternativo."
+   },
+   "level": "avanzado"
+  }
+ ],
+ "exam": [
+  {
+   "type": "case",
+   "scenario": "Una pantalla de clientes tarda cinco segundos. Los registros muestran una consulta de clientes y 300 consultas casi iguales de pedidos, cada una de ellas rápida.",
+   "q": "¿Qué corriges primero?",
+   "options": [
+    "Traer lo necesario en una consulta con proyección o carga anticipada",
+    "Crear más índices hasta que cada una de las 301 consultas sea instantánea",
+    "Cambiar las 301 consultas a Dapper para reducir el trabajo en .NET",
+    "Poner el nivel SERIALIZABLE para que las consultas se agrupen"
+   ],
+   "answer": 0,
+   "why": "El problema es la cantidad de viajes (N+1). Un índice o Dapper pueden abaratar cada uno, pero siguen siendo 301. El aislamiento no agrupa consultas."
+  },
+  {
+   "type": "case",
+   "scenario": "Dos cajeros venden la última unidad casi a la vez. Cada petición lee Stock = 1, comprueba que alcanza y guarda Stock = 0. Se venden dos unidades.",
+   "q": "¿Qué protección encaja con EF Core sin mantener la fila bloqueada mientras se atiende al cliente?",
+   "options": [
+    "Guardar el stock en IMemoryCache y comprobarlo allí",
+    "Añadir RowVersion y tratar la excepción releyendo el stock antes de decidir",
+    "Leer el producto con AsNoTracking para que cada cajero obtenga siempre el dato más reciente",
+    "Crear un índice clustered sobre la columna Stock"
+   ],
+   "answer": 1,
+   "why": "La segunda escritura encuentra otra versión y falla; al releer verá que no queda stock. AsNoTracking no impide que cambie después de leer, una copia en caché lo empeora y un índice no controla concurrencia."
+  },
+  {
+   "type": "case",
+   "scenario": "Un reporte lee filas grandes por FechaVenta. El plan muestra un índice por esa fecha seguido de miles de Key Lookup. Solo necesitas Fecha, Total y SucursalId.",
+   "q": "¿Qué pruebas?",
+   "options": [
+    "Incluir Total y SucursalId en ese índice non-clustered",
+    "Pasar la misma consulta a Dapper sin tocar nada más",
+    "Separar Total y SucursalId en otra tabla para evitar búsquedas",
+    "Eliminar la clave primaria para que desaparezcan los Lookup"
+   ],
+   "answer": 0,
+   "why": "Los Key Lookup vuelven a la tabla por las columnas que faltan. Cubrirlas en el índice los evita. Dapper envía el mismo SQL, separar la tabla añade joins y quitar la clave primaria elimina una garantía importante."
+  },
+  {
+   "type": "case",
+   "scenario": "Guardas en Redis el detalle de cada producto. Un administrador cambia el nombre: la base se actualiza, pero la tienda muestra el anterior durante una hora, que es la caducidad.",
+   "q": "¿Qué cambio aplicas?",
+   "options": [
+    "Borrar la clave antes de saber si se modificará algo, y quitar la caducidad",
+    "Tras guardar en la base, borrar la clave de ese producto y mantener una caducidad",
+    "Vaciar todas las claves de Redis cada vez que alguien lee cualquier producto de la tienda",
+    "Añadir RowVersion, que actualizará Redis automáticamente"
+   ],
+   "answer": 1,
+   "why": "Invalidar tras la escritura hace que la siguiente lectura cargue el nombre nuevo, y la caducidad cubre fallos. RowVersion protege la fila de la base y no sabe nada de Redis."
+  },
+  {
+   "type": "case",
+   "scenario": "Un catálogo guarda ropa, libros y electrónicos, cada uno con atributos muy distintos. Casi siempre se lee un producto completo. Los pagos requieren transacciones y reportes entre muchas tablas.",
+   "q": "¿Qué diseño es defendible?",
+   "options": [
+    "Todo en documentos, porque así ya no existen relaciones",
+    "Catálogo en una base de documentos y pagos en una base relacional",
+    "Todo en una sola tabla de SQL con una columna por cada atributo posible",
+    "Pagos solo en una caché y catálogo en archivos de texto"
+   ],
+   "answer": 1,
+   "why": "Cada parte tiene necesidades distintas y pueden convivir. Los documentos no eliminan las relaciones, una tabla gigante genera columnas vacías y una caché no es un almacén fiable de pagos."
+  },
+  {
+   "type": "truefalse",
+   "q": "Guardar el precio de venta en cada línea de pedido es una desnormalización incorrecta cuando Productos ya tiene un precio.",
+   "answer": false,
+   "reasons": [
+    "Es correcto porque el precio de la venta es un hecho distinto del precio actual",
+    "Es correcto porque SQL Server sincroniza ambos precios automáticamente",
+    "Es correcto porque la 1FN obliga a repetir toda columna numérica"
+   ],
+   "reason": 0,
+   "why": "La afirmación es falsa: el precio histórico pertenece a la línea y no debe cambiar al modificar el catálogo. No hay sincronización automática ni la 1FN exige repetir nada."
+  },
+  {
+   "type": "truefalse",
+   "q": "Subir todas las transacciones a SERIALIZABLE es una forma segura de acabar con los deadlocks.",
+   "answer": false,
+   "reasons": [
+    "SERIALIZABLE permite lecturas sucias y por eso genera más conflictos",
+    "Proteger más puede retener bloqueos más tiempo o sobre más datos, y aumentar esperas",
+    "SERIALIZABLE solo afecta a los índices non-clustered"
+   ],
+   "reason": 1,
+   "why": "Más aislamiento no evita cruces y puede favorecerlos. Se atacan con un orden consistente, transacciones cortas, índices adecuados y reintentos. SERIALIZABLE no permite lecturas sucias."
+  },
+  {
+   "type": "truefalse",
+   "q": "Una consulta de EF Core con AsNoTracking puede seguir sufriendo N+1.",
+   "answer": true,
+   "reasons": [
+    "AsNoTracking activa automáticamente la carga perezosa",
+    "No seguir cambios no reduce las consultas que tu bucle manda a la base",
+    "AsNoTracking obliga a dividir cada join en varias consultas"
+   ],
+   "reason": 1,
+   "why": "Si dentro de un bucle consultas los datos de cada elemento, habrá un viaje por elemento, con o sin tracking. AsNoTracking no activa carga perezosa ni divide joins."
+  },
+  {
+   "type": "multi",
+   "q": "Un endpoint de solo lectura es lento. Marca las acciones razonables antes de reescribirlo con Dapper.",
+   "options": [
+    "Revisar el SQL generado y cuántas consultas hace",
+    "Mirar el plan de ejecución con una cantidad de datos realista",
+    "Pedir solo las columnas que usa la respuesta",
+    "Crear un índice en cada columna de todas las tablas"
+   ],
+   "answers": [
+    0,
+    1,
+    2
+   ],
+   "why": "Primero hay que saber dónde se va el tiempo y reducir trabajo innecesario. Indexar todo sin medir encarece cada escritura y puede no ayudar a la consulta lenta."
+  },
+  {
+   "type": "multi",
+   "q": "Marca las situaciones en las que servir una copia vieja puede causar un daño que conviene evitar.",
+   "options": [
+    "Comprobar el saldo antes de aceptar un retiro",
+    "Mostrar la lista de países en un formulario",
+    "Reservar la última plaza disponible de un vuelo",
+    "Mostrar el texto de la página de ayuda"
+   ],
+   "answers": [
+    0,
+    2
+   ],
+   "why": "Las decisiones sobre dinero o existencias necesitan el dato actual y protección de concurrencia. Listas y textos que cambian poco son buenos candidatos para caché."
+  },
+  {
+   "type": "multi",
+   "q": "Una transferencia resta saldo, suma saldo y registra un movimiento. Marca lo que ayuda a hacerla fiable.",
+   "options": [
+    "Agrupar los tres cambios en una transacción corta",
+    "Confirmar cada cambio por separado para soltar antes los bloqueos",
+    "Ante un deadlock, repetir la transacción completa un número limitado de veces",
+    "Pedir confirmación al usuario con la transacción todavía abierta"
+   ],
+   "answers": [
+    0,
+    2
+   ],
+   "why": "Los cambios deben ocurrir todos o ninguno, y ante un 1205 se repite todo. Confirmar por partes deja transferencias a medias; esperar al usuario retiene bloqueos demasiado tiempo."
+  },
+  {
+   "type": "choice",
+   "q": "El nombre de la sucursal se guarda también en cada venta. Alguien ejecuta esto. ¿Qué queda?",
+   "code": "-- La sucursal 3 se llama N'Centro' y tiene 500 ventas\nUPDATE Sucursales SET Nombre = N'Plaza' WHERE Id = 3;",
+   "options": [
+    "Las 500 ventas cambian solas porque comparten SucursalId",
+    "La sucursal dice Plaza, pero las copias de las ventas siguen diciendo Centro",
+    "El UPDATE falla porque existe una copia del nombre",
+    "Las ventas quedan con NULL hasta volver a consultarlas"
+   ],
+   "answer": 1,
+   "why": "UPDATE cambia solo las filas de la tabla indicada; una clave foránea no propaga otras columnas. Es la anomalía de actualización que se evita guardando el nombre una sola vez."
+  },
+  {
+   "type": "choice",
+   "q": "¿Cuántas consultas a la base provoca aproximadamente este código si hay 40 categorías?",
+   "code": "var categorias = db.Categorias.ToList();\nforeach (var c in categorias)\n    Console.WriteLine(db.Productos.Count(p => p.CategoriaId == c.Id));",
+   "options": [
+    "1",
+    "2",
+    "40",
+    "41"
+   ],
+   "answer": 3,
+   "why": "Una consulta carga las categorías y cada llamada a Count envía otra: 1 + 40. Una proyección con el conteo lo resolvería en una sola."
+  },
+  {
+   "type": "choice",
+   "q": "La clave de caché es correcta y el precio está guardado. ¿Qué verá la siguiente petición?",
+   "code": "db.Productos.Single(p => p.Id == 7).Precio = 90;\ndb.SaveChanges();\n// no se hace nada con la caché \"precio:7\", que contiene 80",
+   "options": [
+    "90, porque SaveChanges invalida las claves relacionadas",
+    "80, hasta que la copia se borre o caduque",
+    "90, porque cache-aside comprueba la base en cada acierto",
+    "Un error de concurrencia al leer la caché"
+   ],
+   "answer": 1,
+   "why": "La caché no sabe que la base cambió. En un acierto, cache-aside devuelve la copia sin consultar la base. La invalidación es responsabilidad de tu código."
+  },
+  {
+   "type": "choice",
+   "q": "¿Qué riesgo introduce Dapper en este método, que antes usaba EF Core con RowVersion?",
+   "code": "await conexion.ExecuteAsync(\n    \"UPDATE Productos SET Stock = @stock WHERE Id = @id\",\n    new { stock, id });",
+   "options": [
+    "Permite inyección SQL a través de @stock",
+    "Puede pisar cambios ajenos, porque el SQL no comprueba la versión",
+    "Impide que SQL Server cambie la columna rowversion",
+    "Carga todos los productos con carga perezosa"
+   ],
+   "answer": 1,
+   "why": "La comprobación de versión la añadía EF Core. Con SQL propio debes poner AND Version = @version y revisar las filas afectadas. Los parámetros evitan la inyección y SQL Server sigue cambiando rowversion."
+  },
+  {
+   "type": "choice",
+   "q": "En una base de documentos, el nombre de cada cliente se incrusta en todos sus pedidos. ¿Cuál es el coste principal si el nombre actual debe verse en todos?",
+   "options": [
+    "Leer un pedido requiere siempre un join con clientes",
+    "Un cambio de nombre obliga a actualizar muchos documentos",
+    "No se pueden buscar pedidos por el identificador del cliente",
+    "Cada cliente solo puede tener un pedido en la colección"
+   ],
+   "answer": 1,
+   "why": "Incrustar facilita leer el pedido completo, pero repite datos compartidos. Es el mismo problema que la desnormalización en tablas. Si el nombre debe reflejar el actual, conviene una referencia o un proceso fiable de actualización."
+  }
+ ]
+}

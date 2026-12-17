@@ -16,7 +16,7 @@ const project = (id, title, description, stack, phases, specific) => ({
 export const PROJECTS = [
   project('banco', 'Core bancario simplificado',
     'El corazón de un banco pequeño: cuentas, depósitos, retiros, transferencias y estados de cuenta.',
-    ['ASP.NET Core', 'EF Core', 'SQL Server', 'JWT', 'xUnit'], [1, 2, 3], [
+    ['ASP.NET Core', 'EF Core', 'SQL Server', 'JWT', 'xUnit'], [4, 5, 6], [
       'Cuentas, depósitos, retiros, transferencias y estados de cuenta.',
       'Transacciones: una transferencia se hace completa o no se hace.',
       'Concurrencia: dos operaciones a la vez no dañan el saldo.',
@@ -26,7 +26,7 @@ export const PROJECTS = [
     ]),
   project('telecom', 'Recargas y facturación telecom',
     'Un sistema de telefonía: planes, recargas, consumo y facturación mensual.',
-    ['Clean Architecture', 'MediatR', 'Redis', 'Hangfire', 'Dapper'], [3, 4], [
+    ['Clean Architecture', 'MediatR', 'Redis', 'Hangfire', 'Dapper'], [6, 7], [
       'Planes, recargas, consumo y facturación mensual.',
       'Código separado en capas.',
       'Caché: guardar respuestas usadas a menudo para responder rápido.',
@@ -35,7 +35,7 @@ export const PROJECTS = [
     ]),
   project('pagos', 'Pagos y notificaciones con microservicios',
     'Varios programas pequeños que se avisan entre sí: órdenes, pagos y notificaciones por eventos.',
-    ['RabbitMQ + MassTransit', 'YARP', 'Polly', 'Outbox', 'OpenTelemetry', 'SignalR'], [4, 5], [
+    ['RabbitMQ + MassTransit', 'YARP', 'Polly', 'Outbox', 'OpenTelemetry', 'SignalR'], [7, 8], [
       'Órdenes, pagos y notificaciones comunicados por eventos (avisos de que algo pasó).',
       'Consistencia eventual: los datos se ponen de acuerdo un momento después.',
       'Reintentos cuando algo falla.',
@@ -43,7 +43,7 @@ export const PROJECTS = [
     ]),
   project('portal', 'Portal de servicios al contribuyente',
     'Un portal de impuestos: registro, comprobantes tipo NCF (número de comprobante fiscal) y validación de RNC (registro nacional de contribuyente).',
-    ['Identity + OIDC', 'Azure', 'GitHub Actions', 'Testcontainers'], [2, 5], [
+    ['Identity + OIDC', 'Azure', 'GitHub Actions', 'Testcontainers'], [5, 8], [
       'Registro, comprobantes tipo NCF y validación de RNC.',
       'Proteger contra los riesgos de la lista OWASP.',
       'Rate limiting: limitar cuántas peticiones puede hacer alguien.',

@@ -5,27 +5,60 @@ import { content } from '../server/app.js';
 
 const modules = content.publishedTree()[0]?.modules ?? [];
 const start = (number) => modules.find((m) => m.number === number)?.lessons[0].path;
+const phaseProjects = modules.filter((m) => m.project);
 ---
 <Base title="Proyectos">
   <h1>Proyectos para tu portafolio</h1>
-  <p>Un portafolio es una muestra de tu trabajo. Marca cada requisito cuando lo cumplas. Las marcas se guardan en este navegador.</p>
+  <p>Un portafolio es una muestra de tu trabajo. Aquí tienes un proyecto integrador por fase y proyectos más grandes para practicar. Marca cada requisito cuando lo cumplas: las marcas se guardan en este navegador.</p>
   <p class="muted">Si ves un término nuevo, búscalo en el <a href="/glosario">glosario</a>.</p>
-  {PROJECTS.map((project, i) => (
-    <section class="card" id={project.id}>
-      <h2>{i + 1}. {project.title}</h2>
-      <p>{project.description}</p>
-      <p><strong>Stack</strong> (herramientas que usarás): {project.stack.join(', ')}.</p>
-      <p><strong>Fases recomendadas:</strong> {project.phases.map((n) => (
-        <Fragment>{start(n) ? <a href={start(n)}>Fase {n}</a> : `Fase ${n}`}{' '}</Fragment>
-      ))}</p>
-      <fieldset>
-        <legend>Requisitos</legend>
-        {project.requirements.map((r) => (
-          <label><input type="checkbox" data-check={r.id} />{r.text}</label>
-        ))}
-      </fieldset>
+
+  {phaseProjects.length > 0 && (
+    <section>
+      <h2>Proyectos integradores por fase</h2>
+      <p class="muted">Cada fase termina con un proyecto que reúne lo aprendido.</p>
+      {phaseProjects.map((module) => {
+        const project = module.project;
+        return (
+          <article class="card" id={`fase-${module.number}`}>
+            <h3>Fase {module.number} · {project.name}</h3>
+            <p>{project.description}</p>
+            <p><strong>Objetivo:</strong> {project.objective}</p>
+            <p><strong>Requisitos funcionales</strong></p>
+            <ul>{project.functionalRequirements.map((item) => <li>{item}</li>)}</ul>
+            <p><strong>Requisitos técnicos</strong></p>
+            <ul>{project.technicalRequirements.map((item) => <li>{item}</li>)}</ul>
+            <p><strong>Conocimientos que aplicarás:</strong> {project.knowledge.join(', ')}.</p>
+            <p><strong>Instrucciones</strong></p>
+            <ol>{project.instructions.map((item) => <li>{item}</li>)}</ol>
+            <p><strong>Criterios de evaluación</strong></p>
+            <ul>{project.criteria.map((item) => <li>{item}</li>)}</ul>
+            <p><strong>Resultado esperado:</strong> {project.expectedResult}</p>
+            {start(module.number) && <p><a href={start(module.number)}>Empezar la fase {module.number} →</a></p>}
+          </article>
+        );
+      })}
     </section>
-  ))}
+  )}
+
+  <section>
+    <h2>Proyectos para practicar</h2>
+    {PROJECTS.map((project, i) => (
+      <section class="card" id={project.id}>
+        <h2>{i + 1}. {project.title}</h2>
+        <p>{project.description}</p>
+        <p><strong>Stack</strong> (herramientas que usarás): {project.stack.join(', ')}.</p>
+        <p><strong>Fases recomendadas:</strong> {project.phases.map((n) => (
+          <Fragment>{start(n) ? <a href={start(n)}>Fase {n}</a> : `Fase ${n}`}{' '}</Fragment>
+        ))}</p>
+        <fieldset>
+          <legend>Requisitos</legend>
+          {project.requirements.map((r) => (
+            <label><input type="checkbox" data-check={r.id} />{r.text}</label>
+          ))}
+        </fieldset>
+      </section>
+    ))}
+  </section>
 </Base>
 <script>
   import { projectChecks } from '../lib/progress.js';

@@ -13,20 +13,23 @@ export default {
 Each attempt shows a random 5 of a lesson's 6 questions (pass: 4 of 5) and 10 of the 16 exam questions (pass 70%). Options are shuffled by the server, so never refer to letters or positions, and never use "todas las anteriores".
 
 ## Question types
+All types may appear in `quiz`, `exam` and `exercise`.
 ```js
 { type: 'choice', q: '¿...?', code: 'optional C#/SQL snippet', options: ['','','',''], answer: 2, why: '...' }
 { type: 'case', scenario: 'A realistic situation, 2-4 sentences.', q: '¿Qué harías?', code: optional, options: [4], answer: 0, why: '...' }
+{ type: 'bug', scenario: 'optional context', q: '¿Qué corrige el error?', code: 'broken C#', options: [4], answer: 0, why: '...' }
+{ type: 'analysis', q: '¿Qué imprime o hace este código?', code: 'C#', options: [4], answer: 1, why: '...' }
 { type: 'multi', q: 'Marca todas las que ...', options: [4 or 5], answers: [0, 3], why: '...' }   // 2+ correct, not all
 { type: 'truefalse', q: 'An affirmation.', answer: false, reasons: [3 justifications], reason: 1, why: '...' }
-```
-`truefalse` needs both the verdict and the justification right. Each reason must be plausible; the wrong ones must not be obviously tied to the other verdict.
-
-## Exercise (one per lesson, must be solved exactly)
-```js
 { type: 'output', prompt: '¿Qué escribe este programa? Escribe la salida exacta.', code: '...', answer: 'line1\nline2', why: '...' }
 { type: 'order', prompt: 'Ordena los pasos/líneas para ...', lines: [4 to 7 strings in the CORRECT order], why: '...' }
+{ type: 'problem', prompt: 'Problema breve. Escribe solo el número.', answer: '180', code: optional, why: '...' }
+{ type: 'code', prompt: 'Escribe una función/clase con esta firma.', starter: 'optional starter code', answer: 'expected solution', alternatives: ['optional other accepted answers'], why: '...' }
 ```
-`output`: only deterministic console C#; you must compile and run it and paste the real output. `order`: the order must be the only valid one.
+`truefalse` needs both the verdict and the justification right. Each reason must be plausible; the wrong ones must not be obviously tied to the other verdict. `bug` and `analysis` require `code`. `output`, `problem` and `code` are graded by normalized text comparison; `code` may list `alternatives`. `order` must have only one valid order.
+
+## Exercise (one per lesson, must be solved exactly)
+The exercise may be `output`, `order`, `problem` or `code` (same fields as above, with `why`). `output`: only deterministic console C#; compile and run it and paste the real output. `problem`: short answer with a clear expected value. `code`: expected solution(s) in `answer`/`alternatives`.
 
 ## Difficulty
 - Require analysis, prediction, debugging, design decisions, trade-offs applied to a situation. No pure definitions or recall.

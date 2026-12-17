@@ -5,13 +5,12 @@ import { createChecks, isExamUnlocked, percent, emptyState, setCurriculum } from
 
 setCurriculum(PHASES);
 
-setCurriculum(PHASES);
-
 test('curriculum matches the syllabus', () => {
-  assert.deepEqual(PHASES.map((p) => p.lessons.length), [8, 7, 6, 8, 6]);
-  assert.equal(LESSONS.length, 35);
+  assert.deepEqual(PHASES.map((p) => p.lessons.length), [4, 4, 4, 8, 7, 6, 8, 6]);
+  assert.equal(LESSONS.length, 47);
   assert.equal(LESSONS[0].path, '/fase-1/leccion-1');
-  assert.equal(LESSONS.at(-1).path, '/fase-5/leccion-6');
+  assert.equal(LESSONS.at(-1).path, '/fase-8/leccion-6');
+  assert.deepEqual(PHASES.map((p) => p.examKey), ['inicio', 'logica', 'poo', '1', '2', '3', '4', '5']);
 });
 
 test('project checklist persists and survives a broken storage', () => {
@@ -26,11 +25,12 @@ test('project checklist persists and survives a broken storage', () => {
 
 test('exam unlock and percent follow the server state', () => {
   const state = emptyState();
+  const key = PHASES[0].examKey;
   state.lessons = PHASES[0].lessons.slice(1).map((l) => l.id);
-  assert.equal(isExamUnlocked(state, 1), false);
+  assert.equal(isExamUnlocked(state, key), false);
   state.lessons.push(PHASES[0].lessons[0].id);
-  assert.equal(isExamUnlocked(state, 1), true);
+  assert.equal(isExamUnlocked(state, key), true);
   state.lessons = LESSONS.map((l) => l.id);
-  state.exams = { 1: 70, 2: 70, 3: 70, 4: 70, 5: 60 };
+  state.exams = Object.fromEntries(PHASES.map((phase, i) => [phase.examKey, i === PHASES.length - 1 ? 60 : 70]));
   assert.equal(percent(state), 98);
 });

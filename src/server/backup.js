@@ -11,6 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import { backupWorker } from './backup-worker.js';
 import { createAudit } from './audit.js';
 import { keepIdentifiers, openDatabase, readIdentifiers, SCHEMA_VERSION, transaction } from './db.js';
+import { upgradeContent } from './content.js';
 import { fail } from './errors.js';
 import { can } from './permissions.js';
 import pkg from '../../package.json' with { type: 'json' };
@@ -415,6 +416,8 @@ export function createBackups({
   function swap(restoreRow) {
     const staged = openDatabase(paths.newDb);
     try {
+      // Una copia de una versión anterior puede traer el contenido v1: se actualiza antes de restaurar.
+      if (staged.prepare("SELECT 1 FROM settings WHERE key = 'content.seeded'").get()) upgradeContent(staged);
       const identifiers = readIdentifiers(db);
       const carried = CARRIED.map((table) => [table, all(`SELECT * FROM ${table}`)]);
       transaction(staged, () => {

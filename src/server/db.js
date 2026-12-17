@@ -161,6 +161,19 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user_id, expires_at);
   CREATE INDEX IF NOT EXISTS password_resets_by_user ON password_resets (user_id);
   `,
+  // 6: niveles de lección, proyecto integrador por fase e historial auditable de migraciones de contenido.
+  `
+  ALTER TABLE lessons ADD COLUMN level TEXT NOT NULL DEFAULT 'basico' CHECK (level IN ('basico', 'intermedio', 'avanzado'));
+  ALTER TABLE modules ADD COLUMN project TEXT NOT NULL DEFAULT '';
+  CREATE TABLE content_migrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL,
+    direction TEXT NOT NULL CHECK (direction IN ('upgrade', 'downgrade')),
+    from_version TEXT NOT NULL, to_version TEXT NOT NULL, mapping TEXT NOT NULL DEFAULT '{}');
+  CREATE TRIGGER content_migrations_no_update BEFORE UPDATE ON content_migrations
+    BEGIN SELECT RAISE(ABORT, 'El historial de migraciones de contenido no se puede modificar.'); END;
+  CREATE TRIGGER content_migrations_no_delete BEFORE DELETE ON content_migrations
+    BEGIN SELECT RAISE(ABORT, 'El historial de migraciones de contenido no se puede borrar.'); END;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

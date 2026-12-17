@@ -122,7 +122,7 @@ test('courses, grades, attempts, certificates and history of one account', () =>
     run('INSERT INTO attempts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, ana, kind, target, '[]', NOW - 100, NOW - 50, score, passed);
   attempt('a', 'quiz', 'fase-1/leccion-1', 40, 0);
   attempt('b', 'quiz', 'fase-1/leccion-1', 100, 1);
-  attempt('c', 'exam', '1', 85, 1);
+  attempt('c', 'exam', 'inicio', 85, 1);
   run('INSERT INTO certificates VALUES (?, ?, 1, ?, ?, ?, 3, 1, NULL)', 'CS-1', ana, 'Ana', NOW, 'Curso C#');
   audit.record({ actor: admin, action: 'user.edit', target: `user:${ana}` });
   audit.record({ actor: users.get(ana), action: 'auth.password.reset', target: `user:${ana}` });
@@ -168,7 +168,7 @@ test('the dashboard counts accounts, content, completions, activity and backups'
   assert.ok(view.lessons.total >= view.lessons.published && view.lessons.published > 0);
   const e = view.evaluations;
   assert.equal(e.total, e.quizzes + e.exercises + e.exams);
-  assert.equal(e.exams, 5);
+  assert.equal(e.exams, 8);
   assert.equal(view.completedCourses, 1);
   assert.deepEqual(view.certificates, { valid: 1, revoked: 1 });
   assert.equal(view.months.length, 12);

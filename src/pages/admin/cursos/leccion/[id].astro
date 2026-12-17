@@ -44,6 +44,7 @@ const evaluations = [
       <div class="content-row">
         <label>Título<input name="title" required maxlength="300" value={lesson.title} /></label>
         <label>Título corto (menú)<input name="short" required maxlength="80" value={lesson.short} /></label>
+        <label>Nivel<select name="level">{['basico', 'intermedio', 'avanzado'].map((value) => <option value={value} selected={value === lesson.level}>{value === 'basico' ? 'Básico' : value === 'intermedio' ? 'Intermedio' : 'Avanzado'}</option>)}</select></label>
         <label>Icono<select name="icon">{Object.keys(ICONS).map((name) => <option value={name} selected={name === lesson.icon}>{name}</option>)}</select></label>
       </div>
       <label>Objetivos (uno por línea, hasta 6)<textarea name="objectives" data-type="lines" rows="4">{area(lesson.objectives.join('\n'))}</textarea></label>

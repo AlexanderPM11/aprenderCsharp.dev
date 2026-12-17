@@ -82,7 +82,7 @@ test('served questions never contain the answers', () => {
     const served = service.startAttempt(user.id, kind, 'fase-1/leccion-1').questions;
     assert.equal(served.length, size);
     for (const item of served) {
-      for (const key of ['answer', 'answers', 'reason', 'why']) assert.ok(!(key in item), key);
+      for (const key of ['answer', 'answers', 'reason', 'why', 'alternatives']) assert.ok(!(key in item), key);
     }
   }
 });
@@ -150,20 +150,21 @@ test('a failed try imposes a wait before the next one', () => {
 test('the exam is locked until every lesson of the phase is complete', () => {
   const service = setup();
   const { user } = account(service);
-  rejects(() => service.startAttempt(user.id, 'exam', '1'), 403);
+  const key = PHASES[0].examKey;
+  rejects(() => service.startAttempt(user.id, 'exam', key), 403);
   for (const lesson of PHASES[0].lessons.slice(1)) finishLesson(service, user.id, lesson.id);
-  rejects(() => service.startAttempt(user.id, 'exam', '1'), 403);
+  rejects(() => service.startAttempt(user.id, 'exam', key), 403);
   finishLesson(service, user.id, PHASES[0].lessons[0].id);
-  assert.equal(service.startAttempt(user.id, 'exam', '1').questions.length, 10);
+  assert.equal(service.startAttempt(user.id, 'exam', key).questions.length, 10);
 });
 
 test('the certificate appears only when everything is approved, and can be verified', () => {
   const service = setup();
   const { user } = account(service);
   for (const lesson of LESSONS) finishLesson(service, user.id, lesson.id);
-  for (const phase of PHASES.slice(0, 4)) pass(service, user.id, 'exam', String(phase.number));
+  for (const phase of PHASES.slice(0, -1)) pass(service, user.id, 'exam', phase.examKey);
   assert.equal(service.progress(user.id).certificate, null);
-  pass(service, user.id, 'exam', '5');
+  pass(service, user.id, 'exam', PHASES.at(-1).examKey);
   const { certificate } = service.progress(user.id);
   assert.match(certificate.code, /^CS-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
   assert.equal(certificate.name, 'Ana Pérez');

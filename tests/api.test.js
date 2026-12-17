@@ -20,7 +20,7 @@ function answerFor(shown) {
   const item = everyItem.find((i) => (i.q ?? i.prompt) === shown.q && i.scenario === shown.scenario && i.code === shown.code
     && (i.options ?? i.reasons ?? i.lines ?? []).every((t) => (shown.options ?? shown.reasons ?? shown.lines).includes(t)));
   assert.ok(item, shown.q);
-  if (item.type === 'output') return item.answer;
+  if (item.type === 'output' || item.type === 'problem' || item.type === 'code') return item.answer;
   if (item.type === 'order') return item.lines.map((line) => shown.lines.indexOf(line));
   if (item.type === 'truefalse') return { value: item.answer, reason: shown.reasons.indexOf(item.reasons[item.reason]) };
   if (item.type === 'multi') return item.answers.map((a) => shown.options.indexOf(item.options[a]));
@@ -80,7 +80,7 @@ test('a full course ends with a verifiable PDF certificate', async () => {
     await pass(cookie, 'exercise', lesson.id);
     assert.equal((await call('/api/complete', { cookie, body: { lesson: lesson.id } })).status, 200);
   }
-  for (const phase of PHASES) await pass(cookie, 'exam', String(phase.number));
+  for (const phase of PHASES) await pass(cookie, 'exam', phase.examKey);
   const { data } = await call('/api/me', { cookie });
   const { code } = data.progress.certificate;
   const pdf = await call('/api/certificate.pdf?descargar', { cookie });
