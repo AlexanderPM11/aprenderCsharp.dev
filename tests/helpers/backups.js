@@ -80,3 +80,28 @@ export function snapshot(w) {
     modules: rows('modules', 'id'), courses: rows('courses', 'id'), name: w.settings.get('site.name'), files,
   };
 }
+
+/** Una copia real hecha por la versión anterior (esquema 3, sin las tablas de copias), como bytes. */
+export async function olderBackupBytes(folder, secret) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { migrate } = await import('../../src/server/db.js');
+  const { backupWorker } = await import('../../src/server/backup-worker.js');
+  const old = join(folder, 'viejo');
+  mkdirSync(join(old, 'files'), { recursive: true });
+  const db = new DatabaseSync(join(old, 'course.db'));
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db, 3);
+  db.prepare("INSERT INTO users (email, name, password, created_at) VALUES ('vieja@example.com', 'Vieja', 'x:y', 1)").run();
+  db.prepare("INSERT INTO settings VALUES ('site.name', '\"Academia vieja\"')").run();
+  db.close();
+  writeFileSync(join(old, 'files', 'viejo.txt'), 'de antes');
+  const target = join(old, 'copia.apcs');
+  const jobs = createJobs(openReloadable(':memory:'), { log: () => {} });
+  await jobs.inWorker(backupWorker, {
+    op: 'pack', staging: join(old, 'stage'), target, databasePath: join(old, 'course.db'), filesDir: join(old, 'files'),
+    maxSchema: 3, appVersion: '0.0.0', createdAt: Date.now(), secret,
+  });
+  const bytes = readFileSync(target);
+  rmSync(old, { recursive: true, force: true });
+  return bytes;
+}

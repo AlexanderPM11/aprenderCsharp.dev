@@ -138,7 +138,7 @@ export async function backupWorker(data, progress) {
     }
     const key = derive(header.subarray(8, 24));
     if (!crypto.timingSafeEqual(checkOf(key), header.subarray(36, 44))) {
-      fail('La clave no corresponde a esta copia: se cifró con otra BACKUP_KEY o backup.key.');
+      fail('La clave no corresponde: no se pudo descifrar con la clave actual (la copia se cifró con otra BACKUP_KEY o backup.key).');
     }
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, header.subarray(24, 36));
     decipher.setAAD(header);

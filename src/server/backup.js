@@ -98,22 +98,35 @@ export function createBackups({
 
   const configuration = () => Object.fromEntries(Object.entries(SCHEDULE).map(([name, [key]]) => [name, settings.get(key)]));
 
+  // Lo que el servidor usa para trabajar: ni se puede elegir como destino ni estar dentro de él.
+  const reserved = () => [temporary, journal, keyFile, liveDb, ...Object.values(paths)];
+
   function directory(configured = settings.get(SCHEDULE.directory[0])) {
-    const path = configured ? resolve(config.dataDir, configured) : resolve(config.dataDir, 'backups');
+    if (!configured) return resolve(config.dataDir, 'backups');
+    if (!isAbsolute(configured)) fail(400, 'La carpeta de copias debe ser una ruta absoluta (por ejemplo D:\\Copias o /var/copias).');
+    const path = resolve(configured);
     // Dentro de "files" las copias se copiarían a sí mismas y podrían acabar publicadas.
     if (inside(liveFiles, path)) fail(400, 'La carpeta de copias no puede estar dentro de la carpeta de archivos subidos.');
+    // La carpeta de datos, la raíz del disco o cualquier carpeta que las contenga: restaurar las reemplazaría.
+    if (inside(path, resolve(config.dataDir)) || inside(path, liveFiles)) {
+      fail(400, 'La carpeta de copias no puede ser la carpeta de datos, la raíz del disco ni una carpeta que las contenga: usa una carpeta propia.');
+    }
+    if (reserved().some((own) => inside(own, path) || inside(path, own))) {
+      fail(400, 'Esa carpeta la usa el servidor para trabajar (temporales, base de datos o clave) y se vacía al reiniciar: elige otra.');
+    }
     return path;
   }
 
   function writableDirectory(configured) {
     const path = directory(configured);
+    if (existsSync(path) && !statSync(path).isDirectory()) fail(400, 'Esa ruta es un archivo, no una carpeta.');
     try {
       mkdirSync(path, { recursive: true });
       const probe = join(path, `.prueba-${randomBytes(4).toString('hex')}`);
       writeFileSync(probe, '');
       remove(probe);
     } catch {
-      fail(400, 'No se puede escribir en esa carpeta del servidor.');
+      fail(400, 'No se puede crear ni escribir en esa carpeta del servidor: revisa que la unidad exista y los permisos.');
     }
     return path;
   }
@@ -294,7 +307,11 @@ export function createBackups({
       record(actor, imported ? 'backup.import' : 'backup.verify', `backup:${id}`, 'ok', { file: item.file }, ip);
       return { id };
     } catch (error) {
-      run("UPDATE backups SET status = 'failed', validation = NULL, message = ? WHERE id = ?", String(error.message), id);
+      // Con otra clave no se sabe si el archivo está bien: una copia buena no pasa a "fallida" por eso.
+      const wrongKey = /clave actual/.test(String(error.message));
+      if (!(wrongKey && row(id)?.status === 'ok')) {
+        run("UPDATE backups SET status = 'failed', validation = NULL, message = ? WHERE id = ?", String(error.message), id);
+      }
       record(actor, imported ? 'backup.import' : 'backup.verify', `backup:${id}`, 'error', { file: item.file, error: String(error.message) }, ip);
       throw error;
     }
@@ -362,16 +379,31 @@ export function createBackups({
   function rollback() {
     const state = JSON.parse(readFileSync(journal, 'utf8'));
     try { db.close(); } catch { /* ya cerrada */ }
-    if (existsSync(paths.oldDb)) {
-      remove(`${liveDb}-journal`);
-      move(paths.oldDb, liveDb);
+    let last = null;
+    // Cada paso comprueba lo que queda por hacer, así que repetirlo es seguro. Un bloqueo pasajero
+    // del sistema de archivos no puede dejar el sitio sin base de datos.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        hooks.step?.('rollback');
+        if (existsSync(paths.oldDb)) {
+          remove(`${liveDb}-journal`);
+          move(paths.oldDb, liveDb);
+        }
+        if (existsSync(paths.oldFiles)) {
+          remove(liveFiles);
+          move(paths.oldFiles, liveFiles);
+        } else if (!state.hadFiles) remove(liveFiles);
+        remove(journal);
+        last = null;
+        break;
+      } catch (error) {
+        last = error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+      }
     }
-    if (existsSync(paths.oldFiles)) {
-      remove(liveFiles);
-      move(paths.oldFiles, liveFiles);
-    } else if (!state.hadFiles) remove(liveFiles);
-    remove(journal);
-    db.reopen();
+    // Pase lo que pase, la base vuelve a abrirse: sin ella el sitio entero falla.
+    try { db.reopen(); } catch (error) { last ??= error; }
+    if (last) throw last;
   }
 
   const cleanStaging = () => Object.values(paths).forEach(remove);
@@ -418,12 +450,17 @@ export function createBackups({
       hooks.step?.('files-moved');
       move(paths.newFiles, liveFiles);
       hooks.step?.('files-swapped');
+      hooks.step?.('reopening');
       db.reopen();
       one('SELECT COUNT(*) AS n FROM users');
       remove(journal); // a partir de aquí la restauración es definitiva
     } catch (error) {
-      if (existsSync(journal)) rollback();
-      else db.reopen();
+      try {
+        if (existsSync(journal)) rollback();
+        else db.reopen();
+      } catch (again) {
+        log('No se pudo dejar la base de datos como estaba:', again);
+      }
       throw error;
     }
   }
@@ -455,10 +492,15 @@ export function createBackups({
         swap(restoreRow);
       });
     } catch (error) {
-      run(`INSERT INTO restores (${Object.keys(restoreRow).join(', ')}) VALUES (${Object.keys(restoreRow).map(() => '?').join(', ')})`,
-        ...Object.values({ ...restoreRow, result: 'error', message: String(error.message) }));
-      record(actor, 'backup.restore', `backup:${id}`, 'error', { file: item.file, error: String(error.message) }, ip);
-      await notify('error', 'Falló una restauración', `${item.file}: ${error.message} Los datos anteriores siguen igual.`);
+      // Anotar el fallo nunca debe tapar el error ni dejar la tarea "en curso" para siempre.
+      try {
+        run(`INSERT INTO restores (${Object.keys(restoreRow).join(', ')}) VALUES (${Object.keys(restoreRow).map(() => '?').join(', ')})`,
+          ...Object.values({ ...restoreRow, result: 'error', message: String(error.message) }));
+        record(actor, 'backup.restore', `backup:${id}`, 'error', { file: item.file, error: String(error.message) }, ip);
+        await notify('error', 'Falló una restauración', `${item.file}: ${error.message} Los datos anteriores siguen igual.`);
+      } catch (again) {
+        log('No se pudo anotar el fallo de la restauración:', again);
+      }
       throw error;
     } finally {
       maintenance.active = false;

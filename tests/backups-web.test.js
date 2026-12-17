@@ -187,3 +187,41 @@ test('the schedule is saved by an administrator but the folder only by a superad
   assert.equal((await call('/api/admin/backups/schedule', { cookie: boss, body: { frequency: 'off' } })).status, 200);
   assert.equal(sql("SELECT COUNT(*) AS n FROM audit WHERE action = 'backup.schedule'")[0].n, 2);
 });
+
+test('F1: a backup from the previous schema imports and restores on the running server', async () => {
+  const { olderBackupBytes } = await import('./helpers/backups.js');
+  const bytes = process.env.OLD_APCS ? readFileSync(process.env.OLD_APCS) : await olderBackupBytes(server.folder, 'clave-del-servidor-de-prueba');
+  const octet = { 'content-type': 'application/octet-stream' };
+  const imported = await fetch(`${server.base}/api/admin/backups/import`, { method: 'POST', headers: { ...octet, cookie: boss }, body: bytes }).then((r) => r.json());
+  assert.equal((await finish(imported.jobId, boss)).status, 'done');
+  const start = await call(`/api/admin/backups/${imported.id}/restore`, { cookie: boss, body: { confirm: 'RESTAURAR', password } });
+  assert.equal(start.status, 200, JSON.stringify(start.data));
+  let job;
+  for (let i = 0; i < 300 && job?.status !== 'done' && job?.status !== 'failed'; i++) {
+    await new Promise((ok) => setTimeout(ok, 100));
+    try { job = sql('SELECT * FROM jobs WHERE id = ?', start.data.jobId)[0]; } catch { /* base ocupada un instante */ }
+  }
+  assert.equal(job?.status, 'done', `${job?.status} ${job?.message}\n${server.errors()}`);
+  assert.equal(sql("SELECT COUNT(*) AS n FROM users WHERE email = 'vieja@example.com'")[0].n, 1);
+  assert.equal(readFileText('viejo.txt'), 'de antes');
+  assert.ok(!server.errors().includes('not open'), server.errors());
+  // El servidor sigue usable: la base está abierta y las comprobaciones responden.
+  assert.equal((await call('/api/me')).status, 200);
+  assert.equal((await call('/api/auth/login', { body: { email: 'vieja@example.com', password: 'x' } })).status, 401);
+  assert.equal(sql('SELECT COUNT(*) AS n FROM audit')[0].n > 0, true);
+});
+
+test('F2: changing the backup folder needs the phrase and the own password', async () => {
+  const dir = join(server.folder, 'destino');
+  const url = '/api/admin/backups/schedule';
+  const octetFree = { directory: dir };
+  const login = await call('/api/auth/register', { body: { name: 'Otra Jefa', email: 'otra@example.com', password } });
+  sql("UPDATE users SET role = 'superadmin' WHERE email = 'otra@example.com'");
+  const cookie = login.cookie.split(';')[0];
+  assert.equal((await call(url, { cookie, body: octetFree })).status, 400);
+  assert.equal((await call(url, { cookie, body: { ...octetFree, confirm: 'CAMBIAR SEGURIDAD', password: 'mala-clave-99' } })).status, 403);
+  assert.equal((await call(url, { cookie, body: { ...octetFree, confirm: 'CAMBIAR SEGURIDAD', password } })).status, 200);
+  // Sin cambiar la carpeta no hace falta (el formulario la reenvía tal cual).
+  assert.equal((await call(url, { cookie, body: { directory: dir, frequency: 'off' } })).status, 200);
+  assert.equal((await call(url, { cookie, body: { directory: '' } })).status, 400);
+});

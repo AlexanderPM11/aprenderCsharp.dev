@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, truncateSync, statSync, writeFileSync, writeSync, readSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { SCHEMA_VERSION } from '../src/server/db.js';
@@ -329,4 +329,105 @@ test('success and failure are notified in the panel and to the webhook', () => w
   w.settings.set('backups.notify.success', false);
   await backup(w);
   assert.equal(w.sent.length, 2);
+}));
+
+// ---- Correcciones tras la verificación independiente ----
+
+/** Una copia real hecha por la versión anterior: esquema 3, sin las tablas de copias. */
+async function olderBackup(w) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { migrate } = await import('../src/server/db.js');
+  const { backupWorker } = await import('../src/server/backup-worker.js');
+  const old = join(w.folder, 'viejo');
+  mkdirSync(join(old, 'files'), { recursive: true });
+  const db = new DatabaseSync(join(old, 'course.db'));
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db, 3);
+  db.prepare("INSERT INTO users (email, name, password, created_at) VALUES ('vieja@example.com', 'Vieja', 'x:y', 1)").run();
+  db.prepare("INSERT INTO settings VALUES ('site.name', '\"Academia vieja\"')").run();
+  db.close();
+  writeFileSync(join(old, 'files', 'viejo.txt'), 'de antes');
+  const target = join(old, 'copia.apcs');
+  await w.jobs.inWorker(backupWorker, {
+    op: 'pack', staging: join(old, 'stage'), target, databasePath: join(old, 'course.db'), filesDir: join(old, 'files'),
+    maxSchema: 3, appVersion: '0.0.0', createdAt: Date.now(), secret: w.env.BACKUP_KEY,
+  });
+  return readFileSync(target);
+}
+
+test('a backup made by an older schema restores into the current one', () => withWorld(async (w) => {
+  const bytes = await olderBackup(w);
+  const { id, jobId } = await w.backups.importStream(Readable.from([bytes]), w.boss);
+  await w.jobs.idle();
+  assert.equal(w.jobs.get(jobId).status, 'done', w.jobs.get(jobId).message);
+  assert.equal(w.backups.get(id).validation.manifest.schemaVersion, 3);
+  const job = await restore(w, id);
+  assert.equal(job.status, 'done', job.message);
+  assert.equal(w.db.prepare('SELECT COUNT(*) AS n FROM users WHERE email = ?').get('vieja@example.com').n, 1);
+  assert.equal(w.db.prepare('PRAGMA user_version').get().user_version, SCHEMA_VERSION);
+  assert.equal(readFileSync(join(w.config.filesDir, 'viejo.txt'), 'utf8'), 'de antes');
+  assert.ok(w.audit.verify().ok);
+  assert.equal(w.backups.restores()[0].result, 'ok');
+  assert.equal(w.backups.get(id).status, 'ok');
+  assert.equal(w.maintenance.active, false);
+}));
+
+test('verifying with the wrong key does not mark a good file as failed', () => withWorld(async (w) => {
+  const row = await backup(w);
+  w.env.BACKUP_KEY = 'otra-clave-completamente-distinta';
+  const jobId = w.backups.verify(row.id, w.boss);
+  await w.jobs.idle();
+  assert.equal(w.jobs.get(jobId).status, 'failed');
+  assert.match(w.jobs.get(jobId).message, /no se pudo descifrar con la clave actual/);
+  assert.equal(w.backups.get(row.id).status, 'ok');
+  assert.ok(w.backups.get(row.id).validation);
+}));
+
+test('the backup folder must be a safe, real directory', () => withWorld(async (w) => {
+  const bad = [
+    'relativa', '../fuera', join(w.folder, 'backup-tmp'), join(w.folder, 'backup-tmp', 'x'), w.folder, w.config.filesDir,
+    join(w.config.filesDir, 'x'), join(w.folder, 'course.db'), resolve('/'), `${w.config.databasePath}.restore-new`,
+  ];
+  for (const directory of bad) await rejects(() => w.backups.saveSchedule({ directory }, w.boss), 400);
+  const fileInTheWay = join(w.folder, 'archivo');
+  writeFileSync(fileInTheWay, 'x');
+  await rejects(() => w.backups.saveSchedule({ directory: fileInTheWay }, w.boss), 400);
+  assert.equal(w.settings.get('backups.directory'), '');
+  const good = join(tmpdir(), `curso-destino-${Date.now()}`);
+  try {
+    w.backups.saveSchedule({ directory: good }, w.boss);
+    assert.equal(w.backups.directory(), good);
+  } finally {
+    rmSync(good, { recursive: true, force: true });
+  }
+}));
+
+test('a failure mid-swap whose first rollback attempt also fails still ends with an open database and a failed job', () => withWorld(async (w) => {
+  const row = await backup(w);
+  destroy(w);
+  const current = snapshot(w);
+  let rollbackTries = 0;
+  w.hooks.step = (step) => {
+    if (step === 'files-moved') throw new Error('corte forzado');
+    if (step === 'rollback' && rollbackTries++ === 0) throw Object.assign(new Error('EPERM simulado'), { code: 'EPERM' });
+  };
+  const job = await restore(w, row.id);
+  assert.equal(job.status, 'failed');
+  assert.match(job.message, /corte forzado/);
+  assert.ok(rollbackTries >= 2);
+  assert.deepEqual(snapshot(w), current);
+  assert.equal(w.maintenance.active, false);
+  assert.ok(w.audit.verify().ok);
+  assert.equal(w.db.prepare('SELECT COUNT(*) AS n FROM users').get().n > 0, true);
+}));
+
+test('a failure while reopening the restored database rolls back and keeps the previous state', () => withWorld(async (w) => {
+  const row = await backup(w);
+  destroy(w);
+  const current = snapshot(w);
+  w.hooks.step = (step) => { if (step === 'reopening') throw new Error('no abre'); };
+  const job = await restore(w, row.id);
+  assert.equal(job.status, 'failed');
+  assert.deepEqual(snapshot(w), current);
+  assert.equal(w.maintenance.active, false);
 }));

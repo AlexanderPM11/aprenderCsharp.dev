@@ -26,6 +26,20 @@ document.querySelector('form[data-schedule]')?.addEventListener('submit', async 
     else body[field.name] = field.value;
   }
   try {
+    // Cambiar la carpeta de destino es una decisión de seguridad: frase y contraseña propia.
+    const folder = form.elements.directory;
+    if (folder && !folder.disabled && folder.value.trim() !== folder.defaultValue.trim()) {
+      const answered = await dialog({
+        title: 'Cambiar la carpeta de copias',
+        message: 'Las copias nuevas se guardarán en otra carpeta del servidor. Las anteriores no se mueven.',
+        confirmLabel: 'Guardar', danger: true, phrase: 'CAMBIAR SEGURIDAD', password: true,
+        submit: (values) => api('/api/admin/backups/schedule', { ...body, ...values }),
+      });
+      if (!answered) return;
+      flash(answered.response.message);
+      location.reload();
+      return;
+    }
     const { message } = await api('/api/admin/backups/schedule', body);
     flash(message);
     location.reload();

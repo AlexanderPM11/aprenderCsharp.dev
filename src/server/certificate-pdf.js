@@ -1,5 +1,6 @@
 // Certificado en PDF (A4 horizontal) con los colores, textos y logo de los ajustes.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { checkPng } from './image-guard.js';
 
 const INK = rgb(0.07, 0.07, 0.08);
 const GREY = rgb(0.36, 0.36, 0.4);
@@ -28,7 +29,11 @@ export async function certificatePdf({ name, code, issuedAt, course, lessons, ex
   page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: accent, borderWidth: 3 });
   page.drawRectangle({ x: 34, y: 34, width: 774, height: 527, borderColor: accent, borderWidth: 0.75 });
 
-  const logo = brand.showLogo && brand.logo;
+  let logo = brand.showLogo && brand.logo;
+  // Quien llame puede traer bytes no comprobados: un PNG que se inflaría sin límite no se incrusta.
+  if (logo?.type === 'png') {
+    try { checkPng(logo.bytes); } catch { logo = null; }
+  }
   if (logo) {
     const image = await (logo.type === 'png' ? pdf.embedPng(logo.bytes) : pdf.embedJpg(logo.bytes));
     const scale = Math.min(200 / image.width, 56 / image.height);

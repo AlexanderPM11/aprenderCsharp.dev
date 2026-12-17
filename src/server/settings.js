@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { transaction } from './db.js';
 import { fail } from './errors.js';
+import { checkPng } from './image-guard.js';
 
 const SECURITY = 'settings.security';
 const EMAIL = /^([^\s@]+@[^\s@]+\.[^\s@]+)?$/;
@@ -179,6 +180,8 @@ export async function saveLogo(filesDir, settings, bytes) {
   if (bytes.length > limit * 1024) fail(413, `El logo admite como mucho ${limit} KB.`);
   const { type, width, height } = inspect(bytes);
   if (!width || !height || width > MAX_PIXELS || height > MAX_PIXELS) fail(400, `El logo debe medir como mucho ${MAX_PIXELS} píxeles por lado.`);
+  // Antes de que pdf-lib descomprima nada: una "bomba" PNG se rechaza sin inflarla.
+  if (type === 'png') checkPng(bytes);
   try {
     // La prueba definitiva: que el certificado en PDF pueda incrustarlo.
     const probe = await PDFDocument.create();
@@ -209,6 +212,16 @@ export function logoOf(settings, filesDir) {
   return LOGO.test(name) && existsSync(path) ? { url: `/files/${name}`, type: name.slice(-3), path } : null;
 }
 
+/** El logo, o null si ya no pasa la guarda (por ejemplo, un archivo puesto a mano): el PDF sale sin él. */
+function safeLogo(logo) {
+  try {
+    if (logo.type === 'png') checkPng(logo.bytes);
+    return logo;
+  } catch {
+    return null;
+  }
+}
+
 /** Todo lo que el certificado toma de los ajustes. */
 export function brandOf(settings, filesDir) {
   const logo = logoOf(settings, filesDir);
@@ -222,6 +235,6 @@ export function brandOf(settings, filesDir) {
     signerName: settings.get('certificate.signerName'),
     signerRole: settings.get('certificate.signerRole'),
     showLogo: settings.get('certificate.showLogo'),
-    logo: logo && { ...logo, bytes: readFileSync(logo.path) },
+    logo: logo && safeLogo({ ...logo, bytes: readFileSync(logo.path) }),
   };
 }
