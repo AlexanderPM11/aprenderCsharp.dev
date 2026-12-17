@@ -172,26 +172,128 @@ class Registro(IRepositorioDeClientes repositorio)    // regla importante
 
   <h3>Parte 1: S, responsabilidad única</h3>
   <p>Si cambia la forma de imprimir, no deberías tocar la forma de calcular.</p>
+  <p>En el código, <code>record</code> es una clase corta para guardar datos, <code>//</code> inicia una nota que la computadora ignora y <code>=&gt;</code> significa «devuelve o hace esto».</p>
   <pre tabindex="0"><code>{srp}</code></pre>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Antes, una sola clase Factura calculaba, imprimía y guardaba. Después hay tres clases: Factura calcula, ImpresoraDeFacturas muestra y ArchivoDeFacturas guarda.">
+      <defs>
+        <marker id="f1-l3-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="110" y="22" font-weight="700">✗ Antes</text>
+        <text x="440" y="22" font-weight="700">✓ Después</text>
+        <rect x="20" y="70" width="180" height="110" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="110" y="98" font-weight="700">Factura</text><text x="110" y="120">calcula</text><text x="110" y="142">imprime</text><text x="110" y="164">guarda</text>
+        <path d="M212 125L268 125" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a1)" />
+        <rect x="290" y="40" width="300" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="440" y="63" font-weight="700">Factura</text><text x="440" y="85">calcula</text>
+        <rect x="290" y="110" width="300" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="440" y="133" font-weight="700">ImpresoraDeFacturas</text><text x="440" y="155">muestra</text>
+        <rect x="290" y="180" width="300" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="440" y="203" font-weight="700">ArchivoDeFacturas</text><text x="440" y="225">guarda</text>
+      </g>
+    </svg>
+    <figcaption>Una clase con tres trabajos se divide en tres clases con un trabajo cada una.</figcaption>
+  </figure>
   <h3>O, abierto/cerrado</h3>
-  <p>El código está <strong>abierto</strong> a crecer y <strong>cerrado</strong> a cambios en lo que ya funciona. Para un descuento nuevo, creas otra clase. <code>Caja</code> no se toca.</p>
+  <p>El código está <strong>abierto</strong> a crecer y <strong>cerrado</strong> a cambios en lo que ya funciona. Para un descuento nuevo, creas otra clase. <code>Caja</code> no se toca. La <code>m</code> de <code>0.90m</code> indica un número <code>decimal</code>, el tipo recomendado para dinero.</p>
   <pre tabindex="0"><code>{ocp}</code></pre>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="La clase Caja usa el contrato IDescuento. Lo cumplen SinDescuento y DescuentoEstudiante. Un descuento nuevo se añade como otra clase, sin tocar Caja.">
+      <defs>
+        <marker id="f1-l3-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="20" y="30" width="150" height="56" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="95" y="64" font-weight="700">Caja</text>
+        <rect x="330" y="30" width="200" height="56" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="430" y="64" font-weight="700">IDescuento</text>
+        <path d="M170 58L326 58" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a2)" />
+        <text x="248" y="46">usa</text>
+        <rect x="10" y="170" width="170" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="95" y="204">SinDescuento</text>
+        <rect x="195" y="170" width="210" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="300" y="204">DescuentoEstudiante</text>
+        <rect x="420" y="170" width="170" height="56" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="505" y="193">Otro</text><text x="505" y="215">(nuevo)</text>
+        <path d="M95 170L350 90" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l3-a2)" />
+        <path d="M300 170L405 90" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l3-a2)" />
+        <path d="M505 170L470 90" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l3-a2)" />
+      </g>
+    </svg>
+    <figcaption>Para crecer se añade una caja nueva. Las que ya funcionan no se tocan.</figcaption>
+  </figure>
   <h3>L, sustitución de Liskov</h3>
   <p>Debe su nombre a Barbara Liskov, una científica de la computación. <strong>Herencia</strong> es crear una clase hija a partir de una clase padre. Si tu programa funciona con el padre, debe seguir funcionando con cualquier hijo.</p>
   <pre tabindex="0"><code>{lsp}</code></pre>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="Mal: Pinguino hereda Volar de Ave y al usarlo lanza un error. Bien: Ave solo sabe comer; Gaviota además cumple IVolador y Pinguino no.">
+      <defs>
+        <marker id="f1-l3-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="140" y="22" font-weight="700">✗ Mal</text>
+        <text x="450" y="22" font-weight="700">✓ Bien</text>
+        <rect x="50" y="40" width="180" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="140" y="63" font-weight="700">Ave</text><text x="140" y="85">Volar()</text>
+        <rect x="50" y="160" width="180" height="56" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="140" y="183" font-weight="700">Pinguino</text><text x="140" y="205">Volar(): error</text>
+        <path d="M140 160L140 100" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a3)" />
+        <rect x="360" y="40" width="180" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="450" y="63" font-weight="700">Ave</text><text x="450" y="85">Comer()</text>
+        <rect x="310" y="160" width="135" height="66" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="377.5" y="188" font-weight="700">Gaviota</text><text x="377.5" y="210">+ IVolador</text>
+        <rect x="460" y="160" width="130" height="66" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="525" y="199" font-weight="700">Pinguino</text>
+        <path d="M380 160L420 100" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a3)" />
+        <path d="M520 160L480 100" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a3)" />
+        <path d="M280 30L280 225" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" />
+      </g>
+    </svg>
+    <figcaption>El hijo no debe prometer algo que no puede cumplir.</figcaption>
+  </figure>
   <h3>Parte 2: I, separar interfaces</h3>
   <p>Nadie debería estar obligado a prometer cosas que no sabe hacer.</p>
   <pre tabindex="0"><code>{isp}</code></pre>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Mal: una interfaz gigante con Imprimir, Escanear y EnviarFax obliga a la impresora simple a todo. Bien: dos interfaces pequeñas, IImpresora e IEscaner; la impresora simple solo cumple la primera y la multifunción cumple las dos.">
+      <defs>
+        <marker id="f1-l3-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="100" y="22" font-weight="700">✗ Un contrato</text>
+        <text x="420" y="22" font-weight="700">✓ Contratos pequeños</text>
+        <rect x="25" y="40" width="150" height="100" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="100" y="63" font-weight="700">IMaquina</text><text x="100" y="85">Imprimir</text><text x="100" y="107">Escanear</text><text x="100" y="129">EnviarFax</text>
+        <rect x="25" y="180" width="150" height="56" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="100" y="203">Impresora</text><text x="100" y="225">simple</text>
+        <path d="M100 180L100 144" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a4)" />
+        <rect x="250" y="40" width="150" height="56" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="325" y="63" font-weight="700">IImpresora</text><text x="325" y="85">Imprimir</text>
+        <rect x="440" y="40" width="150" height="56" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="515" y="63" font-weight="700">IEscaner</text><text x="515" y="85">Escanear</text>
+        <rect x="250" y="180" width="150" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="325" y="203">Impresora</text><text x="325" y="225">simple</text>
+        <rect x="440" y="180" width="150" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="515" y="214">Multifuncion</text>
+        <path d="M325 180L325 100" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a4)" />
+        <path d="M480 180L370 100" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a4)" />
+        <path d="M515 180L515 100" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a4)" />
+        <path d="M212 30L212 240" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" />
+      </g>
+    </svg>
+    <figcaption>Con contratos pequeños, cada clase promete solo lo que sabe hacer.</figcaption>
+  </figure>
   <h3>D, inversión de dependencias</h3>
   <p>Una <strong>dependencia</strong> es algo que una clase necesita para trabajar. Las reglas importantes del programa no deben depender de detalles, como dónde se guardan los datos. Ambos dependen de un contrato.</p>
   <pre tabindex="0"><code>{dip}</code></pre>
   <p>Hoy se guarda en memoria. Mañana podrías guardar en una base de datos (un almacén permanente de datos) sin tocar <code>Registro</code>.</p>
   <p>No confundas este principio con la <strong>inyección de dependencias</strong>. Esa es una técnica: entregar a la clase lo que necesita desde fuera. Sirve para cumplir el principio D.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Mal: Registro depende directamente de un detalle concreto, la base de datos. Bien: Registro depende del contrato IRepositorioDeClientes, y RepositorioEnMemoria cumple ese contrato.">
+      <defs>
+        <marker id="f1-l3-a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="300" y="22" font-weight="700">✗ La regla depende del detalle</text>
+        <rect x="20" y="36" width="160" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="100" y="67">Registro</text>
+        <rect x="400" y="36" width="180" height="50" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="490" y="67">Base de datos</text>
+        <path d="M180 61L396 61" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a5)" />
+        <text x="300" y="134" font-weight="700">✓ Los dos dependen del contrato</text>
+        <rect x="5" y="160" width="130" height="56" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="70" y="194">Registro</text>
+        <rect x="170" y="160" width="260" height="56" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="300" y="183" font-weight="700">contrato</text><text x="300" y="205">IRepositorioDeClientes</text>
+        <rect x="465" y="160" width="130" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="530" y="183">Repositorio</text><text x="530" y="205">EnMemoria</text>
+        <path d="M135 188L166 188" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a5)" />
+        <path d="M465 188L434 188" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l3-a5)" />
+      </g>
+    </svg>
+    <figcaption>La regla importante y el detalle apuntan los dos al contrato del medio.</figcaption>
+  </figure>
   <h3>Cuándo romperlos</h3>
   <ul>
     <li><strong>Programas pequeños o de un solo uso</strong>: un archivo directo es más claro que diez clases.</li>
@@ -202,6 +304,23 @@ class Registro(IRepositorioDeClientes repositorio)    // regla importante
   <p>Lo que ganas al seguirlos: cambios más seguros y código fácil de probar. Lo que pagas: más clases y más saltos al leer.</p>
   <p>Regla para decidir: aplica un principio cuando resuelva un problema que ya tienes o que sabes que viene pronto.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="Decisión para aplicar un principio. Pregunta: ¿el problema ya existe o viene pronto? Si la respuesta es sí, aplica el principio. Si es no, deja el código simple.">
+      <defs>
+        <marker id="f1-l3-a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="100" y="14" width="400" height="50" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="300" y="45" font-weight="700">¿Tengo el problema o viene pronto?</text>
+        <path d="M210 64L150 134" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a6)" />
+        <path d="M390 64L450 134" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-a6)" />
+        <text x="150" y="100">Sí</text>
+        <text x="450" y="100">No</text>
+        <rect x="30" y="140" width="240" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="150" y="163">Aplica</text><text x="150" y="185">el principio</text>
+        <rect x="330" y="140" width="240" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="450" y="163">Deja el código</text><text x="450" y="185">simple</text>
+      </g>
+    </svg>
+    <figcaption>Primero el problema, después el principio.</figcaption>
+  </figure>
   <p>El ejemplo principal junta dos ideas: <code>Pedidos</code> depende de un contrato (D) y admite canales nuevos sin cambiar (O).</p>
 
   <svg slot="diagram" viewBox="0 0 600 260" role="img" aria-label="Pedidos depende de la interfaz IAviso. Las clases Correo y Sms cumplen esa interfaz. Pedidos no conoce a Correo ni a Sms directamente.">

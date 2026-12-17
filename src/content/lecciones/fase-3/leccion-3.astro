@@ -89,7 +89,10 @@ var filas = await conexion.QueryAsync<VentaMensual>(
   <p><strong>Dapper</strong> es una librería (código ya hecho que añades a tu proyecto). Toma tu SQL, lo ejecuta y arma objetos con las filas que vuelven. A esta clase de herramienta se le llama <strong>micro-ORM</strong>.</p>
   <p>Para el ejemplo necesitas los paquetes <code>Dapper</code> y <code>Microsoft.Data.SqlClient</code> (el conector de .NET con SQL Server), además de <strong>LocalDB</strong>, un SQL Server pequeño para desarrollo en Windows.</p>
 
+  <p>En el código, <code>record</code> declara en una línea una clase pensada para guardar datos. El <code>#</code> delante de <code>Productos</code> indica una tabla temporal, que desaparece sola.</p>
+
   <h3>Los métodos que más usarás</h3>
+  <p>Un <strong>método</strong> es una acción que puedes pedir desde el código. La <code>T</code> se cambia por el tipo de dato que quieres recibir, por ejemplo <code>Producto</code>.</p>
   <table>
     <thead><tr><th>Método</th><th>Para qué</th></tr></thead>
     <tbody>
@@ -102,10 +105,58 @@ var filas = await conexion.QueryAsync<VentaMensual>(
   <p><code>Async</code> significa que el programa puede atender otras cosas mientras la base responde. <code>await</code> espera el resultado.</p>
   <p>Dapper empareja cada columna con la propiedad o parámetro del mismo nombre. Si no coinciden, usa un alias en el SQL: <code>SELECT nombre_completo AS Nombre</code>.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="Las columnas Id, Nombre y Stock de una fila se copian a las propiedades Id, Nombre y Stock del objeto Producto porque tienen el mismo nombre.">
+      <defs><marker id="f3-l3-mapeo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="110" y="24" fill="currentColor" font-size="17" text-anchor="middle">Fila de SQL</text>
+      <text x="480" y="24" fill="currentColor" font-size="17" text-anchor="middle">Objeto Producto</text>
+      <rect x="20" y="45" width="180" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="110" y="71" fill="currentColor" font-size="17" text-anchor="middle">Id: 1</text>
+      <rect x="390" y="45" width="180" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="480" y="71" fill="currentColor" font-size="17" text-anchor="middle">Id</text>
+      <path d="M200 65H385" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-mapeo)" />
+      <rect x="20" y="100" width="180" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="110" y="126" fill="currentColor" font-size="17" text-anchor="middle">Nombre: Café</text>
+      <rect x="390" y="100" width="180" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="480" y="126" fill="currentColor" font-size="17" text-anchor="middle">Nombre</text>
+      <path d="M200 120H385" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-mapeo)" />
+      <rect x="20" y="155" width="180" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="110" y="181" fill="currentColor" font-size="17" text-anchor="middle">Stock: 3</text>
+      <rect x="390" y="155" width="180" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="480" y="181" fill="currentColor" font-size="17" text-anchor="middle">Stock</text>
+      <path d="M200 175H385" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-mapeo)" />
+    </svg>
+    <figcaption>Dapper empareja por nombre.</figcaption>
+  </figure>
+
   <h3>Parámetros: tu defensa</h3>
   <p>Un <strong>parámetro</strong> es un hueco con nombre, como <code>@nombre</code>, que se llena con un valor aparte.</p>
   <pre tabindex="0"><code>{injection}</code></pre>
   <p>Los parámetros sirven para valores. No sirven para nombres de tablas o columnas. Si el usuario elige por qué columna ordenar, compara su elección con una lista fija de nombres permitidos.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 290" role="img" aria-label="Un usuario escribe un texto con órdenes escondidas. Si lo pegas en el SQL, la base lo ejecuta como órdenes. Si lo envías como parámetro, la base lo trata solo como un texto a buscar.">
+      <defs><marker id="f3-l3-inyeccion" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="150" y="15" width="300" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="300" y="40" fill="currentColor" font-size="17" text-anchor="middle">El usuario escribe texto</text>
+      <text x="300" y="63" fill="currentColor" font-size="17" text-anchor="middle">con órdenes: ' OR 1=1 --</text>
+      <rect x="20" y="120" width="260" height="50" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="150" y="151" fill="currentColor" font-size="17" text-anchor="middle">Pegado en el SQL</text>
+      <rect x="320" y="120" width="260" height="50" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="450" y="151" fill="currentColor" font-size="17" text-anchor="middle">Enviado como @nombre</text>
+      <rect x="20" y="215" width="260" height="60" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="150" y="240" fill="currentColor" font-size="17" text-anchor="middle">Se ejecuta como orden:</text>
+      <text x="150" y="263" fill="currentColor" font-size="17" text-anchor="middle">devuelve todo</text>
+      <rect x="320" y="215" width="260" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="450" y="240" fill="currentColor" font-size="17" text-anchor="middle">Es solo un dato:</text>
+      <text x="450" y="263" fill="currentColor" font-size="17" text-anchor="middle">no encuentra a nadie</text>
+      <path d="M230 75L160 115" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-inyeccion)" />
+      <path d="M370 75L440 115" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-inyeccion)" />
+      <path d="M150 170V210" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-inyeccion)" />
+      <path d="M450 170V210" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-inyeccion)" />
+    </svg>
+    <figcaption>El mismo texto es peligroso pegado e inofensivo como parámetro.</figcaption>
+  </figure>
 
   <h3>Dapper frente a EF Core</h3>
   <p><strong>EF Core</strong> es el ORM de Microsoft: un traductor que genera el SQL a partir de tu código C# y sigue los cambios de los objetos.</p>
@@ -121,6 +172,25 @@ var filas = await conexion.QueryAsync<VentaMensual>(
   </table>
   <p><strong>Criterio:</strong> empieza con EF Core para el trabajo diario. Elige Dapper para una consulta concreta cuando necesites un SQL muy específico (reportes, procedimientos almacenados) o cuando hayas medido que EF Core no basta.</p>
   <p>Antes de cambiar, prueba con EF Core: <code>AsNoTracking()</code> (leer sin seguir cambios), pedir solo las columnas necesarias y revisar los índices (estructuras que aceleran las búsquedas). Si el SQL en sí es lento, Dapper no lo arregla.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 265" role="img" aria-label="Camino para elegir: empieza con EF Core, mide, y si una consulta concreta sigue lenta o necesita un SQL especial, escríbela con Dapper. Si no, quédate con EF Core.">
+      <defs><marker id="f3-l3-elegir" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="160" y="15" width="280" height="45" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="300" y="44" fill="currentColor" font-size="17" text-anchor="middle">Empieza con EF Core</text>
+      <rect x="160" y="95" width="280" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="300" y="120" fill="currentColor" font-size="17" text-anchor="middle">Mide: ¿consulta lenta</text>
+      <text x="300" y="143" fill="currentColor" font-size="17" text-anchor="middle">o SQL muy especial?</text>
+      <rect x="20" y="205" width="240" height="45" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="140" y="234" fill="currentColor" font-size="17" text-anchor="middle">No: sigue con EF Core</text>
+      <rect x="340" y="205" width="240" height="45" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <text x="460" y="234" fill="var(--on-accent)" font-size="17" text-anchor="middle">Sí: usa Dapper ahí</text>
+      <path d="M300 60V90" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-elegir)" />
+      <path d="M225 155L150 200" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-elegir)" />
+      <path d="M375 155L450 200" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l3-elegir)" />
+    </svg>
+    <figcaption>Dapper entra solo donde hay un motivo comprobado.</figcaption>
+  </figure>
 
   <h3>Usar los dos juntos</h3>
   <p>No tienes que elegir uno para todo el proyecto. Dapper puede usar la misma conexión de EF Core:</p>

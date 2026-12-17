@@ -75,6 +75,32 @@ builder.Services.AddHttpClient("pagos")
   <h3>Parte 1: monolito modular o microservicios</h3>
   <p>Un <strong>monolito</strong> es una aplicación que se publica como un solo programa. Si por dentro está dividida en <strong>módulos</strong> (partes con fronteras claras, como Pedidos y Pagos), es un <strong>monolito modular</strong>.</p>
   <p>Con <strong>microservicios</strong>, cada parte es un programa aparte, con sus propios datos, que se publica por separado y habla con las demás por la red.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Monolito modular: un programa con módulos Pedidos, Pagos y Usuarios. Microservicios: tres programas separados unidos por la red.">
+      <g fill="currentColor" font-size="17">
+        <text x="140" y="25" text-anchor="middle" font-weight="bold">Monolito modular</text>
+        <text x="450" y="25" text-anchor="middle" font-weight="bold">Microservicios</text>
+        <path d="M20 40H260V240H20Z" fill="none" stroke="currentColor" stroke-width="2" />
+        <rect x="50" y="55" width="180" height="45" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="140" y="83.5" text-anchor="middle">Pedidos</text>
+        <rect x="50" y="118" width="180" height="45" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="140" y="146.5" text-anchor="middle">Pagos</text>
+        <rect x="50" y="181" width="180" height="45" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="140" y="209.5" text-anchor="middle">Usuarios</text>
+        <rect x="330" y="45" width="140" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="400" y="78.5" text-anchor="middle">Pedidos</text>
+        <rect x="450" y="125" width="140" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="520" y="158.5" text-anchor="middle">Pagos</text>
+        <rect x="330" y="190" width="140" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="400" y="223.5" text-anchor="middle">Usuarios</text>
+        <path d="M470 75L520 121" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <path d="M520 180L470 215" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <path d="M390 100V190" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="438" y="150" text-anchor="end">red</text>
+      </g>
+    </svg>
+    <figcaption>A la izquierda se llaman dentro de un programa; a la derecha, por la red.</figcaption>
+  </figure>
   <table>
     <thead><tr><th scope="col"> </th><th scope="col">Monolito modular</th><th scope="col">Microservicios</th></tr></thead>
     <tbody>
@@ -87,9 +113,29 @@ builder.Services.AddHttpClient("pagos")
   <p>Un <strong>API Gateway</strong> (puerta de enlace) es la entrada única: recibe las peticiones y las reenvía al servicio que corresponde. Puede además comprobar quién eres o limitar el número de peticiones.</p>
   <p><strong>YARP</strong> es una librería de Microsoft para construir uno en .NET:</p>
   <pre tabindex="0"><code>{yarp}</code></pre>
-  <p>Las rutas se escriben en <code>appsettings.json</code>, el archivo de ajustes. Un <strong>cluster</strong> es el grupo de direcciones que atienden un servicio:</p>
+  <p>Las rutas se escriben en <code>appsettings.json</code>, el archivo de ajustes. Está en formato <strong>JSON</strong>, una forma de escribir datos como texto. Un <strong>cluster</strong> es el grupo de direcciones que atienden un servicio:</p>
   <pre tabindex="0"><code>{config}</code></pre>
-  <p>Con esto, pedir <code>/pedidos/7</code> al gateway lo reenvía a <code>http://localhost:5001/pedidos/7</code>. El gateway también es un punto crítico: si se cae, no entra nadie.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="Una petición a /pedidos/7 llega al gateway y este la reenvía al servicio de pedidos en el puerto 5001.">
+      <defs><marker id="f4-l6-d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="60" width="160" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="90" y="87.5" text-anchor="middle">Cliente pide</text>
+        <text x="90" y="109.5" text-anchor="middle">/pedidos/7</text>
+        <path d="M170 92H216" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d2)" />
+        <rect x="220" y="60" width="160" height="65" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="300" y="87.5" text-anchor="middle" fill="var(--on-accent)">Gateway</text>
+        <text x="300" y="109.5" text-anchor="middle" fill="var(--on-accent)">¿/pedidos/...?</text>
+        <path d="M380 92H426" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d2)" />
+        <rect x="430" y="60" width="160" height="65" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="510" y="87.5" text-anchor="middle">Pedidos</text>
+        <text x="510" y="109.5" text-anchor="middle">puerto 5001</text>
+        <text x="300" y="165" text-anchor="middle">ruta → cluster → dirección</text>
+      </g>
+    </svg>
+    <figcaption>La dirección que pides decide a qué servicio va.</figcaption>
+  </figure>
+  <p>Con esto, pedir <code>/pedidos/7</code> al gateway lo reenvía a <code>http://localhost:5001/pedidos/7</code> (<code>localhost</code> significa "tu propia computadora"). El gateway también es un punto crítico: si se cae, no entra nadie.</p>
   <h3>Parte 2: resistir fallos con Polly</h3>
   <p><strong>Resiliencia</strong> es seguir funcionando razonablemente cuando algo falla. <strong>Polly</strong> es la librería de .NET para eso. El ejemplo usa su versión 8 (<code>dotnet add package Polly.Core</code>).</p>
   <ul>
@@ -97,7 +143,55 @@ builder.Services.AddHttpClient("pagos")
     <li><strong>Circuit breaker</strong> (cortacircuitos): si muchas llamadas fallan, "abre" y rechaza de inmediato durante un rato. Luego deja pasar una prueba; si va bien, se cierra.</li>
     <li><strong>Timeout</strong> (tiempo límite): deja de esperar una respuesta que tarda demasiado. La tarea debe respetar el aviso de cancelación <code>ct</code>.</li>
   </ul>
-  <p>El orden importa: lo que añades primero envuelve a lo demás. Aquí cada intento tiene su propio límite de 2 segundos. En el ejemplo el cortacircuitos no llega a abrirse, porque exige al menos 10 llamadas.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 180" role="img" aria-label="Línea de tiempo: intento 1 falla, espera 100 milisegundos, intento 2 falla, espera 200, intento 3 funciona.">
+      <defs><marker id="f4-l6-d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="45" width="120" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="70" y="72.5" text-anchor="middle">Intento 1</text>
+        <text x="70" y="94.5" text-anchor="middle">falla</text>
+        <path d="M130 77H226" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d3)" />
+        <text x="178" y="62" text-anchor="middle">100 ms</text>
+        <rect x="230" y="45" width="120" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="290" y="72.5" text-anchor="middle">Intento 2</text>
+        <text x="290" y="94.5" text-anchor="middle">falla</text>
+        <path d="M350 77H466" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d3)" />
+        <text x="408" y="62" text-anchor="middle">200 ms</text>
+        <rect x="470" y="45" width="120" height="65" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="530" y="72.5" text-anchor="middle" fill="var(--on-accent)">Intento 3</text>
+        <text x="530" y="94.5" text-anchor="middle" fill="var(--on-accent)">funciona</text>
+        <path d="M10 145H586" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d3)" />
+        <text x="300" y="170" text-anchor="middle">tiempo</text>
+      </g>
+    </svg>
+    <figcaption>Cada espera es el doble de la anterior antes de volver a probar.</figcaption>
+  </figure>
+  <p>El orden importa: lo que añades primero envuelve a lo demás. Aquí cada intento tiene su propio límite de 2 segundos. En el ejemplo el cortacircuitos no llega a abrirse, porque exige al menos 10 llamadas en 30 segundos antes de decidir.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="Cerrado deja pasar. Si fallan muchas pasa a abierto, que rechaza. Tras una espera pasa a medio abierto y prueba: si va bien se cierra y si falla se abre.">
+      <defs><marker id="f4-l6-d4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="30" width="170" height="70" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="95" y="60" text-anchor="middle" font-weight="bold">Cerrado</text>
+        <text x="95" y="82" text-anchor="middle">deja pasar</text>
+        <path d="M180 50H416" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d4)" />
+        <text x="298" y="36" text-anchor="middle">muchos fallos</text>
+        <rect x="420" y="30" width="170" height="70" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="505" y="60" text-anchor="middle" font-weight="bold" fill="var(--on-accent)">Abierto</text>
+        <text x="505" y="82" text-anchor="middle" fill="var(--on-accent)">rechaza ya</text>
+        <path d="M505 100V176" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d4)" />
+        <text x="495" y="145" text-anchor="end">espera 15 s</text>
+        <rect x="420" y="180" width="170" height="70" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="505" y="210" text-anchor="middle" font-weight="bold">Medio abierto</text>
+        <text x="505" y="232" text-anchor="middle">prueba</text>
+        <path d="M420 215H95V104" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d4)" />
+        <text x="250" y="205" text-anchor="middle">va bien: cierra</text>
+        <text x="564" y="145" text-anchor="middle">falla</text>
+        <path d="M530 180V104" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l6-d4)" />
+      </g>
+    </svg>
+    <figcaption>El cortacircuitos tiene tres estados. Sigue las flechas.</figcaption>
+  </figure>
   <p>Crea la política una vez y reutilízala: el cortacircuitos necesita recordar los fallos anteriores. Para llamadas web hay una opción ya preparada:</p>
   <pre tabindex="0"><code>{http}</code></pre>
   <p>Esa opción también reintenta las peticiones que cambian datos, salvo que la configures. Revísalo antes de usarla con pagos.</p>

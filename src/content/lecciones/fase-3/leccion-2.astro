@@ -73,7 +73,7 @@ db.SaveChanges();`;
   definition="Entity Framework Core es un ORM de .NET que traduce entre objetos de C# y tablas de una base de datos, genera el SQL y sigue los cambios para guardarlos."
   code={code}
   output={output}
-  warning="No uses carga perezosa (lazy loading) sin pensarlo: acceder a una propiedad dentro de un bucle puede lanzar una consulta en cada vuelta sin que lo veas. Revisa en los registros qué SQL genera tu código."
+  warning="No uses carga perezosa (lazy loading) sin pensarlo: acceder a una propiedad dentro de un bucle puede lanzar una consulta en cada vuelta sin que lo veas. Revisa en los registros (los mensajes que escribe tu programa al trabajar) qué SQL genera tu código."
   quiz={[
     {
       q: 'Vas a mostrar una lista de 500 productos sin modificarlos. ¿Qué conviene?',
@@ -104,6 +104,7 @@ db.SaveChanges();`;
   <h3>Parte 1: EF Core, tracking y migraciones</h3>
   <p>Una <strong>base de datos</strong> relacional guarda la información en tablas, con filas y columnas. Se le pregunta con un lenguaje llamado <strong>SQL</strong>.</p>
   <p><strong>Entity Framework Core</strong> (EF Core) es un <strong>ORM</strong> (traductor entre objetos y tablas). Tú escribes C# y él escribe el SQL. Aquí usamos la versión 8.</p>
+  <p>En C#, una <strong>clase</strong> es un molde que dice qué datos tiene algo. Un <strong>objeto</strong> es cada cosa creada con ese molde.</p>
   <p>Una <strong>entidad</strong> es una clase que se guarda en una tabla. El <strong>DbContext</strong> es la clase que representa tu conexión de trabajo con la base de datos. Cada <code>DbSet</code> representa una tabla.</p>
   <p>Para probar el ejemplo necesitas el paquete <code>Microsoft.EntityFrameworkCore.SqlServer</code> (versión 8) y <strong>LocalDB</strong>, un SQL Server pequeño para desarrollo en Windows. El texto que dice dónde está la base se llama <strong>cadena de conexión</strong>.</p>
 
@@ -119,12 +120,54 @@ db.SaveChanges();`;
     </tbody>
   </table>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="Con tracking: EF Core lee el producto con Stock 10 y recuerda ese valor. Tú lo cambias a 9. Al llamar SaveChanges, compara 10 con 9 y envía un UPDATE.">
+      <defs><marker id="f3-l2-tracking" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="20" y="20" width="250" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="145" y="45" fill="currentColor" font-size="17" text-anchor="middle">1. Lees el producto</text>
+      <text x="145" y="68" fill="currentColor" font-size="17" text-anchor="middle">Stock: 10</text>
+      <rect x="330" y="20" width="250" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="455" y="45" fill="currentColor" font-size="17" text-anchor="middle">2. EF Core anota</text>
+      <text x="455" y="68" fill="currentColor" font-size="17" text-anchor="middle">original: 10</text>
+      <rect x="330" y="160" width="250" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="455" y="185" fill="currentColor" font-size="17" text-anchor="middle">3. Tú cambias</text>
+      <text x="455" y="208" fill="currentColor" font-size="17" text-anchor="middle">Stock: 9</text>
+      <rect x="20" y="160" width="250" height="60" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <text x="145" y="185" fill="var(--on-accent)" font-size="17" text-anchor="middle">4. SaveChanges:</text>
+      <text x="145" y="208" fill="var(--on-accent)" font-size="17" text-anchor="middle">UPDATE Stock = 9</text>
+      <path d="M270 50H325" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-tracking)" />
+      <path d="M455 80V155" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-tracking)" />
+      <path d="M330 190H275" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-tracking)" />
+    </svg>
+    <figcaption>EF Core compara lo que recuerda con lo que tienes ahora.</figcaption>
+  </figure>
+
   <h3>Migraciones</h3>
   <p>Tus clases cambian con el tiempo. Las tablas deben cambiar con ellas. Una <strong>migración</strong> es un archivo de C# que describe ese cambio, por ejemplo "añadir la columna Precio".</p>
   <p>Se usan estos comandos en la <strong>terminal</strong> (la ventana donde escribes órdenes):</p>
   <pre tabindex="0"><code>{migrations}</code></pre>
   <p>Revisa cada migración antes de aplicarla. Renombrar o quitar una columna puede borrar datos.</p>
   <p><code>EnsureCreated</code>, del ejemplo, crea las tablas sin migraciones. Sirve para pruebas; no lo mezcles con migraciones en un proyecto real.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="Cambias una clase, creas una migración que describe el cambio y la aplicas para que cambie la tabla.">
+      <defs><marker id="f3-l2-migracion" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="10" y="70" width="150" height="70" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="85" y="100" fill="currentColor" font-size="17" text-anchor="middle">Cambias la</text>
+      <text x="85" y="123" fill="currentColor" font-size="17" text-anchor="middle">clase C#</text>
+      <rect x="225" y="70" width="150" height="70" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="300" y="100" fill="currentColor" font-size="17" text-anchor="middle">Migración</text>
+      <text x="300" y="123" fill="currentColor" font-size="17" text-anchor="middle">(el cambio)</text>
+      <rect x="440" y="70" width="150" height="70" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="515" y="100" fill="currentColor" font-size="17" text-anchor="middle">Tabla</text>
+      <text x="515" y="123" fill="currentColor" font-size="17" text-anchor="middle">actualizada</text>
+      <path d="M160 105H220" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-migracion)" />
+      <path d="M375 105H435" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-migracion)" />
+      <text x="195" y="55" fill="currentColor" font-size="17" text-anchor="middle">migrations add</text>
+      <text x="405" y="168" fill="currentColor" font-size="17" text-anchor="middle">database update</text>
+    </svg>
+    <figcaption>La migración es el puente entre tu clase y la tabla.</figcaption>
+  </figure>
 
   <h3>Parte 2: cargar relaciones y evitar choques</h3>
   <p>Un cliente tiene pedidos. La propiedad que lleva de uno a otros, como <code>cliente.Pedidos</code>, se llama <strong>propiedad de navegación</strong>. Hay que decidir cuándo traer esos datos.</p>
@@ -142,13 +185,58 @@ db.SaveChanges();`;
   <p><strong>N+1</strong> es hacer 1 consulta para obtener N filas y luego 1 consulta más por cada fila. Con 100 clientes son 101 viajes a la base de datos.</p>
   <p>Este fragmento supone un contexto con las tablas <code>Clientes</code> y <code>Pedidos</code>:</p>
   <pre tabindex="0"><code>{loading}</code></pre>
-  <p><strong>Criterio:</strong> para mostrar datos, usa una proyección (<code>Select</code>). Para modificar cliente y pedidos, usa <code>Include</code>. Si incluyes varias listas y los resultados se multiplican, prueba <code>AsSplitQuery()</code>, que usa varias consultas.</p>
+  <p><strong>Criterio:</strong> para mostrar datos, usa una proyección (<code>Select</code>, que pide solo los datos elegidos). Para modificar cliente y pedidos, usa <code>Include</code>. Si incluyes varias listas y los resultados se multiplican, prueba <code>AsSplitQuery()</code>, que usa varias consultas.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 325" role="img" aria-label="Problema N+1 con tres clientes: una consulta para los clientes y tres más, una por cada cliente, en total cuatro viajes. Con Include: un solo viaje trae clientes y pedidos.">
+      <defs><marker id="f3-l2-n1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="145" y="24" fill="currentColor" font-size="17" text-anchor="middle">Mal: N+1 (4 viajes)</text>
+      <text x="455" y="24" fill="currentColor" font-size="17" text-anchor="middle">Bien: Include (1 viaje)</text>
+      <rect x="15" y="45" width="190" height="40" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="110" y="71" fill="currentColor" font-size="17" text-anchor="middle">clientes</text>
+      <path d="M205 65H265" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-n1)" />
+      <rect x="15" y="100" width="190" height="40" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="110" y="126" fill="currentColor" font-size="17" text-anchor="middle">pedidos de Ana</text>
+      <path d="M205 120H265" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-n1)" />
+      <rect x="15" y="155" width="190" height="40" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="110" y="181" fill="currentColor" font-size="17" text-anchor="middle">pedidos de Luis</text>
+      <path d="M205 175H265" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-n1)" />
+      <rect x="15" y="210" width="190" height="40" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="110" y="236" fill="currentColor" font-size="17" text-anchor="middle">pedidos de Eva</text>
+      <path d="M205 230H265" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-n1)" />
+      <rect x="265" y="45" width="80" height="205" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="305" y="154" fill="currentColor" font-size="17" text-anchor="middle">Base</text>
+      <rect x="385" y="45" width="190" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="480" y="80" fill="currentColor" font-size="17" text-anchor="middle">clientes y</text>
+      <text x="480" y="103" fill="currentColor" font-size="17" text-anchor="middle">sus pedidos</text>
+      <path d="M385 85H350" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-n1)" />
+    </svg>
+    <figcaption>Cada flecha que llega a la base es un viaje.</figcaption>
+  </figure>
 
   <h3>Concurrencia optimista con RowVersion</h3>
   <p>La <strong>concurrencia</strong> es que varias personas trabajen a la vez. La versión <strong>optimista</strong> no bloquea: supone que casi nunca chocan y lo comprueba al guardar.</p>
   <p><code>[Timestamp]</code> crea en SQL Server una columna <code>rowversion</code>. No es una fecha: es un valor que SQL Server cambia solo cada vez que la fila cambia.</p>
   <p>Al actualizar, EF Core añade al SQL la condición "y la versión sigue siendo la que leí".</p>
-  <p>En una aplicación web, lees en una petición y guardas en otra. Envía la versión al navegador, recíbela de vuelta y colócala como valor original:</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 255" role="img" aria-label="EF Core intenta actualizar la fila solo si su versión es 1. La fila ya está en versión 2, así que se actualizan cero filas y EF Core lanza DbUpdateConcurrencyException.">
+      <defs><marker id="f3-l2-rowversion" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="20" y="20" width="250" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="145" y="55" fill="currentColor" font-size="17" text-anchor="middle">Tu UPDATE pide:</text>
+      <text x="145" y="78" fill="currentColor" font-size="17" text-anchor="middle">fila 1 y versión 1</text>
+      <rect x="330" y="20" width="250" height="80" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="455" y="55" fill="currentColor" font-size="17" text-anchor="middle">Fila guardada:</text>
+      <text x="455" y="78" fill="currentColor" font-size="17" text-anchor="middle">fila 1, versión 2</text>
+      <rect x="160" y="165" width="280" height="70" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="300" y="195" fill="currentColor" font-size="17" text-anchor="middle">0 filas cambiadas:</text>
+      <text x="300" y="218" fill="currentColor" font-size="17" text-anchor="middle">excepción de conflicto</text>
+      <path d="M145 100L245 160" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-rowversion)" />
+      <path d="M455 100L355 160" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l2-rowversion)" />
+    </svg>
+    <figcaption>La versión que leíste ya no coincide, por eso no se pisa nada.</figcaption>
+  </figure>
+
+  <p>En una aplicación web, lees en una petición (un mensaje del navegador) y guardas en otra. Envía la versión al navegador, recíbela de vuelta y colócala como valor original:</p>
   <pre tabindex="0"><code>{version}</code></pre>
   <p>Ante un conflicto puedes avisar al usuario, volver a leer y reintentar, o sobrescribir a propósito. Para dinero o existencias, no sobrescribas sin revisar.</p>
 

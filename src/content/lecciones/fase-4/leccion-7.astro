@@ -52,7 +52,7 @@ app.UseHangfireDashboard("/hangfire"); // panel web para vigilarlos
 app.MapPost("/pagar", (IBackgroundJobClient jobs) =>
     jobs.Enqueue<Correo>(c => c.EnviarRecibo(42)));
 
-// Cada día a las 02:00 (hora UTC)
+// Cada día a las 02:00 (UTC, la hora universal de referencia)
 var periodicos = app.Services.GetRequiredService<IRecurringJobManager>();
 periodicos.AddOrUpdate<Informes>("informe-diario", i => i.Generar(), Cron.Daily(2));`;
 
@@ -88,24 +88,114 @@ public class InformeDiario : IJob
   warning="Desde .NET 6, si una excepción (un error) se escapa de ExecuteAsync, por defecto se detiene toda la aplicación. Pon try/catch dentro del bucle, anota el error y continúa con la siguiente vuelta."
   quiz={[
     { q: '¿Qué pasa con un trabajo pendiente guardado solo en memoria si la aplicación se reinicia?', options: ['Se conserva', 'Se ejecuta dos veces', 'Se pierde'], answer: 2, why: 'La memoria se vacía al apagar. Para conservarlo hay que guardarlo, por ejemplo en una base de datos, como hace Hangfire.' },
-    { q: 'Necesitas reintentos automáticos, historial y un panel para ver los trabajos. ¿Qué encaja mejor?', options: ['Hangfire', 'Un BackgroundService sin nada más', 'Un bucle while en el controlador'], answer: 0, why: 'Hangfire guarda los trabajos, los reintenta y trae un panel web.' },
-    { q: '¿Por qué un BackgroundService debe crear un ámbito (scope) para usar DbContext?', options: ['Para ir más rápido', 'Porque vive toda la aplicación y DbContext está pensado para vivir poco', 'Porque DbContext solo funciona en controladores'], answer: 1, why: 'Retener un objeto de vida corta dentro de uno de vida larga causa errores. El ámbito crea uno nuevo y lo libera.' },
+    { q: 'Necesitas reintentos automáticos, historial y un panel para ver los trabajos. ¿Qué encaja mejor?', options: ['Hangfire', 'Un BackgroundService sin nada más', 'Un bucle dentro de la petición'], answer: 0, why: 'Hangfire guarda los trabajos, los reintenta y trae un panel web.' },
+    { q: '¿Por qué un BackgroundService debe crear un ámbito (scope) para usar DbContext?', options: ['Para ir más rápido', 'Porque vive toda la aplicación y DbContext está pensado para vivir poco', 'Porque DbContext solo funciona en páginas web'], answer: 1, why: 'Retener un objeto de vida corta dentro de uno de vida larga causa errores. El ámbito crea uno nuevo y lo libera.' },
   ]}
 >
   <h3>Qué es</h3>
   <p>Cuando alguien usa tu web, envía una <strong>petición</strong> y espera la respuesta. Si dentro de ella generas un informe de un minuto, la persona espera un minuto.</p>
   <p>Un <strong>background job</strong> (trabajo en segundo plano) hace ese trabajo aparte: enviar correos, generar informes, borrar archivos viejos.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="Sin segundo plano la persona espera todo el informe. Con segundo plano recibe respuesta enseguida y el informe se hace después.">
+      <defs><marker id="f4-l7-d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <text x="10" y="25" text-anchor="start" font-weight="bold">Todo en la petición</text>
+        <rect x="10" y="40" width="120" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="70" y="73.5" text-anchor="middle">pide</text>
+        <rect x="130" y="40" width="340" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="300" y="73.5" text-anchor="middle">genera informe (1 min)</text>
+        <rect x="470" y="40" width="120" height="55" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="530" y="73.5" text-anchor="middle" fill="var(--on-accent)">respuesta</text>
+        <text x="10" y="145" text-anchor="start" font-weight="bold">En segundo plano</text>
+        <rect x="10" y="160" width="120" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="70" y="193.5" text-anchor="middle">pide</text>
+        <rect x="130" y="160" width="120" height="55" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="190" y="193.5" text-anchor="middle" fill="var(--on-accent)">respuesta</text>
+        <path d="M70 215V235H276" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l7-d1)" />
+        <rect x="280" y="208" width="310" height="50" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="435" y="239" text-anchor="middle">informe, aparte</text>
+      </g>
+    </svg>
+    <figcaption>Mira cuánto espera la persona en cada caso.</figcaption>
+  </figure>
   <h3>Parte 1: BackgroundService</h3>
   <p><strong>BackgroundService</strong> es una clase incluida en .NET. Heredas de ella (tomas sus capacidades) y escribes el trabajo en <code>ExecuteAsync</code>. La aplicación la arranca y le avisa cuando debe parar mediante un <code>CancellationToken</code> (señal de cancelación).</p>
   <p>El ejemplo necesita el paquete <code>Microsoft.Extensions.Hosting</code>. En una aplicación web ya viene incluido.</p>
-  <p>Si tu tarea usa la base de datos:</p>
+  <p>Si tu tarea usa la base de datos, hay un detalle. En .NET, el objeto que habla con la base de datos se llama <code>DbContext</code> y está pensado para vivir poco. Por eso se crea un <strong>ámbito</strong> (scope): un espacio temporal cuyos objetos se desechan al cerrarlo.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="El servicio vive siempre. En cada vuelta crea un ámbito con un DbContext nuevo y lo desecha al terminar.">
+      <g fill="currentColor" font-size="17">
+        <path d="M10 10H590V200H10Z" fill="none" stroke="currentColor" stroke-width="2" />
+        <text x="300" y="40" text-anchor="middle" font-weight="bold">BackgroundService (vive siempre)</text>
+        <rect x="30" y="65" width="160" height="115" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="110" y="106.5" text-anchor="middle">Vuelta 1</text>
+        <text x="110" y="128.5" text-anchor="middle">DbContext nuevo</text>
+        <text x="110" y="150.5" text-anchor="middle">y se desecha</text>
+        <rect x="220" y="65" width="160" height="115" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="300" y="106.5" text-anchor="middle">Vuelta 2</text>
+        <text x="300" y="128.5" text-anchor="middle">DbContext nuevo</text>
+        <text x="300" y="150.5" text-anchor="middle">y se desecha</text>
+        <rect x="410" y="65" width="160" height="115" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="490" y="106.5" text-anchor="middle">Vuelta 3</text>
+        <text x="490" y="128.5" text-anchor="middle">DbContext nuevo</text>
+        <text x="490" y="150.5" text-anchor="middle">y se desecha</text>
+      </g>
+    </svg>
+    <figcaption>Cada vuelta abre un ámbito, trabaja y lo cierra.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{scope}</code></pre>
   <h3>Parte 2: Hangfire y Quartz</h3>
   <p>Un BackgroundService no guarda trabajos pendientes. Para eso hay librerías.</p>
-  <p><strong>Hangfire</strong> guarda cada trabajo en una base de datos, lo reintenta si falla y ofrece un panel web:</p>
+  <p><strong>Hangfire</strong> guarda cada trabajo en una base de datos (así no se pierde; eso se llama persistencia), lo reintenta si falla y ofrece un panel web:</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 220" role="img" aria-label="El trabajo se guarda en la base de datos, se ejecuta, y si falla vuelve a la espera para reintentarse. Si sale bien queda hecho.">
+      <defs><marker id="f4-l7-d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="40" width="160" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="90" y="67.5" text-anchor="middle">Guardado en</text>
+        <text x="90" y="89.5" text-anchor="middle">la base</text>
+        <path d="M170 72H216" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l7-d3)" />
+        <rect x="220" y="40" width="160" height="65" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="300" y="78.5" text-anchor="middle" fill="var(--on-accent)">Ejecutando</text>
+        <path d="M380 72H436" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l7-d3)" />
+        <rect x="440" y="40" width="150" height="65" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="515" y="78.5" text-anchor="middle">Hecho</text>
+        <text x="408" y="55" text-anchor="middle">bien</text>
+        <path d="M300 105V170H90V109" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l7-d3)" />
+        <text x="200" y="195" text-anchor="middle">falla: se reintenta</text>
+      </g>
+    </svg>
+    <figcaption>El trabajo queda anotado hasta que sale bien o se agotan los intentos.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{hangfire}</code></pre>
   <p><strong>Cron</strong> es una forma corta de escribir horarios. El panel de Hangfire, por defecto, solo se abre desde la misma computadora. Si lo publicas, protégelo con autorización.</p>
   <p><strong>Quartz</strong> (Quartz.NET) se centra en horarios detallados, como "el último viernes de cada mes":</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="La expresión 0 0 2 asterisco asterisco interrogación significa segundo 0, minuto 0, hora 2, cualquier día del mes, cualquier mes y sin fijar el día de la semana.">
+      <g fill="currentColor" font-size="17">
+        <rect x="12" y="20" width="88" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="56" y="53.5" text-anchor="middle">0</text>
+        <rect x="109" y="20" width="88" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="153" y="53.5" text-anchor="middle">0</text>
+        <rect x="206" y="20" width="88" height="55" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="250" y="53.5" text-anchor="middle" fill="var(--on-accent)">2</text>
+        <rect x="303" y="20" width="88" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="347" y="53.5" text-anchor="middle">*</text>
+        <rect x="400" y="20" width="88" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="444" y="53.5" text-anchor="middle">*</text>
+        <rect x="497" y="20" width="88" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="541" y="53.5" text-anchor="middle">?</text>
+        <text x="56" y="105" text-anchor="middle">segundo</text>
+        <text x="153" y="105" text-anchor="middle">minuto</text>
+        <text x="250" y="105" text-anchor="middle">hora</text>
+        <text x="347" y="105" text-anchor="middle">día</text>
+        <text x="444" y="105" text-anchor="middle">mes</text>
+        <text x="541" y="105" text-anchor="middle">día sem.</text>
+        <text x="300" y="155" text-anchor="middle">Resultado: todos los días a las 02:00</text>
+      </g>
+    </svg>
+    <figcaption>En la expresión de Quartz, cada posición es una parte del horario.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{quartz}</code></pre>
   <p>Por defecto Quartz guarda en memoria; para conservar los trabajos hay que configurar su almacenamiento en base de datos.</p>
   <h3>Cómo elegir</h3>

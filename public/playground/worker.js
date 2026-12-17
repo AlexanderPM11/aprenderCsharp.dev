@@ -1,0 +1,20 @@
+// Corre aparte de la página: si el código entra en un bucle infinito, se puede cerrar.
+// Importante: no escuchar mensajes hasta que .NET termine de arrancar, o el arranque se cuelga.
+(async () => {
+  try {
+    const { dotnet } = await import('./_framework/dotnet.js');
+    const { getAssemblyExports, getConfig } = await dotnet.create();
+    const { Runner } = await getAssemblyExports(getConfig().mainAssemblyName);
+
+    addEventListener('message', async ({ data }) => {
+      try {
+        postMessage({ type: 'result', text: await Runner.Run(data.code) });
+      } catch (error) {
+        postMessage({ type: 'result', text: `No se pudo ejecutar: ${error}` });
+      }
+    });
+    postMessage({ type: 'ready' });
+  } catch (error) {
+    postMessage({ type: 'failed', text: String(error) });
+  }
+})();

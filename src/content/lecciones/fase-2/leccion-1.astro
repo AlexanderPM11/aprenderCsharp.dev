@@ -80,6 +80,20 @@ app.MapControllers();              // 8. los endpoints`;
   <p>Cuando abres una dirección, tu navegador envía un mensaje llamado <strong>petición</strong> (en inglés, <em>request</em>). El programa que la recibe es el <strong>servidor</strong>. Lo que devuelve es la <strong>respuesta</strong> (<em>response</em>).</p>
   <p>El idioma de esos mensajes se llama <strong>HTTP</strong>.</p>
   <p>Una <strong>API</strong> es un servidor pensado para que otros programas le pidan datos. Cada dirección que atiende se llama <strong>endpoint</strong> (“punto final”). Por ejemplo, <code>/hola</code>.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 170" role="img" aria-label="El navegador envía una petición al servidor y el servidor devuelve una respuesta." font-size="17">
+      <rect x="20" y="50" width="160" height="80" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+      <text x="100" y="96" text-anchor="middle" fill="currentColor">Navegador</text>
+      <rect x="420" y="50" width="160" height="80" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="500" y="84" text-anchor="middle" fill="currentColor">Servidor</text>
+      <text x="500" y="108" text-anchor="middle" fill="currentColor">(tu API)</text>
+      <path d="M180 70 L418 70 M409 64 L418 70 L409 76" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <path d="M420 112 L182 112 M191 118 L182 112 L191 106" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <text x="300" y="55" text-anchor="middle" fill="currentColor">petición: GET /hola</text>
+      <text x="300" y="140" text-anchor="middle" fill="currentColor">respuesta: &quot;Hola&quot;</text>
+    </svg>
+    <figcaption>Siempre hay dos viajes: la petición va y la respuesta vuelve.</figcaption>
+  </figure>
 
   <h3>Program.cs y hosting</h3>
   <p><code>Program.cs</code> es el archivo por donde empieza tu aplicación. Se lee en tres momentos:</p>
@@ -91,17 +105,57 @@ app.MapControllers();              // 8. los endpoints`;
   <p><strong>Hosting</strong> (“hospedaje”) es la parte que arranca la aplicación, la mantiene encendida y la apaga con orden. También carga la configuración y prepara los registros de lo que ocurre.</p>
   <p>Dentro del hosting trabaja <strong>Kestrel</strong>, el servidor web incluido en ASP.NET Core. Es quien recibe las peticiones.</p>
   <p>El programa sabe en qué <strong>entorno</strong> está: <em>Development</em> (tu computadora) o <em>Production</em> (el servidor real). Así puede mostrar errores detallados solo mientras desarrollas.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 140" role="img" aria-label="Program.cs en tres momentos: preparar con builder, configurar con app y arrancar con app.Run." font-size="17">
+      <rect x="10" y="30" width="160" height="80" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="90" y="64" text-anchor="middle" fill="currentColor">1. Preparar</text>
+      <text x="90" y="88" text-anchor="middle" fill="currentColor">builder</text>
+      <rect x="220" y="30" width="160" height="80" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="300" y="64" text-anchor="middle" fill="currentColor">2. Configurar</text>
+      <text x="300" y="88" text-anchor="middle" fill="currentColor">app</text>
+      <rect x="430" y="30" width="160" height="80" rx="10" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <text x="510" y="64" text-anchor="middle" fill="var(--on-accent)">3. Arrancar</text>
+      <text x="510" y="88" text-anchor="middle" fill="var(--on-accent)">app.Run()</text>
+      <path d="M170 70 L218 70 M209 64 L218 70 L209 76" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <path d="M380 70 L428 70 M419 64 L428 70 L419 76" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+    </svg>
+    <figcaption>Lee Program.cs de arriba abajo en tres momentos.</figcaption>
+  </figure>
 
   <p><strong>Cómo probar el ejemplo:</strong> ejecútalo y abre <code>/hola</code> en el navegador, en la dirección que muestra la consola (la ventana de texto del programa). La “Salida esperada” son las líneas que escribe nuestro código. ASP.NET Core añade además sus propios mensajes.</p>
 
   <h3>Middleware y su orden</h3>
   <p>Un <strong>middleware</strong> (“pieza intermedia”) es un paso por el que pasa la petición. Cada uno puede hacer algo antes, llamar al siguiente con <code>next</code> y hacer algo después.</p>
+  <p>En el ejemplo, <code>context</code> contiene los datos de la petición. <code>await</code> significa “espera a que el siguiente paso termine, sin bloquear el programa”.</p>
   <p>La cadena completa de pasos se llama <strong>pipeline</strong> (“tubería”). El orden en que los escribes es el orden en que se ejecutan.</p>
   <p>Este es un orden habitual. No necesitas todos en cada proyecto:</p>
   <pre tabindex="0"><code>{orden}</code></pre>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 290" role="img" aria-label="Dos órdenes comparados. Bien: primero autenticación, después autorización y por último el endpoint. Mal: la autorización va primero, todavía no sabe quién eres y rechaza la petición." font-size="17">
+      <text x="150" y="30" text-anchor="middle" fill="currentColor">Bien</text>
+      <text x="450" y="30" text-anchor="middle" fill="currentColor">Mal</text>
+      <rect x="40" y="45" width="220" height="50" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="150" y="76" text-anchor="middle" fill="currentColor">1. ¿Quién eres?</text>
+      <rect x="40" y="125" width="220" height="50" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="150" y="156" text-anchor="middle" fill="currentColor">2. ¿Puedes?</text>
+      <rect x="40" y="205" width="220" height="50" rx="10" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <text x="150" y="236" text-anchor="middle" fill="var(--on-accent)">Endpoint</text>
+      <path d="M150 95 L150 123 M156 114 L150 123 L144 114" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <path d="M150 175 L150 203 M156 194 L150 203 L144 194" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <rect x="340" y="45" width="220" height="50" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="450" y="76" text-anchor="middle" fill="currentColor">1. ¿Puedes?</text>
+      <rect x="340" y="125" width="220" height="75" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="450" y="156.5" text-anchor="middle" fill="currentColor">No sé quién eres:</text>
+      <text x="450" y="180.5" text-anchor="middle" fill="currentColor">rechazado</text>
+      <path d="M450 95 L450 123 M456 114 L450 123 L444 114" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <text x="450" y="235" text-anchor="middle" fill="currentColor">El endpoint no se</text>
+      <text x="450" y="259" text-anchor="middle" fill="currentColor">ejecuta</text>
+    </svg>
+    <figcaption>Compara los dos caminos: cambiar el orden cambia el resultado.</figcaption>
+  </figure>
 
   <h3>Parte 2: filtros</h3>
-  <p>Un <strong>filtro</strong> es código que se ejecuta justo antes o después de un endpoint concreto. Ocurre dentro del pipeline, cuando ya se sabe a qué endpoint va la petición.</p>
+  <p>Un <strong>filtro</strong> es código que se ejecuta justo antes o después de los endpoints que tú elijas. Ocurre dentro del pipeline, cuando ya se sabe a qué endpoint va la petición.</p>
   <p>En las <strong>Minimal APIs</strong> (la forma breve de crear endpoints, como en el ejemplo) se llaman <em>endpoint filters</em>.</p>
   <p>Los <strong>Controllers</strong> (clases que agrupan endpoints) tienen varios tipos de filtro, cada uno para un momento:</p>
   <table>
@@ -115,6 +169,25 @@ app.MapControllers();              // 8. los endpoints`;
     </tbody>
   </table>
   <p><strong>Regla para elegir:</strong> si vale para toda la aplicación (errores, registros), usa un middleware. Si es solo para algunos endpoints (revisar sus datos), usa un filtro.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 220" role="img" aria-label="Un middleware está en la entrada y ve las peticiones a /hola y a /pedidos. Un filtro está solo delante de /hola." font-size="17">
+      <rect x="10" y="80" width="130" height="60" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+      <text x="75" y="116" text-anchor="middle" fill="currentColor">Peticiones</text>
+      <rect x="190" y="40" width="150" height="140" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="265" y="116" text-anchor="middle" fill="currentColor">Middleware</text>
+      <rect x="380" y="40" width="80" height="50" rx="10" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <text x="420" y="71" text-anchor="middle" fill="var(--on-accent)">Filtro</text>
+      <rect x="490" y="40" width="100" height="50" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+      <text x="540" y="71" text-anchor="middle" fill="currentColor">/hola</text>
+      <rect x="490" y="130" width="100" height="50" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+      <text x="540" y="161" text-anchor="middle" fill="currentColor">/pedidos</text>
+      <path d="M140 110 L188 110 M179 104 L188 110 L179 116" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <path d="M340 65 L378 65 M369 59 L378 65 L369 71" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <path d="M460 65 L488 65 M479 59 L488 65 L479 71" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+      <path d="M340 155 L488 155 M479 149 L488 155 L479 161" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+    </svg>
+    <figcaption>El middleware está en la puerta común; el filtro, en una puerta concreta.</figcaption>
+  </figure>
 
   <svg slot="diagram" viewBox="0 0 600 270" role="img" aria-label="La petición entra por el middleware A, pasa por el filtro y llega al endpoint. La respuesta vuelve en orden contrario: endpoint, filtro, middleware A.">
     <g fill="var(--surface)" stroke="currentColor" stroke-width="2">

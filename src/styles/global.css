@@ -143,6 +143,10 @@ figure.diagram, section.diagram { margin: 1.75rem 0; overflow-x: auto; }
 .diagram figcaption { margin-top: .5rem; font-size: .875rem; color: var(--muted); text-align: center; }
 .diagram svg { min-width: 30rem; display: block; width: 100%; height: auto; color: var(--text); border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); padding: 1rem; }
 
+.playground textarea { display: block; font: .85rem/1.6 var(--mono); white-space: pre; overflow: auto; resize: vertical; tab-size: 4; }
+.playground .actions { margin: 1rem 0; }
+.playground pre { white-space: pre-wrap; }
+
 fieldset { min-width: 0; border: 1px solid var(--border); border-radius: .75rem; margin: 1.25rem 0; padding: .75rem 1.25rem; }
 legend { font-weight: 600; padding: 0 .35rem; }
 fieldset label { display: block; padding: .4rem .25rem; border-radius: .4rem; cursor: pointer; }

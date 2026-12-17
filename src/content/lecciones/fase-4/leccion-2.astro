@@ -48,13 +48,58 @@ public class Pedido(Guid id)
   <p>"Táctico" se refiere a las piezas concretas que escribes en el código.</p>
   <h3>Entidad</h3>
   <p>Una <strong>entidad</strong> se reconoce por su identidad, normalmente un número o código llamado <strong>Id</strong>. Dos clientes llamados Ana López siguen siendo dos clientes distintos. Un cliente que cambia de nombre sigue siendo el mismo.</p>
-  <p>En C# se suele escribir como una <code>class</code> (un molde para crear objetos). Ojo: C# no compara por el Id solo; si necesitas esa comparación, debes programarla.</p>
+  <p>En C# se suele escribir como una <code>class</code> (un molde para crear objetos). Ojo: C# no sabe solo que dos objetos con el mismo Id son el mismo cliente. Si necesitas compararlos así, debes programarlo.</p>
   <h3>Value object</h3>
   <p>Un <strong>value object</strong> (objeto de valor) no tiene Id. Solo importa lo que contiene: una cantidad de dinero, una fecha, una dirección. Es <strong>inmutable</strong>: no cambia; si quieres otro valor, creas otro objeto.</p>
-  <p>El tipo <code>record</code> de C# compara por contenido, por eso encaja bien. Usa <code>decimal</code> para el dinero, porque no arrastra los errores de redondeo de <code>double</code>.</p>
+  <p>El tipo <code>record</code> de C# compara por contenido, por eso encaja bien. Usa <code>decimal</code> para el dinero, porque no arrastra los errores de redondeo de <code>double</code> (otro tipo de número, pensado para cálculos científicos).</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 230" role="img" aria-label="Dos clientes con el mismo nombre pero distinto Id son distintos. Dos cantidades de 5 dólares son iguales.">
+      <g fill="currentColor" font-size="17">
+        <text x="145" y="28" text-anchor="middle" font-weight="bold">Entidad: manda el Id</text>
+        <text x="455" y="28" text-anchor="middle" font-weight="bold">Valor: manda el contenido</text>
+        <rect x="20" y="45" width="250" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="145" y="78.5" text-anchor="middle">Id 1: Ana López</text>
+        <rect x="20" y="160" width="250" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="145" y="193.5" text-anchor="middle">Id 2: Ana López</text>
+        <text x="145" y="137" text-anchor="middle">son distintas</text>
+        <rect x="330" y="45" width="250" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="455" y="78.5" text-anchor="middle">5 USD</text>
+        <rect x="330" y="160" width="250" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="455" y="193.5" text-anchor="middle">5 USD</text>
+        <text x="455" y="137" text-anchor="middle">son iguales</text>
+      </g>
+    </svg>
+    <figcaption>La pregunta clave: ¿importa cuál es, o solo cuánto vale?</figcaption>
+  </figure>
   <h3>Parte 2: agregados y eventos</h3>
   <p>Un <strong>agregado</strong> es un grupo de objetos que deben ser coherentes entre sí y se cambian juntos. Uno de ellos es la <strong>raíz</strong>: la única puerta para modificar el grupo.</p>
   <p>Una regla que siempre debe ser cierta se llama <strong>invariante</strong>. Aquí: un pedido confirmado no admite más líneas, y no se confirma un pedido vacío.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 230" role="img" aria-label="Estados del pedido: vacío, con líneas y confirmado. No se puede confirmar vacío ni agregar líneas después de confirmar.">
+      <defs><marker id="f4-l2-d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="40" width="150" height="60" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="85" y="76" text-anchor="middle">Vacío</text>
+        <path d="M160 70H216" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l2-d2)" />
+        <rect x="220" y="40" width="160" height="60" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="300" y="76" text-anchor="middle">Con líneas</text>
+        <path d="M380 70H436" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l2-d2)" />
+        <rect x="440" y="40" width="150" height="60" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="515" y="76" text-anchor="middle" fill="var(--on-accent)">Confirmado</text>
+        <text x="190" y="25" text-anchor="middle">agregar</text>
+        <text x="410" y="25" text-anchor="middle">confirmar</text>
+        <path d="M85 100V156" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#f4-l2-d2)" />
+        <rect x="10" y="160" width="220" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="120" y="182.5" text-anchor="middle">No: confirmar</text>
+        <text x="120" y="204.5" text-anchor="middle">un pedido vacío</text>
+        <path d="M515 100V156" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#f4-l2-d2)" />
+        <rect x="370" y="160" width="220" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="480" y="182.5" text-anchor="middle">No: agregar</text>
+        <text x="480" y="204.5" text-anchor="middle">otra línea</text>
+      </g>
+    </svg>
+    <figcaption>El pedido avanza de izquierda a derecha y rechaza lo que rompe sus reglas.</figcaption>
+  </figure>
   <ul>
     <li>Haz los agregados pequeños: cargar y guardar uno grande es lento y provoca choques entre usuarios.</li>
     <li>Un agregado apunta a otro por su Id, no guardando el objeto entero.</li>
@@ -62,6 +107,28 @@ public class Pedido(Guid id)
   </ul>
   <p>Un <strong>evento de dominio</strong> avisa de algo importante que ya pasó, como <code>PedidoConfirmado</code>. El pedido lo anota en una lista. Después de guardar (o justo antes, según el diseño), otra parte del programa lo lee y reacciona: envía un correo o actualiza el inventario.</p>
   <p>Así el pedido no necesita saber nada de correos ni de inventarios.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 200" role="img" aria-label="El pedido produce el evento PedidoConfirmado, y dos partes reaccionan: correo e inventario.">
+      <defs><marker id="f4-l2-d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="70" width="120" height="60" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="70" y="106" text-anchor="middle">Pedido</text>
+        <path d="M130 100H176" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l2-d3)" />
+        <rect x="180" y="70" width="210" height="60" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="285" y="95" text-anchor="middle" fill="var(--on-accent)">Evento:</text>
+        <text x="285" y="117" text-anchor="middle" fill="var(--on-accent)">PedidoConfirmado</text>
+        <path d="M390 85L446 50" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l2-d3)" />
+        <path d="M390 115L446 150" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l2-d3)" />
+        <rect x="450" y="20" width="140" height="60" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="520" y="45" text-anchor="middle">Enviar</text>
+        <text x="520" y="67" text-anchor="middle">correo</text>
+        <rect x="450" y="120" width="140" height="60" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="520" y="145" text-anchor="middle">Actualizar</text>
+        <text x="520" y="167" text-anchor="middle">inventario</text>
+      </g>
+    </svg>
+    <figcaption>El pedido solo anuncia. Quien esté interesado reacciona.</figcaption>
+  </figure>
   <h3>Cuándo usarlo</h3>
   <p><strong>A favor:</strong> las reglas están en un solo sitio y son fáciles de probar. <strong>En contra:</strong> más clases y más esfuerzo de diseño. <strong>Criterio:</strong> úsalo en las partes con reglas complejas. Para una tabla que solo se lee y se edita, no hace falta.</p>
   <svg slot="diagram" viewBox="0 0 600 280" role="img" aria-label="El agregado Pedido. Desde fuera solo se habla con la raíz Pedido, que contiene las líneas con su precio como value object. Al confirmarse, el pedido produce el evento PedidoConfirmado, que otras partes escuchan.">

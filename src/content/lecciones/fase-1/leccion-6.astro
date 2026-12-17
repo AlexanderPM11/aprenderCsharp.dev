@@ -115,11 +115,47 @@ var texto2 = await LeerAsync("datos.txt");`;
     <li><code>async</code> marca un método que puede esperar.</li>
     <li><code>await</code> significa «espera este resultado sin bloquear el hilo».</li>
   </ul>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Comparación de un hilo. Bloqueado: pide el café y se queda parado esperando hasta que llega. Asíncrono: pide el café, mientras tanto lee, y continúa cuando el café está listo.">
+      <defs>
+        <marker id="f1-l6-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="10" y="22" text-anchor="start" font-weight="700">Bloqueando el hilo</text>
+        <rect x="10" y="36" width="120" height="50" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="70" y="67">pide café</text>
+        <rect x="134" y="36" width="336" height="50" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="302" y="67">parado, sin hacer nada</text>
+        <rect x="474" y="36" width="116" height="50" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="532" y="67">sigue</text>
+        <text x="10" y="134" text-anchor="start" font-weight="700">Con await</text>
+        <rect x="10" y="148" width="120" height="50" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="70" y="179">pide café</text>
+        <rect x="134" y="148" width="336" height="50" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="302" y="179">libre: atiende otra cosa</text>
+        <rect x="474" y="148" width="116" height="50" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="532" y="179">sigue</text>
+        <path d="M20 224L580 224" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-a1)" />
+        <text x="300" y="246">tiempo</text>
+      </g>
+    </svg>
+    <figcaption>La espera dura lo mismo. La diferencia es si el hilo queda libre.</figcaption>
+  </figure>
   <p>Por costumbre, los métodos asíncronos terminan su nombre en <code>Async</code>.</p>
+  <p>En el ejemplo principal, <code>CancellationToken.None</code> significa «esto no se va a cancelar» y <code>using</code> libera un objeto cuando ya no se necesita.</p>
   <p><code>Task.Delay(500)</code> simula una espera de 500 milisegundos, medio segundo.</p>
   <p>Si dos trabajos no dependen entre sí, inícialos primero y espéralos juntos:</p>
   <pre tabindex="0"><code>{juntas}</code></pre>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="Uno tras otro: el café tarda 300 milisegundos y después el pan otros 300, total 600. Juntos con WhenAll: café y pan avanzan a la vez y el total es 300.">
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="10" y="22" text-anchor="start" font-weight="700">Una tras otra: 600 ms</text>
+        <rect x="10" y="36" width="270" height="40" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="145" y="62">café 300 ms</text>
+        <rect x="284" y="36" width="270" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="419" y="62">pan 300 ms</text>
+        <text x="10" y="118" text-anchor="start" font-weight="700">Juntas con WhenAll: 300 ms</text>
+        <rect x="10" y="132" width="270" height="40" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="145" y="158">café 300 ms</text>
+        <rect x="10" y="176" width="270" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="145" y="202">pan 300 ms</text>
+        <path d="M284 126L284 222" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" />
+        <text x="296" y="180" text-anchor="start">aquí ya están los dos</text>
+      </g>
+    </svg>
+    <figcaption>Si no dependen entre sí, empiézalas juntas y ahorras tiempo.</figcaption>
+  </figure>
   <h3>Task vs ValueTask</h3>
   <p><code>Task</code> es un objeto, y crear objetos consume un poco de memoria. <code>ValueTask</code> puede evitar ese gasto cuando el resultado muchas veces ya está listo.</p>
   <p>El ejemplo usa una <strong>caché</strong>: un lugar donde se guarda una copia para no buscar dos veces.</p>
@@ -133,12 +169,52 @@ var texto2 = await LeerAsync("datos.txt");`;
   </table>
   <p>Regla para elegir: usa <code>Task</code>. Cambia a <code>ValueTask</code> solo si mediste el programa y ese gasto de memoria importa.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 220" role="img" aria-label="El método pregunta si el precio está en la caché. Si está, lo devuelve al instante, sin crear una tarea nueva. Si no está, espera la búsqueda lenta, lo guarda y lo devuelve.">
+      <defs>
+        <marker id="f1-l6-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="170" y="12" width="260" height="50" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="300" y="43" font-weight="700">¿está en la caché?</text>
+        <path d="M230 62L150 140" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-a3)" />
+        <path d="M370 62L450 140" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-a3)" />
+        <text x="160" y="102">Sí</text>
+        <text x="442" y="102">No</text>
+        <rect x="20" y="146" width="260" height="62" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="150" y="172">devuelve ya</text><text x="150" y="194">sin crear tarea</text>
+        <rect x="320" y="146" width="260" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="450" y="172">busca (lento)</text><text x="450" y="194">y guarda</text>
+      </g>
+    </svg>
+    <figcaption>ValueTask ayuda cuando casi siempre se toma el camino rápido.</figcaption>
+  </figure>
   <h3>Parte 2: CancellationToken</h3>
   <p>Un <code>CancellationToken</code> es una señal para avisar que un trabajo ya no interesa. Por ejemplo, la persona cerró la página.</p>
   <p><code>CancellationTokenSource</code> crea la señal y la activa. El <code>Token</code> es lo que entregas a las funciones.</p>
   <p>La cancelación es <strong>cooperativa</strong>: solo avisa. El código debe pasar el token hacia abajo o revisarlo con <code>token.ThrowIfCancellationRequested()</code>.</p>
   <p>Al cancelarse salta una <strong>excepción</strong>, que es un error que interrumpe el flujo normal. La atrapas con <code>try</code> y <code>catch</code>.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 200" role="img" aria-label="Línea de tiempo de la cancelación. En el milisegundo 0 empieza el pedido. En el 100 se activa la señal y la tarea se detiene con una excepción. El final previsto en el 500 nunca ocurre.">
+      <defs>
+        <marker id="f1-l6-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <path d="M60 90L170 90" stroke="currentColor" stroke-width="6" fill="none" />
+        <path d="M170 90L540 90" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" />
+        <circle cx="60" cy="90" r="10" fill="var(--accent)" />
+        <circle cx="170" cy="90" r="10" fill="var(--accent)" />
+        <circle cx="540" cy="90" r="10" fill="var(--muted)" />
+        <text x="60" y="56">0 ms</text>
+        <text x="170" y="56">100 ms</text>
+        <text x="540" y="56">500 ms</text>
+        <text x="60" y="130">empieza</text>
+        <text x="200" y="130" font-weight="700">se cancela</text>
+        <text x="510" y="130">no se llega</text>
+        <path d="M200 142L200 158" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-a4)" />
+        <rect x="110" y="162" width="180" height="34" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="200" y="185">va al catch</text>
+      </g>
+    </svg>
+    <figcaption>La señal llega antes de que termine el trabajo, y el trabajo obedece.</figcaption>
+  </figure>
   <h3>ConfigureAwait</h3>
   <p>Algunos programas tienen un <strong>contexto de sincronización</strong>: una regla que dice «el código debe continuar en este hilo». Pasa en aplicaciones de ventanas, porque solo un hilo puede cambiar la pantalla.</p>
   <p>Por defecto, <code>await</code> intenta volver a ese contexto. <code>ConfigureAwait(false)</code> dice: «no hace falta volver».</p>
@@ -149,6 +225,25 @@ var texto2 = await LeerAsync("datos.txt");`;
     <li>En ASP.NET Core (la herramienta de .NET para crear sitios web) no hay ese contexto, así que normalmente no se necesita.</li>
   </ul>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Después de await en una aplicación de ventanas hay dos caminos. Sin ConfigureAwait o con true, el código vuelve al hilo de la pantalla. Con false, continúa en cualquier hilo libre.">
+      <defs>
+        <marker id="f1-l6-a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="200" y="10" width="200" height="50" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" /><text x="300" y="41" font-weight="700" fill="var(--on-accent)">await ...</text>
+        <path d="M240 60L150 130" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-a5)" />
+        <path d="M360 60L450 130" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-a5)" />
+        <text x="130" y="92">normal</text>
+        <text x="460" y="92">con false</text>
+        <rect x="20" y="134" width="260" height="62" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="150" y="160">vuelve al mismo</text><text x="150" y="182">contexto</text>
+        <rect x="320" y="134" width="260" height="62" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="450" y="160">sigue en cualquier</text><text x="450" y="182">hilo libre</text>
+        <text x="150" y="228">puede tocar la pantalla</text>
+        <text x="450" y="228">no debe tocarla</text>
+      </g>
+    </svg>
+    <figcaption>ConfigureAwait(false) significa: no necesito volver al hilo de antes.</figcaption>
+  </figure>
   <h3>Deadlocks y por qué no usar .Result</h3>
   <p>Un <strong>deadlock</strong> (bloqueo mutuo) ocurre cuando dos partes se esperan entre sí y ninguna avanza.</p>
   <pre tabindex="0"><code>{bloqueo}</code></pre>

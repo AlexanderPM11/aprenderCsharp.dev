@@ -3,6 +3,8 @@
 // Slots: por defecto = explicación; "diagram" = SVG (opcional).
 import { Code } from 'astro:components';
 import Question from './Question.astro';
+import Playground from './Playground.astro';
+import { RUNNABLE } from '../data/runnable.js';
 const { objectives, analogy, definition, code, output, warning, quiz } = Astro.props;
 
 // Lenguaje para colorear el ejemplo, según cómo empieza.
@@ -11,6 +13,8 @@ const lang = /^--/.test(code) ? 'sql'
   : /^# .*\.yml/.test(code) ? 'yaml'
   : /^#/.test(code) ? 'bash'
   : 'csharp';
+
+const runnable = RUNNABLE.includes(Astro.url.pathname.replace(/^\/|\/$/g, ''));
 ---
 <section>
   <h2>Qué vas a aprender</h2>
@@ -37,6 +41,7 @@ const lang = /^--/.test(code) ? 'sql'
   <div id="codigo"><Code code={code.trimEnd()} lang={lang} theme="github-dark-high-contrast" /></div>
   {output && (<><h3>Salida esperada</h3><pre tabindex="0"><code>{output}</code></pre></>)}
 </section>
+{runnable && <Playground code={code.trimEnd()} />}
 {Astro.slots.has('diagram') && (
   <section class="diagram">
     <h2>Diagrama</h2>

@@ -1,0 +1,19 @@
+---
+// Editor para probar el ejemplo. El compilador solo se descarga al pulsar "Ejecutar".
+const { code } = Astro.props;
+---
+<section class="card playground" data-playground>
+  <h2>Pruébalo tú</h2>
+  <p class="muted">Cambia el código y pulsa Ejecutar. La primera vez se descarga el compilador (varios megas) y puede tardar.</p>
+  <label for="editor">Tu código</label>
+  <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" rows={code.split('\n').length + 1}>{code}</textarea>
+  <div class="actions">
+    <button type="button" data-run>▶ Ejecutar</button>
+    <button type="button" class="secondary" data-restore>Restablecer</button>
+    <span class="muted" role="status" data-run-status></span>
+  </div>
+  <pre tabindex="0" aria-label="Resultado" aria-live="polite" data-run-output hidden></pre>
+</section>
+<script>
+  import '../scripts/playground.js';
+</script>

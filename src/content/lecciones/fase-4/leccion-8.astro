@@ -64,25 +64,116 @@ const probar = String.raw`curl.exe -X POST http://localhost:5000/pedidos/7/envia
   <p>En la web normal, el <strong>cliente</strong> (tu navegador) pregunta y el <strong>servidor</strong> (el programa que atiende) responde. El servidor no habla primero.</p>
   <p>Para un chat o el estado de un envío, podrías preguntar cada dos segundos (se llama <strong>polling</strong>). Casi siempre la respuesta es "nada nuevo".</p>
   <p><strong>Tiempo real</strong> significa que el aviso llega casi al instante.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="Con polling el navegador pregunta tres veces y solo la última trae novedad. Con SignalR la conexión queda abierta y el servidor avisa una vez.">
+      <defs><marker id="f4-l8-d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <text x="10" y="25" text-anchor="start" font-weight="bold">Polling: preguntar</text>
+        <rect x="10" y="40" width="180" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="100" y="73.5" text-anchor="middle">¿algo? no</text>
+        <rect x="210" y="40" width="180" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="300" y="73.5" text-anchor="middle">¿algo? no</text>
+        <rect x="410" y="40" width="180" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="500" y="73.5" text-anchor="middle">¿algo? ¡sí!</text>
+        <text x="10" y="150" text-anchor="start" font-weight="bold">SignalR: esperar el aviso</text>
+        <rect x="10" y="170" width="130" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="75" y="208.5" text-anchor="middle">conectar</text>
+        <path d="M140 202H430" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="285" y="190" text-anchor="middle">conexión abierta</text>
+        <path d="M430 202H456" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d1)" />
+        <rect x="460" y="170" width="130" height="65" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="525" y="197.5" text-anchor="middle" fill="var(--on-accent)">aviso:</text>
+        <text x="525" y="219.5" text-anchor="middle" fill="var(--on-accent)">Enviado</text>
+      </g>
+    </svg>
+    <figcaption>Arriba hay muchas preguntas inútiles; abajo, un solo aviso.</figcaption>
+  </figure>
   <h3>Cómo lo hace SignalR</h3>
-  <p>SignalR usa <strong>WebSockets</strong> cuando se puede: una conexión que queda abierta y permite hablar en ambos sentidos. Si no está disponible, usa otras técnicas automáticamente (Server-Sent Events o long polling).</p>
+  <p>SignalR usa <strong>WebSockets</strong> cuando se puede: una conexión que queda abierta y permite hablar en ambos sentidos. Si no está disponible, usa otras técnicas automáticamente: <strong>Server-Sent Events</strong> (el servidor va enviando avisos por una respuesta que no se cierra) o <strong>long polling</strong> (el cliente pregunta y el servidor tarda en contestar hasta que hay novedades).</p>
   <ul>
     <li><strong>Hub</strong> (centro de conexiones): la clase del servidor que los clientes llaman.</li>
     <li><strong>ConnectionId</strong>: el identificador de cada conexión.</li>
     <li><strong>Grupo</strong>: varias conexiones que reciben lo mismo.</li>
     <li><strong>IHubContext</strong>: permite enviar mensajes desde fuera del hub, por ejemplo tras guardar un cambio.</li>
   </ul>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="El navegador llama a Seguir 7 y entra al grupo pedido-7. Más tarde la API usa IHubContext para avisar a ese grupo.">
+      <defs><marker id="f4-l8-d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="40" width="160" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="90" y="78.5" text-anchor="middle">Navegador</text>
+        <path d="M170 72H406" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d2)" />
+        <text x="290" y="58" text-anchor="middle">1. Seguir(7)</text>
+        <rect x="410" y="40" width="180" height="65" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="500" y="67.5" text-anchor="middle">Hub: entra en</text>
+        <text x="500" y="89.5" text-anchor="middle">pedido-7</text>
+        <rect x="410" y="180" width="180" height="65" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="500" y="207.5" text-anchor="middle" fill="var(--on-accent)">API usa</text>
+        <text x="500" y="229.5" text-anchor="middle" fill="var(--on-accent)">IHubContext</text>
+        <text x="400" y="217" text-anchor="end">2. se envía</text>
+        <path d="M500 180V150H90V109" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d2)" />
+        <text x="290" y="140" text-anchor="middle">3. EstadoCambiado</text>
+      </g>
+    </svg>
+    <figcaption>Sigue los números: primero se une al grupo y después llega el aviso.</figcaption>
+  </figure>
   <p><code>Clients.All</code> envía a todos, <code>Clients.Caller</code> (dentro del hub) a quien llamó, <code>Clients.Group</code> a un grupo y <code>Clients.User</code> a un usuario que inició sesión.</p>
   <h3>La parte del navegador</h3>
   <p>Este archivo usa HTML y JavaScript, los lenguajes de las páginas web:</p>
   <pre tabindex="0"><code>{cliente}</code></pre>
   <h3>Probarlo</h3>
-  <p>Crea el proyecto con <code>dotnet new web</code>, copia el ejemplo en <code>Program.cs</code> y la página en <code>wwwroot/index.html</code>. Ejecuta con <code>dotnet run --urls http://localhost:5000</code> y abre esa dirección. En otra terminal:</p>
+  <p>Crea el proyecto con <code>dotnet new web</code>, copia el ejemplo en <code>Program.cs</code> y la página en <code>wwwroot/index.html</code>. Ejecuta con <code>dotnet run --urls http://localhost:5000</code> y abre esa dirección. En otra terminal (la ventana donde escribes comandos), usa <code>curl</code>, un programa que hace peticiones. <code>POST</code> es el tipo de petición que pide hacer un cambio:</p>
   <pre tabindex="0"><code>{probar}</code></pre>
   <p>El texto de la página cambia de "Pendiente" a "Enviado" sin recargar.</p>
   <h3>Cortes y varios servidores</h3>
   <p>SignalR no guarda los mensajes. Guarda el estado en tu base de datos y, al reconectar, vuelve a consultarlo. Los grupos tampoco sobreviven a una reconexión: hay que unirse de nuevo.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="La conexión se corta, se reconecta, se vuelve a unir al grupo y se consulta el estado actual.">
+      <defs><marker id="f4-l8-d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="55" width="120" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="70" y="93.5" text-anchor="middle">Se corta</text>
+        <path d="M130 87H156" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d3)" />
+        <rect x="160" y="55" width="130" height="65" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="225" y="82.5" text-anchor="middle">Vuelve a</text>
+        <text x="225" y="104.5" text-anchor="middle">conectar</text>
+        <path d="M290 87H316" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d3)" />
+        <rect x="320" y="55" width="120" height="65" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="380" y="82.5" text-anchor="middle">Seguir(7)</text>
+        <text x="380" y="104.5" text-anchor="middle">otra vez</text>
+        <path d="M440 87H466" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d3)" />
+        <rect x="470" y="55" width="120" height="65" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="530" y="82.5" text-anchor="middle" fill="var(--on-accent)">Consultar</text>
+        <text x="530" y="104.5" text-anchor="middle" fill="var(--on-accent)">estado</text>
+        <text x="300" y="165" text-anchor="middle">lo que pasó durante el corte no se repite</text>
+      </g>
+    </svg>
+    <figcaption>Volver a conectarse no basta: hay que unirse otra vez y pedir el estado.</figcaption>
+  </figure>
   <p>Con varios servidores, cada uno solo conoce sus propias conexiones. Se usa un <strong>backplane</strong> (un puente común, por ejemplo Redis, una base de datos en memoria) o Azure SignalR Service, un servicio en la nube de Microsoft.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="Dos servidores, cada uno con sus navegadores, unidos por un backplane que reparte los mensajes entre ellos.">
+      <defs><marker id="f4-l8-d4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="200" y="10" width="200" height="60" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="300" y="35" text-anchor="middle" fill="var(--on-accent)">Backplane</text>
+        <text x="300" y="57" text-anchor="middle" fill="var(--on-accent)">(el puente)</text>
+        <path d="M240 70L150 116" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d4)" />
+        <path d="M360 70L450 116" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l8-d4)" />
+        <rect x="40" y="120" width="200" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="140" y="153.5" text-anchor="middle">Servidor A</text>
+        <rect x="360" y="120" width="200" height="55" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="460" y="153.5" text-anchor="middle">Servidor B</text>
+        <path d="M140 175V205" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M460 175V205" fill="none" stroke="currentColor" stroke-width="2" />
+        <rect x="40" y="205" width="200" height="45" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="140" y="233.5" text-anchor="middle">Navegador 1</text>
+        <rect x="360" y="205" width="200" height="45" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="460" y="233.5" text-anchor="middle">Navegador 2</text>
+      </g>
+    </svg>
+    <figcaption>El puente lleva el aviso al servidor que tiene tu conexión.</figcaption>
+  </figure>
   <p><strong>A favor:</strong> avisos inmediatos. <strong>En contra:</strong> conexiones abiertas que consumen recursos y complican el crecimiento. <strong>Criterio:</strong> úsalo si el retraso molesta (chat, seguimiento en vivo). Si basta con actualizar al recargar o cada varios minutos, no lo necesitas.</p>
   <svg slot="diagram" viewBox="0 0 600 240" role="img" aria-label="El servidor con el hub mantiene conexiones abiertas con tres navegadores. Dos están en el grupo del pedido 7 y reciben el aviso; el tercero no.">
     <g fill="var(--soft)" stroke="currentColor" stroke-width="2">

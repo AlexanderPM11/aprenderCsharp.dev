@@ -114,14 +114,56 @@ class Avion : IVolador
 
   <h3>Parte 1: encapsulamiento, herencia y composición</h3>
   <p><strong>Encapsulamiento</strong> es esconder los detalles de un objeto y permitir cambios solo por caminos controlados.</p>
-  <p><code>private</code> significa «solo se usa dentro de la clase». <code>public</code> significa «se puede usar desde fuera».</p>
+  <p><code>private</code> significa «solo se usa dentro de la clase». <code>public</code> significa «se puede usar desde fuera». <code>void</code> indica que un método no devuelve ningún resultado.</p>
   <pre tabindex="0"><code>{encapsular}</code></pre>
   <p><code>decimal</code> es el tipo recomendado para dinero. <code>throw</code> detiene la operación y avisa de un error.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 220" role="img" aria-label="Un objeto Cuenta protege su saldo. El código de fuera puede llamar al método Depositar, que comprueba la regla y cambia el saldo. Intentar cambiar el saldo directamente está bloqueado.">
+      <defs>
+        <marker id="f1-l2-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="10" y="30" width="170" height="52" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="95" y="62">Depositar(100)</text>
+        <rect x="10" y="140" width="170" height="52" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="95" y="172">Saldo = 999</text>
+        <rect x="260" y="10" width="330" height="200" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+        <text x="425" y="36" font-weight="700">Objeto Cuenta</text>
+        <rect x="280" y="50" width="130" height="66" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="345" y="78">revisa</text><text x="345" y="100">monto &gt; 0</text>
+        <rect x="470" y="56" width="100" height="52" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="520" y="77">Saldo</text><text x="520" y="99">100</text>
+        <path d="M180 56L276 74" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a1)" />
+        <path d="M410 82L466 82" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a1)" />
+        <path d="M180 166L256 166" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a1)" />
+        <text x="222" y="154" font-weight="700">✗</text>
+        <text x="425" y="170">no compila</text>
+      </g>
+    </svg>
+    <figcaption>Desde fuera solo se entra por la puerta: el método que revisa las reglas.</figcaption>
+  </figure>
   <p><strong>Herencia</strong> es crear una clase a partir de otra. La clase hija recibe lo que tiene la clase padre. Se escribe con dos puntos: <code>class Perro : Animal</code>. Expresa la idea «es un».</p>
   <p><strong>Composición</strong> es construir un objeto con otros objetos como piezas. Expresa la idea «tiene un».</p>
   <pre tabindex="0"><code>{composicion}</code></pre>
+  <p><code>class Auto(Motor motor)</code> significa que, para crear un auto, hay que entregarle un motor.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 230" role="img" aria-label="Comparación. Herencia: Perro es un Animal, con una flecha de Perro hacia Animal. Composición: Auto tiene un Motor, dibujado como una pieza dentro del Auto.">
+      <defs>
+        <marker id="f1-l2-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="135" y="22" font-weight="700">Herencia: es un</text>
+        <text x="465" y="22" font-weight="700">Composición: tiene un</text>
+        <rect x="60" y="40" width="150" height="50" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="135" y="71">Animal</text>
+        <rect x="60" y="160" width="150" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="135" y="191">Perro</text>
+        <path d="M135 160L135 94" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a2)" />
+        <text x="190" y="132">es un</text>
+        <rect x="360" y="40" width="210" height="170" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+        <text x="465" y="72">Auto</text>
+        <rect x="390" y="100" width="150" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="465" y="135">Motor</text><text x="465" y="157">(una pieza)</text>
+        <path d="M300 20L300 215" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" />
+      </g>
+    </svg>
+    <figcaption>Herencia responde «es un». Composición responde «tiene un».</figcaption>
+  </figure>
   <table>
     <thead><tr><th></th><th>Herencia</th><th>Composición</th></tr></thead>
     <tbody>
@@ -134,9 +176,28 @@ class Avion : IVolador
 
   <h3>Parte 2: polimorfismo, clases abstractas e interfaces</h3>
   <p><strong>Polimorfismo</strong> significa «muchas formas». La misma orden produce un resultado distinto según el objeto que la recibe.</p>
-  <p>En el ejemplo de abajo, el bucle <code>foreach</code> (una repetición que recorre una lista) pide el sonido sin saber si es un perro o un gato. Cada uno responde a su manera.</p>
+  <p>En el ejemplo de código principal, más abajo, el bucle <code>foreach</code> (una repetición que recorre una lista) pide el sonido sin saber si es un perro o un gato. Cada uno responde a su manera.</p>
   <p><code>override</code> significa «reemplazo lo que definió el padre». El padre lo permite con <code>abstract</code> (el hijo está obligado a escribirlo) o con <code>virtual</code> (hay una versión por defecto y el hijo puede cambiarla).</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="El bucle foreach da dos vueltas con la misma instrucción, animal.Presentarse. En la primera vuelta animal es un Perro y se muestra guau. En la segunda es un Gato y se muestra miau.">
+      <defs>
+        <marker id="f1-l2-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="150" y="10" width="300" height="46" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" /><text x="300" y="39" font-weight="700" fill="var(--on-accent)">animal.Presentarse()</text>
+        <path d="M220 56L150 96" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a3)" />
+        <path d="M380 56L450 96" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a3)" />
+        <rect x="40" y="100" width="220" height="50" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="150" y="131">Vuelta 1: Perro</text>
+        <rect x="340" y="100" width="220" height="50" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="450" y="131">Vuelta 2: Gato</text>
+        <path d="M150 150L150 164" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a3)" />
+        <path d="M450 150L450 164" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a3)" />
+        <rect x="40" y="168" width="220" height="36" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="150" y="192">Soy un Perro: guau</text>
+        <rect x="340" y="168" width="220" height="36" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="450" y="192">Soy un Gato: miau</text>
+      </g>
+    </svg>
+    <figcaption>La instrucción no cambia. Cambia el objeto, y con él la respuesta.</figcaption>
+  </figure>
   <p>Una <strong>clase abstracta</strong> es un molde incompleto. No puedes crear un <code>new Animal()</code>: solo sirve para que otras clases la completen.</p>
   <p>Una <strong>interfaz</strong> es un contrato: una lista de cosas que una clase promete saber hacer. Por costumbre su nombre empieza con <code>I</code>.</p>
   <pre tabindex="0"><code>{interfaces}</code></pre>
@@ -152,6 +213,29 @@ class Avion : IVolador
   </table>
   <p>Regla para elegir: si varias clases de la misma familia comparten datos y código, usa una clase abstracta. Si solo quieres asegurar una capacidad, usa una interfaz.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="A la izquierda, una familia: la clase abstracta Animal con sus hijos Perro y Gato. A la derecha, una capacidad: la interfaz IVolador que cumplen Pato y Avion, que no son familia.">
+      <defs>
+        <marker id="f1-l2-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="145" y="22" font-weight="700">Familia</text>
+        <text x="455" y="22" font-weight="700">Capacidad</text>
+        <rect x="55" y="40" width="180" height="66" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="145" y="68" font-weight="700">Animal</text><text x="145" y="90">(abstracta)</text>
+        <rect x="15" y="170" width="120" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="75" y="201">Perro</text>
+        <rect x="155" y="170" width="120" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="215" y="201">Gato</text>
+        <path d="M75 170L115 110" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a4)" />
+        <path d="M215 170L175 110" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-a4)" />
+        <rect x="365" y="40" width="180" height="66" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="455" y="68" font-weight="700">IVolador</text><text x="455" y="90">(interfaz)</text>
+        <rect x="325" y="170" width="120" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="385" y="201">Pato</text>
+        <rect x="465" y="170" width="120" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="525" y="201">Avion</text>
+        <path d="M385 170L425 110" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l2-a4)" />
+        <path d="M525 170L485 110" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l2-a4)" />
+        <path d="M300 30L300 225" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" />
+      </g>
+    </svg>
+    <figcaption>Clase abstracta: comparten familia. Interfaz: comparten una habilidad.</figcaption>
+  </figure>
   <svg slot="diagram" viewBox="0 0 600 250" role="img" aria-label="Animal es una clase abstracta en la parte de arriba. Perro y Gato heredan de ella, con flechas que apuntan hacia Animal. Perro responde guau y Gato responde miau a la misma orden Sonido.">
     <defs>
       <marker id="f1-l2-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">

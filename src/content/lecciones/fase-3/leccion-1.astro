@@ -110,7 +110,34 @@ EXEC PedidosDeCliente @ClienteId = 1;`;
       <tr><td><code>CROSS JOIN</code></td><td>Cada fila de una con cada fila de la otra.</td></tr>
     </tbody>
   </table>
-  <p>En el ejemplo, <code>COUNT</code> cuenta, <code>SUM</code> suma y <code>GROUP BY</code> hace esos cálculos por cada cliente.</p>
+  <p>En el ejemplo, <code>COUNT</code> cuenta, <code>SUM</code> suma y <code>GROUP BY</code> hace esos cálculos por cada cliente. <code>AS</code> pone otro nombre, e <code>ISNULL</code> cambia un NULL por otro valor.</p>
+  <p><code>SET NOCOUNT ON</code> evita los avisos de "filas afectadas". <code>BEGIN</code> y <code>END</code> marcan dónde empieza y termina un bloque.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 245" role="img" aria-label="LEFT JOIN. La tabla Clientes tiene a Ana con Id 1 y Luis con Id 2. La tabla Pedidos tiene los pedidos 10 y 11, ambos del cliente 1. El resultado son tres filas: Ana con 10, Ana con 11 y Luis con NULL.">
+      <defs><marker id="f3-l1-join" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="75" y="24" fill="currentColor" font-size="17" text-anchor="middle">Clientes</text>
+      <rect x="15" y="40" width="120" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="75" y="66" fill="currentColor" font-size="17" text-anchor="middle">1 · Ana</text>
+      <rect x="15" y="90" width="120" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="75" y="116" fill="currentColor" font-size="17" text-anchor="middle">2 · Luis</text>
+      <text x="260" y="24" fill="currentColor" font-size="17" text-anchor="middle">Pedidos</text>
+      <rect x="180" y="40" width="160" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="260" y="66" fill="currentColor" font-size="17" text-anchor="middle">10 · cliente 1</text>
+      <rect x="180" y="90" width="160" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="260" y="116" fill="currentColor" font-size="17" text-anchor="middle">11 · cliente 1</text>
+      <text x="495" y="24" fill="currentColor" font-size="17" text-anchor="middle">Resultado</text>
+      <rect x="410" y="40" width="170" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="495" y="66" fill="currentColor" font-size="17" text-anchor="middle">Ana · 10</text>
+      <rect x="410" y="90" width="170" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="495" y="116" fill="currentColor" font-size="17" text-anchor="middle">Ana · 11</text>
+      <rect x="410" y="140" width="170" height="40" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="495" y="166" fill="currentColor" font-size="17" text-anchor="middle">Luis · NULL</text>
+      <path d="M348 85H400" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-join)" />
+      <text x="300" y="220" fill="currentColor" font-size="17" text-anchor="middle">Se unen si el cliente del pedido = Id del cliente</text>
+    </svg>
+    <figcaption>Luis no tiene pedidos, pero LEFT JOIN lo conserva y rellena con NULL.</figcaption>
+  </figure>
 
   <h3>Índices: clustered y non-clustered</h3>
   <p>Un <strong>índice</strong> es una estructura ordenada que permite encontrar filas sin leer toda la tabla.</p>
@@ -119,12 +146,38 @@ EXEC PedidosDeCliente @ClienteId = 1;`;
     <tbody>
       <tr><td>Qué es</td><td>La tabla misma, ordenada por la clave.</td><td>Una copia ordenada de algunas columnas, con la referencia a la fila.</td></tr>
       <tr><td>Cuántos</td><td>Uno como máximo.</td><td>Varios.</td></tr>
-      <tr><td>Bueno para</td><td>La clave primaria y las búsquedas por rangos.</td><td>Otras columnas por las que filtras o unes.</td></tr>
+      <tr><td>Bueno para</td><td>La clave primaria y las búsquedas por rangos (por ejemplo, entre dos fechas).</td><td>Otras columnas por las que filtras o unes.</td></tr>
     </tbody>
   </table>
   <p>Por defecto, la clave primaria crea un índice clustered. Una tabla sin índice clustered se llama <strong>heap</strong> (montón).</p>
   <p><code>INCLUDE</code> añade columnas al índice non-clustered. Si el índice ya tiene todo lo que pide la consulta, no hace falta ir a la tabla. Se llama <strong>índice de cobertura</strong>.</p>
   <p><strong>Criterio:</strong> los índices aceleran las lecturas y frenan un poco las escrituras. Añade uno cuando una consulta frecuente lo necesite.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 235" role="img" aria-label="El índice non-clustered está ordenado por ClienteId y guarda en cada entrada el Id del pedido. Con ese Id se llega a la fila en el índice clustered, que es la tabla ordenada por Id.">
+      <defs><marker id="f3-l1-indice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="120" y="24" fill="currentColor" font-size="17" text-anchor="middle">Non-clustered</text>
+      <text x="120" y="47" fill="currentColor" font-size="17" text-anchor="middle">(por ClienteId)</text>
+      <text x="455" y="24" fill="currentColor" font-size="17" text-anchor="middle">Clustered: la tabla</text>
+      <text x="455" y="47" fill="currentColor" font-size="17" text-anchor="middle">(ordenada por Id)</text>
+      <rect x="20" y="65" width="200" height="44" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="120" y="93" fill="currentColor" font-size="17" text-anchor="middle">cliente 1: id 10</text>
+      <rect x="20" y="120" width="200" height="44" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="120" y="148" fill="currentColor" font-size="17" text-anchor="middle">cliente 1: id 11</text>
+      <rect x="20" y="175" width="200" height="44" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="120" y="203" fill="currentColor" font-size="17" text-anchor="middle">cliente 2: id 12</text>
+      <rect x="330" y="65" width="250" height="44" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="455" y="93" fill="currentColor" font-size="17" text-anchor="middle">10 · cliente 1 · 50.00</text>
+      <rect x="330" y="120" width="250" height="44" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="455" y="148" fill="currentColor" font-size="17" text-anchor="middle">11 · cliente 1 · 25.00</text>
+      <rect x="330" y="175" width="250" height="44" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="455" y="203" fill="currentColor" font-size="17" text-anchor="middle">12 · cliente 2 · 80.00</text>
+      <path d="M220 87H326" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-indice)" />
+      <path d="M220 142H326" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-indice)" />
+      <path d="M220 197H326" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-indice)" />
+    </svg>
+    <figcaption>El índice de la izquierda dice dónde mirar. La tabla de la derecha tiene la fila completa (aqu? hay un pedido m?s que en el c?digo).</figcaption>
+  </figure>
 
   <h3>Planes de ejecución</h3>
   <p>Antes de ejecutar una consulta, SQL Server decide cómo resolverla. Esa decisión es el <strong>plan de ejecución</strong>.</p>
@@ -135,6 +188,40 @@ EXEC PedidosDeCliente @ClienteId = 1;`;
     <li><strong>Key Lookup:</strong> tras usar un índice, vuelve a la tabla por las columnas que faltan. Muchos seguidos cuestan caro.</li>
   </ul>
   <p>Con solo dos filas, como en el ejemplo, el plan no dice mucho. Analízalo con una cantidad de datos parecida a la real.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 230" role="img" aria-label="Table Scan lee las seis filas una por una para hallar la fila 5. Index Seek va directamente a la fila 5.">
+      <defs><marker id="f3-l1-seek" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="30" y="24" fill="currentColor" font-size="17" text-anchor="start">Scan: revisa todas las filas</text>
+      <rect x="30" y="40" width="76" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="68" y="66" fill="currentColor" font-size="17" text-anchor="middle">1</text>
+      <rect x="122" y="40" width="76" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="160" y="66" fill="currentColor" font-size="17" text-anchor="middle">2</text>
+      <rect x="214" y="40" width="76" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="252" y="66" fill="currentColor" font-size="17" text-anchor="middle">3</text>
+      <rect x="306" y="40" width="76" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="344" y="66" fill="currentColor" font-size="17" text-anchor="middle">4</text>
+      <rect x="398" y="40" width="76" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="436" y="66" fill="currentColor" font-size="17" text-anchor="middle">5</text>
+      <rect x="490" y="40" width="76" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="528" y="66" fill="currentColor" font-size="17" text-anchor="middle">6</text>
+      <text x="30" y="130" fill="currentColor" font-size="17" text-anchor="start">Seek: salta a la fila 5</text>
+      <rect x="30" y="175" width="76" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="68" y="201" fill="currentColor" font-size="17" text-anchor="middle">1</text>
+      <rect x="122" y="175" width="76" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="160" y="201" fill="currentColor" font-size="17" text-anchor="middle">2</text>
+      <rect x="214" y="175" width="76" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="252" y="201" fill="currentColor" font-size="17" text-anchor="middle">3</text>
+      <rect x="306" y="175" width="76" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="344" y="201" fill="currentColor" font-size="17" text-anchor="middle">4</text>
+      <rect x="398" y="175" width="76" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="436" y="201" fill="currentColor" font-size="17" text-anchor="middle">5</text>
+      <rect x="490" y="175" width="76" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="528" y="201" fill="currentColor" font-size="17" text-anchor="middle">6</text>
+      <path d="M436 135V170" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-seek)" />
+    </svg>
+    <figcaption>Para buscar una sola fila, Seek hace mucho menos trabajo que Scan.</figcaption>
+  </figure>
 
   <h3>Parte 2: procedimientos, transacciones y deadlocks</h3>
   <p>Un <strong>stored procedure</strong> (procedimiento almacenado) es código SQL guardado con un nombre dentro de la base de datos. Se ejecuta con <code>EXEC</code> y puede recibir parámetros.</p>
@@ -151,6 +238,30 @@ EXEC PedidosDeCliente @ClienteId = 1;`;
   <h3>Transacciones y aislamiento</h3>
   <p>Una <strong>transacción</strong> es un grupo de cambios que se guardan todos o ninguno. <code>COMMIT</code> confirma y <code>ROLLBACK</code> deshace. Este fragmento supone que existe una tabla <code>Cuentas</code>.</p>
   <pre tabindex="0"><code>{transaction}</code></pre>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="Una transferencia resta 100 a la cuenta 1 y suma 100 a la cuenta 2. Si los dos pasos funcionan, COMMIT guarda ambos. Si algo falla, ROLLBACK deja las cuentas como estaban.">
+      <defs><marker id="f3-l1-transaccion" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="15" y="85" width="130" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="80" y="110" fill="currentColor" font-size="17" text-anchor="middle">Cuenta 1</text>
+      <text x="80" y="133" fill="currentColor" font-size="17" text-anchor="middle">menos 100</text>
+      <rect x="195" y="85" width="130" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="260" y="110" fill="currentColor" font-size="17" text-anchor="middle">Cuenta 2</text>
+      <text x="260" y="133" fill="currentColor" font-size="17" text-anchor="middle">más 100</text>
+      <rect x="400" y="20" width="185" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="492.5" y="45" fill="currentColor" font-size="17" text-anchor="middle">COMMIT:</text>
+      <text x="492.5" y="68" fill="currentColor" font-size="17" text-anchor="middle">se guarda todo</text>
+      <rect x="400" y="160" width="185" height="60" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="492.5" y="185" fill="currentColor" font-size="17" text-anchor="middle">ROLLBACK:</text>
+      <text x="492.5" y="208" fill="currentColor" font-size="17" text-anchor="middle">no cambia nada</text>
+      <path d="M145 115H190" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-transaccion)" />
+      <path d="M325 100L395 60" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-transaccion)" />
+      <path d="M325 130L395 180" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#f3-l1-transaccion)" />
+      <text x="335" y="55" fill="currentColor" font-size="17" text-anchor="middle">si va bien</text>
+      <text x="335" y="195" fill="currentColor" font-size="17" text-anchor="middle">si falla</text>
+    </svg>
+    <figcaption>Nunca queda una transferencia a medias.</figcaption>
+  </figure>
+
   <p>Mientras una transacción trabaja, puede poner <strong>bloqueos</strong>: reservas sobre datos para que otra no los cambie a la vez.</p>
   <p>El <strong>nivel de aislamiento</strong> decide cuánto se protege una transacción de las demás. Hay tres problemas posibles:</p>
   <ul>
@@ -168,8 +279,29 @@ EXEC PedidosDeCliente @ClienteId = 1;`;
       <tr><td><code>SNAPSHOT</code></td><td>No</td><td>No</td><td>No</td></tr>
     </tbody>
   </table>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="Línea de tiempo de una lectura sucia. La transacción A cambia el saldo de 500 a 400 sin confirmar. B lee 400. Después A deshace el cambio y el saldo vuelve a 500. B usó un dato que nunca existió.">
+      <defs><marker id="f3-l1-sucia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="10" y="65" fill="currentColor" font-size="17" text-anchor="start">A</text>
+      <text x="10" y="165" fill="currentColor" font-size="17" text-anchor="start">B</text>
+      <rect x="35" y="30" width="165" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="117.5" y="55" fill="currentColor" font-size="17" text-anchor="middle">1. cambia saldo</text>
+      <text x="117.5" y="78" fill="currentColor" font-size="17" text-anchor="middle">500 a 400</text>
+      <rect x="215" y="130" width="165" height="60" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="297.5" y="155" fill="currentColor" font-size="17" text-anchor="middle">2. lee saldo:</text>
+      <text x="297.5" y="178" fill="currentColor" font-size="17" text-anchor="middle">400</text>
+      <rect x="410" y="30" width="170" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="495" y="55" fill="currentColor" font-size="17" text-anchor="middle">3. ROLLBACK:</text>
+      <text x="495" y="78" fill="currentColor" font-size="17" text-anchor="middle">vuelve a 500</text>
+      <path d="M200 75L245 125" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-sucia)" />
+      <path d="M35 220H575" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l1-sucia)" />
+      <text x="560" y="210" fill="currentColor" font-size="17" text-anchor="end">tiempo</text>
+    </svg>
+    <figcaption>Lee de izquierda a derecha: B vio un cambio que luego se deshizo.</figcaption>
+  </figure>
+
   <p><code>SNAPSHOT</code> muestra una "foto" de los datos confirmados al empezar a leer. Hay que activarlo en la base de datos, y puede fallar al guardar si otra transacción cambió la misma fila.</p>
-  <p>Existe además la opción <code>READ_COMMITTED_SNAPSHOT</code>: en <code>READ COMMITTED</code>, los lectores usan versiones anteriores y no esperan a los escritores. En Azure SQL Database viene activada.</p>
+  <p>Existe además la opción <code>READ_COMMITTED_SNAPSHOT</code>: en <code>READ COMMITTED</code>, los lectores usan versiones anteriores y no esperan a los escritores. En Azure SQL Database (SQL Server en la nube de Microsoft) viene activada.</p>
   <p><strong>Criterio:</strong> quédate con el nivel por defecto. Súbelo solo en la operación que lo necesite: más protección suele significar más esperas o más conflictos.</p>
 
   <h3>Deadlocks</h3>

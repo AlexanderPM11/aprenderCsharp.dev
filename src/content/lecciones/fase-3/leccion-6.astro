@@ -98,15 +98,69 @@ Console.WriteLine(respuesta.RequestCharge); // costo en RU`;
   </table>
   <p>Aquí veremos las bases de documentos.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 305" role="img" aria-label="Cuatro formas de guardar datos: un documento con varios campos, un par clave y valor, filas con columnas variables y un grafo de puntos conectados.">
+      <defs><marker id="f3-l6-tipos" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="145" y="24" fill="currentColor" font-size="17" text-anchor="middle">Documento</text>
+      <rect x="20" y="40" width="250" height="75" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="145" y="72" fill="currentColor" font-size="17" text-anchor="middle">nombre: Ana</text>
+      <text x="145" y="95" fill="currentColor" font-size="17" text-anchor="middle">pedidos: 10, 11</text>
+      <text x="455" y="24" fill="currentColor" font-size="17" text-anchor="middle">Clave-valor</text>
+      <rect x="330" y="50" width="100" height="55" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="380" y="84" fill="currentColor" font-size="17" text-anchor="middle">precio:1</text>
+      <rect x="480" y="50" width="100" height="55" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="530" y="84" fill="currentColor" font-size="17" text-anchor="middle">50</text>
+      <path d="M430 77H475" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-tipos)" />
+      <text x="145" y="165" fill="currentColor" font-size="17" text-anchor="middle">Columnas anchas</text>
+      <rect x="20" y="185" width="250" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="145" y="211" fill="currentColor" font-size="17" text-anchor="middle">fila 1: nombre, ciudad</text>
+      <rect x="20" y="235" width="250" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="145" y="261" fill="currentColor" font-size="17" text-anchor="middle">fila 2: nombre</text>
+      <text x="455" y="165" fill="currentColor" font-size="17" text-anchor="middle">Grafo</text>
+      <rect x="325" y="185" width="90" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="370" y="211" fill="currentColor" font-size="17" text-anchor="middle">Ana</text>
+      <rect x="490" y="185" width="90" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="535" y="211" fill="currentColor" font-size="17" text-anchor="middle">Luis</text>
+      <rect x="407" y="255" width="90" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="452" y="281" fill="currentColor" font-size="17" text-anchor="middle">Eva</text>
+      <path d="M415 205H485" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-tipos)" />
+      <path d="M375 225L420 252" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-tipos)" />
+      <path d="M530 225L485 252" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-tipos)" />
+    </svg>
+    <figcaption>Cada tipo tiene una forma distinta de guardar la información.</figcaption>
+  </figure>
+
   <h3>Documentos y colecciones</h3>
   <p>Un <strong>documento</strong> es un registro con forma de objeto. Se suele mostrar en <strong>JSON</strong>, un formato de texto con nombres y valores. Una <strong>colección</strong> es un grupo de documentos.</p>
   <pre tabindex="0"><code>{json}</code></pre>
   <p>Las líneas del pedido van dentro del pedido (<strong>incrustadas</strong>). Se leen de una vez, sin unir tablas.</p>
   <p><strong>Regla práctica:</strong> incrusta lo que se lee junto y no crece sin límite. Guarda una referencia (solo el identificador) cuando el dato se comparte mucho o la lista puede crecer sin parar.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="Incrustar: el pedido contiene sus líneas dentro. Referenciar: el pedido guarda solo el identificador c-1 y los datos del cliente están en otro documento.">
+      <defs><marker id="f3-l6-incrustar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="140" y="24" fill="currentColor" font-size="17" text-anchor="middle">Incrustar</text>
+      <rect x="20" y="40" width="240" height="200" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="140" y="70" fill="currentColor" font-size="17" text-anchor="middle">Pedido 100</text>
+      <rect x="40" y="90" width="200" height="55" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="140" y="124" fill="currentColor" font-size="17" text-anchor="middle">Línea: Lápiz x3</text>
+      <rect x="40" y="165" width="200" height="55" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="140" y="199" fill="currentColor" font-size="17" text-anchor="middle">Línea: Cuaderno x1</text>
+      <text x="455" y="24" fill="currentColor" font-size="17" text-anchor="middle">Referenciar</text>
+      <rect x="330" y="40" width="250" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="455" y="75" fill="currentColor" font-size="17" text-anchor="middle">Pedido 100</text>
+      <text x="455" y="98" fill="currentColor" font-size="17" text-anchor="middle">clienteId: c-1</text>
+      <rect x="330" y="180" width="250" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="455" y="205" fill="currentColor" font-size="17" text-anchor="middle">Cliente c-1</text>
+      <text x="455" y="228" fill="currentColor" font-size="17" text-anchor="middle">nombre: Ana</text>
+      <path d="M455 120V175" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-incrustar)" />
+    </svg>
+    <figcaption>Dentro, lo que se lee junto. Por referencia, lo que se comparte.</figcaption>
+  </figure>
+
   <h3>MongoDB</h3>
   <p><strong>MongoDB</strong> es una base de documentos que puedes instalar en tu equipo o usar como servicio en la nube. Para el ejemplo necesitas el paquete <code>MongoDB.Driver</code> y un servidor MongoDB encendido en tu equipo.</p>
-  <p>El ejemplo busca los productos de talla M. La laptop no tiene talla, así que no aparece.</p>
+  <p>En el código, <code>Atributos</code> es un diccionario: una lista de parejas nombre y valor. El ejemplo busca los productos de talla M. La laptop no tiene talla, así que no aparece.</p>
   <p>Cada documento de MongoDB tiene un <code>_id</code> único. El código usa <code>ObjectId</code>, su tipo habitual para ese identificador.</p>
 
   <h3>Cosmos DB</h3>
@@ -116,6 +170,26 @@ Console.WriteLine(respuesta.RequestCharge); // costo en RU`;
     <li><strong>RU (Request Units):</strong> la unidad con la que se mide y cobra el trabajo de cada operación.</li>
     <li><strong>Niveles de consistencia:</strong> eliges entre ver siempre el último dato (strong) o responder antes aceptando un pequeño retraso (como eventual). El valor por defecto es <em>session</em>: cada usuario ve sus propios cambios.</li>
   </ul>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 255" role="img" aria-label="La clave de partición es clienteId. Los pedidos del cliente c-1 van a un grupo y los de c-2 a otro. Una consulta que indica c-1 mira un solo grupo; una sin la clave mira todos.">
+      <defs><marker id="f3-l6-particion" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="10" y="15" width="270" height="50" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="145" y="46" fill="currentColor" font-size="17" text-anchor="middle">Consulta con c-1</text>
+      <rect x="320" y="15" width="270" height="50" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="455" y="46" fill="currentColor" font-size="17" text-anchor="middle">Consulta sin clave</text>
+      <rect x="20" y="160" width="250" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="145" y="195" fill="currentColor" font-size="17" text-anchor="middle">Partición c-1</text>
+      <text x="145" y="218" fill="currentColor" font-size="17" text-anchor="middle">pedidos 100, 101</text>
+      <rect x="330" y="160" width="250" height="80" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="455" y="195" fill="currentColor" font-size="17" text-anchor="middle">Partición c-2</text>
+      <text x="455" y="218" fill="currentColor" font-size="17" text-anchor="middle">pedido 200</text>
+      <path d="M115 65V155" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-particion)" />
+      <path d="M400 65L235 155" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#f3-l6-particion)" />
+      <path d="M460 65V155" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#f3-l6-particion)" />
+    </svg>
+    <figcaption>Si indicas la clave, Cosmos DB sabe a qué grupo ir.</figcaption>
+  </figure>
+
   <p>En C#, un <strong>contenedor</strong> equivale a una colección. Leer un documento por id y clave de partición es la operación más barata:</p>
   <pre tabindex="0"><code>{cosmos}</code></pre>
 
@@ -128,8 +202,27 @@ Console.WriteLine(respuesta.RequestCharge); // costo en RU`;
       <tr><td>Encaja con</td><td>Bancos, facturas, inventario.</td><td>Catálogos variados, perfiles, contenido.</td></tr>
     </tbody>
   </table>
-  <p>Una <strong>transacción</strong> es un grupo de cambios que se guardan todos o ninguno. MongoDB y Cosmos DB las tienen, con condiciones: en MongoDB, las de varios documentos requieren un conjunto de réplicas (varios servidores o copias coordinadas); en Cosmos DB se limitan a una misma partición.</p>
-  <p>Las dos familias pueden crecer mucho. No elijas NoSQL solo porque "escala".</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 245" role="img" aria-label="Para elegir: si conoces bien tus consultas y lees objetos completos con forma variable, considera documentos. Si necesitas reglas entre tablas y consultas variadas, o tienes dudas, usa SQL.">
+      <defs><marker id="f3-l6-elegir" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="150" y="15" width="300" height="45" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="300" y="44" fill="currentColor" font-size="17" text-anchor="middle">¿Cómo usarás los datos?</text>
+      <rect x="10" y="120" width="280" height="110" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="150" y="158" fill="currentColor" font-size="17" text-anchor="middle">Muchas relaciones,</text>
+      <text x="150" y="181" fill="currentColor" font-size="17" text-anchor="middle">reportes variados</text>
+      <text x="150" y="204" fill="currentColor" font-size="17" text-anchor="middle">o tienes dudas: SQL</text>
+      <rect x="310" y="120" width="280" height="110" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="450" y="158" fill="currentColor" font-size="17" text-anchor="middle">Consultas conocidas,</text>
+      <text x="450" y="181" fill="currentColor" font-size="17" text-anchor="middle">objetos completos y</text>
+      <text x="450" y="204" fill="currentColor" font-size="17" text-anchor="middle">forma flexible: NoSQL</text>
+      <path d="M225 60L160 115" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-elegir)" />
+      <path d="M375 60L440 115" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l6-elegir)" />
+    </svg>
+    <figcaption>Ante la duda, empieza con SQL.</figcaption>
+  </figure>
+
+  <p>Una <strong>transacción</strong> es un grupo de cambios que se guardan todos o ninguno. MongoDB y Cosmos DB las tienen, con condiciones: en MongoDB, las de varios documentos requieren un conjunto de réplicas (servidores con copias coordinadas) o un clúster fragmentado (datos repartidos entre varios de esos conjuntos); en Cosmos DB se limitan a una misma partición.</p>
+  <p>Las dos familias pueden crecer mucho. No elijas NoSQL solo porque "escala" (crece para atender más datos o usuarios).</p>
   <p><strong>Criterio:</strong> si dudas, empieza con SQL. Elige NoSQL cuando conozcas bien tus consultas, casi siempre leas objetos completos y necesites una forma flexible o repartir muchos datos entre equipos. También puedes usar ambos en un mismo sistema.</p>
 
   <svg slot="diagram" viewBox="0 0 600 240" role="img" aria-label="Comparación: en SQL un pedido se reparte en la tabla Pedidos y la tabla Líneas, unidas con un join. En documentos, el pedido y sus líneas están juntos en un solo documento.">

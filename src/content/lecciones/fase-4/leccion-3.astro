@@ -52,7 +52,7 @@ await db.SaveChangesAsync(ct);     // Unit of Work: todo o nada`;
   definition="CQRS separa el código que cambia datos del que los consulta, MediatR envía cada petición a su manejador, y Repository y Unit of Work ocultan cómo se leen y se guardan juntos los datos."
   code={code}
   output="1 producto: Teclado"
-  warning="No crees un repositorio genérico, un handler y varias clases para una pantalla que solo lee una tabla. Cada capa extra debe resolver un problema real. Además, MediatR es comercial desde su versión 13: revisa la licencia antes de actualizar."
+  warning="No crees un repositorio genérico, un handler y varias clases para una pantalla que solo lee una tabla. Cada capa extra debe resolver un problema real. Además, MediatR tiene licencia comercial desde su versión 13: revisa sus condiciones antes de actualizar."
   quiz={[
     { q: '¿Cuál de estas es una consulta (query) en CQRS?', options: ['Cancelar un pedido', 'Ver la lista de pedidos de un cliente', 'Cambiar la dirección de envío'], answer: 1, why: 'Una consulta solo lee y no modifica nada. Las otras dos cambian datos.' },
     { q: '¿Qué hace MediatR cuando llamas a Send?', options: ['Busca el manejador registrado para esa petición y lo ejecuta', 'Envía el mensaje a otro servidor', 'Guarda automáticamente en la base de datos'], answer: 0, why: 'MediatR trabaja dentro de tu propio programa: conecta cada petición con su manejador.' },
@@ -63,26 +63,119 @@ await db.SaveChangesAsync(ct);     // Unit of Work: todo o nada`;
   <p><strong>CQRS</strong> viene del inglés "separación de responsabilidades entre comandos y consultas". Un <strong>comando</strong> pide un cambio: crear, pagar, cancelar. Una <strong>consulta</strong> (query) solo pregunta y no cambia nada.</p>
   <p>Separarlos ayuda porque leer y escribir suelen necesitar cosas distintas. Al escribir hay que comprobar reglas. Al leer solo quieres los datos rápido.</p>
   <p>CQRS <strong>no</strong> exige dos bases de datos ni MediatR. Puede ser tan simple como tener clases distintas.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 220" role="img" aria-label="Comando: crear producto, comprueba reglas y modifica los datos. Consulta: listar productos, solo lee los datos.">
+      <defs><marker id="f4-l3-d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="30" width="180" height="60" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="100" y="55" text-anchor="middle" font-weight="bold">Comando</text>
+        <text x="100" y="77" text-anchor="middle">CrearProducto</text>
+        <path d="M190 60H236" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d1)" />
+        <rect x="240" y="30" width="170" height="60" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="325" y="55" text-anchor="middle">comprueba</text>
+        <text x="325" y="77" text-anchor="middle">reglas</text>
+        <path d="M410 60H456" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d1)" />
+        <rect x="460" y="30" width="130" height="60" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="525" y="66" text-anchor="middle" fill="var(--on-accent)">escribe</text>
+        <rect x="10" y="130" width="180" height="60" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="100" y="155" text-anchor="middle" font-weight="bold">Consulta</text>
+        <text x="100" y="177" text-anchor="middle">ListarProductos</text>
+        <path d="M190 160H456" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d1)" />
+        <rect x="460" y="130" width="130" height="60" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="525" y="166" text-anchor="middle">solo lee</text>
+      </g>
+    </svg>
+    <figcaption>Dos caminos distintos: uno cambia cosas y el otro solo mira.</figcaption>
+  </figure>
   <p><strong>MediatR</strong> es una librería (código ya hecho que instalas). Tú le entregas un objeto con la petición y ella busca su <strong>handler</strong> (manejador): la clase que hace el trabajo. Quien pide no conoce a quien atiende.</p>
-  <p>Para instalar la versión gratuita que usa el ejemplo: <code>dotnet add package MediatR --version 12.5.0</code>. También necesita el paquete <code>Microsoft.Extensions.DependencyInjection</code> en una consola. Ese paquete crea los objetos y les entrega lo que necesitan (inyección de dependencias).</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="Tu código llama a Send con un mensaje. MediatR busca el manejador que corresponde: CrearHandler o ListarHandler.">
+      <defs><marker id="f4-l3-d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="75" width="150" height="60" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="85" y="100" text-anchor="middle">Tu código</text>
+        <text x="85" y="122" text-anchor="middle">Send(...)</text>
+        <path d="M160 105H206" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d2)" />
+        <rect x="210" y="75" width="130" height="60" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="275" y="111" text-anchor="middle" fill="var(--on-accent)">MediatR</text>
+        <path d="M340 90L416 55" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d2)" />
+        <path d="M340 120L416 165" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d2)" />
+        <rect x="420" y="25" width="170" height="60" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="505" y="61" text-anchor="middle">CrearHandler</text>
+        <rect x="420" y="135" width="170" height="60" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="505" y="171" text-anchor="middle">ListarHandler</text>
+        <text x="330" y="35" text-anchor="middle">CrearProducto</text>
+        <text x="330" y="190" text-anchor="middle">ListarProductos</text>
+      </g>
+    </svg>
+    <figcaption>MediatR mira el tipo del mensaje y elige a su manejador.</figcaption>
+  </figure>
+  <p>Para instalar la versión gratuita que usa el ejemplo: <code>dotnet add package MediatR --version 12.5.0</code>. En un programa de consola también necesitas el paquete <code>Microsoft.Extensions.DependencyInjection</code>. Ese paquete crea los objetos y les entrega lo que necesitan (inyección de dependencias).</p>
+  <p>En el código verás <code>Task</code> y <code>await</code>: sirven para esperar un trabajo que puede tardar, sin bloquear el programa.</p>
   <p>MediatR también permite <strong>pipeline behaviors</strong>: pasos que se ejecutan antes y después de cada manejador, útiles para validar o registrar lo ocurrido sin repetir código.</p>
   <h3>Parte 2: Repository y Unit of Work</h3>
   <p>Un <strong>Repository</strong> (repositorio) es una clase que parece una colección de objetos y esconde cómo se guardan. Tu código pide "el pedido 7" y no escribe SQL (el lenguaje de las bases de datos).</p>
   <p>Una <strong>Unit of Work</strong> (unidad de trabajo) reúne varios cambios y los guarda de una vez: o se guardan todos o ninguno.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="Un pedido nuevo y un movimiento se anotan. Al guardar, si todo va bien se guardan los dos; si algo falla no se guarda ninguno.">
+      <defs><marker id="f4-l3-d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="10" y="45" width="170" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="95" y="78.5" text-anchor="middle">pedido nuevo</text>
+        <rect x="10" y="140" width="170" height="55" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="95" y="173.5" text-anchor="middle">movimiento</text>
+        <path d="M180 72L236 105" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d3)" />
+        <path d="M180 167L236 135" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d3)" />
+        <rect x="240" y="90" width="130" height="60" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="305" y="126" text-anchor="middle" fill="var(--on-accent)">Guardar</text>
+        <path d="M370 105L416 75" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d3)" />
+        <path d="M370 135L416 165" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d3)" />
+        <rect x="420" y="40" width="170" height="65" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="505" y="67.5" text-anchor="middle">Todo bien:</text>
+        <text x="505" y="89.5" text-anchor="middle">los 2 guardados</text>
+        <rect x="420" y="135" width="170" height="65" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+        <text x="505" y="162.5" text-anchor="middle">Algo falla:</text>
+        <text x="505" y="184.5" text-anchor="middle">ninguno</text>
+      </g>
+    </svg>
+    <figcaption>Los cambios esperan juntos y entran todos a la vez, o ninguno.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{repo}</code></pre>
-  <p><strong>Entity Framework Core</strong> (EF Core) es la herramienta de .NET que convierte objetos en filas de una base de datos. Ya trae estos dos patrones:</p>
+  <p><strong>Entity Framework Core</strong> (EF Core) es la herramienta de .NET que convierte objetos en filas de una base de datos. Ya trae estos dos patrones. Su clase <code>DbContext</code> representa la base de datos, y cada <code>DbSet</code> que contiene representa una tabla.</p>
   <pre tabindex="0"><code>{ef}</code></pre>
   <h3>Las críticas, con criterio</h3>
   <table>
     <thead><tr><th scope="col">Pieza</th><th scope="col">A favor</th><th scope="col">En contra</th></tr></thead>
     <tbody>
       <tr><th scope="row">CQRS</th><td>Cada operación es clara y se prueba sola.</td><td>Muchas clases pequeñas.</td></tr>
-      <tr><th scope="row">MediatR</th><td>Desacopla y centraliza pasos comunes.</td><td>Cuesta seguir el camino del código; es comercial desde la versión 13.</td></tr>
-      <tr><th scope="row">Repository</th><td>Aísla el dominio y agrupa consultas importantes.</td><td>Sobre EF Core suele repetir trabajo y ocultar funciones útiles.</td></tr>
-      <tr><th scope="row">Unit of Work propia</th><td>Application no depende de EF Core.</td><td>DbContext ya lo hace.</td></tr>
+      <tr><th scope="row">MediatR</th><td>Quien pide no conoce a quien atiende; los pasos comunes van en un solo sitio.</td><td>Cuesta seguir el camino del código; licencia comercial desde la versión 13.</td></tr>
+      <tr><th scope="row">Repository</th><td>Separa las reglas del negocio de la base de datos y agrupa consultas importantes.</td><td>Sobre EF Core suele repetir trabajo y ocultar funciones útiles.</td></tr>
+      <tr><th scope="row">Unit of Work propia</th><td>Tus casos de uso no dependen de EF Core.</td><td>DbContext ya lo hace.</td></tr>
     </tbody>
   </table>
   <p><strong>Criterio:</strong> empieza simple. Usa repositorios para agregados con reglas (grupos de objetos que se cambian juntos) y lee directamente en las consultas sencillas. Añade MediatR si tienes muchos casos de uso con pasos comunes; si son pocos, llama a tus clases directamente.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 230" role="img" aria-label="Decisión: si la pantalla solo lee datos, consulta directamente. Si cambia datos con reglas, usa comando, manejador y repositorio.">
+      <defs><marker id="f4-l3-d4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <g fill="currentColor" font-size="17">
+        <rect x="150" y="10" width="300" height="55" rx="10" fill="var(--accent)" stroke="currentColor" stroke-width="2" />
+        <text x="300" y="43.5" text-anchor="middle" fill="var(--on-accent)">¿Hay reglas que proteger?</text>
+        <path d="M230 65L150 116" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d4)" />
+        <path d="M370 65L450 116" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f4-l3-d4)" />
+        <text x="150" y="90" text-anchor="middle">No</text>
+        <text x="450" y="90" text-anchor="middle">Sí</text>
+        <rect x="20" y="120" width="250" height="90" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="2" />
+        <text x="145" y="149" text-anchor="middle">Lee directamente</text>
+        <text x="145" y="171" text-anchor="middle">con DbContext</text>
+        <text x="145" y="193" text-anchor="middle">(sin más capas)</text>
+        <rect x="330" y="120" width="250" height="90" rx="10" fill="var(--soft)" stroke="currentColor" stroke-width="2" />
+        <text x="455" y="149" text-anchor="middle">Comando + manejador</text>
+        <text x="455" y="171" text-anchor="middle">+ repositorio</text>
+        <text x="455" y="193" text-anchor="middle">del agregado</text>
+      </g>
+    </svg>
+    <figcaption>Empieza por la respuesta más simple y añade piezas solo si hacen falta.</figcaption>
+  </figure>
   <svg slot="diagram" viewBox="0 0 600 260" role="img" aria-label="La API envía una petición a MediatR. Si es un comando va a su manejador, que usa el repositorio y guarda en la base de datos. Si es una consulta va a otro manejador, que lee de la base de datos.">
     <defs><marker id="f4-l3-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
     <g fill="var(--soft)" stroke="currentColor" stroke-width="2">

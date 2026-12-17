@@ -79,6 +79,7 @@ var lentos = todos.Where(c => c.Ciudad == "Santiago").ToList();`;
 >
   <p>Una <strong>colección</strong> es un grupo de datos guardados juntos, como una lista de compras. Cada dato de la colección se llama <strong>elemento</strong>.</p>
   <p>La lección tiene dos partes: primero las colecciones y después las consultas.</p>
+  <p>En los ejemplos, <code>int</code> es un número entero, <code>string</code> es un texto y <code>//</code> inicia una nota que la computadora ignora.</p>
 
   <h3>Parte 1: List, Dictionary y HashSet</h3>
   <ul>
@@ -87,6 +88,35 @@ var lentos = todos.Where(c => c.Ciudad == "Santiago").ToList();`;
     <li><code>HashSet&lt;T&gt;</code>: un conjunto sin repetidos.</li>
   </ul>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Forma de las tres colecciones. List: casillas en orden con posiciones 0, 1 y 2. Dictionary: la clave pan lleva al valor 30 y la clave leche al valor 60. HashSet: Ana y Luis sueltos, sin repetidos.">
+      <defs>
+        <marker id="f1-l4-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="60" y="45" font-weight="700">List</text>
+        <rect x="140" y="18" width="110" height="42" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="195" y="45">Ana</text>
+        <rect x="254" y="18" width="110" height="42" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="309" y="45">Luis</text>
+        <rect x="368" y="18" width="110" height="42" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="423" y="45">Ana</text>
+        <text x="195" y="80">0</text>
+        <text x="309" y="80">1</text>
+        <text x="423" y="80">2</text>
+        <text x="60" y="140" font-weight="700">Dictionary</text>
+        <rect x="140" y="100" width="110" height="34" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="195" y="123">pan</text>
+        <rect x="330" y="100" width="110" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="385" y="123">30</text>
+        <path d="M250 117L326 117" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a1)" />
+        <rect x="140" y="144" width="110" height="34" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="195" y="167">leche</text>
+        <rect x="330" y="144" width="110" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="385" y="167">60</text>
+        <path d="M250 161L326 161" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a1)" />
+        <text x="60" y="224" font-weight="700">HashSet</text>
+        <ellipse cx="260" cy="218" rx="130" ry="28" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+        <text x="210" y="224">Ana</text>
+        <text x="310" y="224">Luis</text>
+        <text x="495" y="224">sin repetidos</text>
+      </g>
+    </svg>
+    <figcaption>List ordena por posición, Dictionary une clave con valor y HashSet no repite.</figcaption>
+  </figure>
   <h3>Complejidad: cuánto trabajo cuesta cada operación</h3>
   <p><strong>Complejidad</strong> es cómo crece el trabajo cuando hay más datos. Se escribe con la notación <strong>Big O</strong>. Aquí <code>n</code> es la cantidad de elementos.</p>
   <ul>
@@ -102,6 +132,33 @@ var lentos = todos.Where(c => c.Ciudad == "Santiago").ToList();`;
       <tr><td>Insertar o quitar en medio</td><td>O(n)</td><td>Quitar: O(1)</td><td>Quitar: O(1)</td></tr>
     </tbody>
   </table>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 220" role="img" aria-label="Buscar a Eva. En una List se revisa casilla por casilla, cuatro pasos. En un HashSet se calcula dónde está y se llega en un paso.">
+      <defs>
+        <marker id="f1-l4-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <text x="300" y="22" font-weight="700">List: O(n), revisa uno por uno</text>
+        <rect x="40" y="52" width="100" height="42" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="90" y="79">Ana</text>
+        <text x="90" y="114">paso 1</text>
+        <rect x="180" y="52" width="100" height="42" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="230" y="79">Luis</text>
+        <text x="230" y="114">paso 2</text>
+        <rect x="320" y="52" width="100" height="42" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="370" y="79">Sara</text>
+        <text x="370" y="114">paso 3</text>
+        <rect x="460" y="52" width="100" height="42" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="510" y="79">Eva</text>
+        <text x="510" y="114">paso 4</text>
+        <path d="M140 73L176 73" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a2)" />
+        <path d="M280 73L316 73" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a2)" />
+        <path d="M420 73L456 73" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a2)" />
+        <text x="300" y="154" font-weight="700">HashSet: O(1), va directo</text>
+        <rect x="40" y="170" width="140" height="42" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" /><text x="110" y="197" fill="var(--on-accent)">buscar Eva</text>
+        <rect x="420" y="170" width="140" height="42" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="490" y="197">Eva</text>
+        <path d="M180 191L416 191" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a2)" />
+        <text x="300" y="182">1 paso</text>
+      </g>
+    </svg>
+    <figcaption>O(n) revisa uno por uno. O(1) va directo.</figcaption>
+  </figure>
   <p>El <code>O(1)</code> de Dictionary y HashSet es un <strong>promedio</strong>. En el peor caso puede ser <code>O(n)</code>, aunque es raro.</p>
   <p>Al añadir, a veces la colección se queda sin espacio y tiene que crecer copiando todo. En promedio sigue siendo <code>O(1)</code>.</p>
   <p>Regla para elegir: orden y posición, <code>List</code>. Buscar por una clave, <code>Dictionary</code>. Solo saber si algo está, <code>HashSet</code>. Con muy pocos datos la diferencia casi no se nota y <code>List</code> es suficiente.</p>
@@ -109,14 +166,58 @@ var lentos = todos.Where(c => c.Ciudad == "Santiago").ToList();`;
   <h3>Parte 2: LINQ</h3>
   <p><strong>LINQ</strong> (Language Integrated Query, consulta integrada en el lenguaje) permite filtrar, ordenar y transformar colecciones.</p>
   <p>Verás <code>n =&gt; n.Length &gt; 3</code>. Es una <strong>lambda</strong>, una función corta sin nombre. Se lee: «dado <code>n</code>, ¿su largo es mayor que 3?».</p>
+  <p>En el ejemplo principal, <code>n % 2 == 0</code> pregunta si <code>n</code> es par: <code>%</code> da el resto de una división.</p>
   <pre tabindex="0"><code>{linq}</code></pre>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 320" role="img" aria-label="La consulta LINQ como una cadena de pasos. Entran Carlos, Ana y Beatriz. Where deja Carlos y Beatriz. OrderBy los ordena: Beatriz, Carlos. Select los pasa a mayúsculas: BEATRIZ, CARLOS.">
+      <defs>
+        <marker id="f1-l4-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="230" y="8" width="340" height="44" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="400" y="36">Carlos, Ana, Beatriz</text>
+        <text x="100" y="36">datos</text>
+        <rect x="20" y="86" width="160" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="100" y="112" font-weight="700">Where</text>
+        <rect x="230" y="84" width="340" height="44" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="400" y="112">Carlos, Beatriz</text>
+        <rect x="20" y="172" width="160" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="100" y="198" font-weight="700">OrderBy</text>
+        <rect x="230" y="170" width="340" height="44" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="400" y="198">Beatriz, Carlos</text>
+        <rect x="20" y="258" width="160" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="100" y="284" font-weight="700">Select</text>
+        <rect x="230" y="256" width="340" height="44" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" /><text x="400" y="284" fill="var(--on-accent)">BEATRIZ, CARLOS</text>
+        <path d="M400 52L400 80" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a3)" />
+        <path d="M400 128L400 166" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a3)" />
+        <path d="M400 214L400 252" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a3)" />
+        <path d="M180 106L226 106" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a3)" />
+        <path d="M180 192L226 192" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a3)" />
+        <path d="M180 278L226 278" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a3)" />
+      </g>
+    </svg>
+    <figcaption>Cada paso recibe lo que entrega el anterior.</figcaption>
+  </figure>
   <h3>Ejecución diferida</h3>
   <p><strong>Diferida</strong> significa «dejada para después». Escribir <code>Where</code> o <code>Select</code> no hace el trabajo. Solo guarda la receta.</p>
   <p>El trabajo ocurre cuando pides los resultados: con un <code>foreach</code> (recorrer uno por uno), con <code>ToList()</code> o con <code>Count()</code>.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="Línea de tiempo de la ejecución diferida. Primero se escribe Where y no se filtra nada. Después se añade el 4 a la lista. Al final se recorre la consulta: recién entonces se filtra y ya incluye el 4.">
+      <defs>
+        <marker id="f1-l4-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="10" y="40" width="170" height="66" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="95" y="68" font-weight="700">1. Where</text><text x="95" y="90">solo anota</text>
+        <rect x="215" y="40" width="170" height="66" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="300" y="68" font-weight="700">2. Add(4)</text><text x="300" y="90">cambia la lista</text>
+        <rect x="420" y="40" width="170" height="66" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="505" y="68" font-weight="700">3. foreach</text><text x="505" y="90">ahora filtra</text>
+        <path d="M180 73L211 73" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a4)" />
+        <path d="M385 73L416 73" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-a4)" />
+        <text x="100" y="140">lista: 1, 2, 3</text>
+        <text x="300" y="140">lista: 1, 2, 3, 4</text>
+        <text x="500" y="140" font-weight="700">resultado: 2, 4</text>
+        <text x="300" y="176">tiempo →</text>
+      </g>
+    </svg>
+    <figcaption>El filtro corre al final, por eso ve el número añadido después.</figcaption>
+  </figure>
   <h3>IEnumerable vs IQueryable</h3>
-  <p>Las dos son <strong>interfaces</strong>, es decir, contratos que una colección cumple. Una <strong>base de datos</strong> es un programa que guarda datos de forma permanente, en tablas con filas.</p>
+  <p>Las dos son <strong>interfaces</strong>, es decir, contratos que cumple una fuente de datos. Una <strong>base de datos</strong> es un programa que guarda datos de forma permanente, en tablas con filas.</p>
   <ul>
     <li><code>IEnumerable&lt;T&gt;</code>: recorre elementos uno por uno. El filtro lo hace <strong>tu programa</strong>, en memoria.</li>
     <li><code>IQueryable&lt;T&gt;</code>: arma una descripción de la consulta. Otro sistema la traduce y la ejecuta, por ejemplo <strong>la base de datos</strong>.</li>

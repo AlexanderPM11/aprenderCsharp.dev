@@ -69,6 +69,8 @@ Ana      Cuaderno  1`;
   <p>Una <strong>tabla</strong> guarda información en filas (registros) y columnas (datos). La <strong>clave primaria</strong> es la columna, o grupo de columnas, que identifica cada fila sin repetirse. Si son varias, se llama <strong>clave compuesta</strong>.</p>
   <p>Una columna <strong>depende</strong> de la clave si, al saber la clave, queda determinado su valor. Saber el número de cliente determina su nombre.</p>
 
+  <p>En el código, <code>CREATE TABLE</code> crea una tabla, <code>INSERT</code> añade filas y <code>SELECT</code> las pide. <code>REFERENCES</code> indica que una columna apunta a la clave de otra tabla.</p>
+
   <h3>El problema: una tabla con todo</h3>
   <table>
     <thead><tr><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th>Productos</th></tr></thead>
@@ -85,6 +87,25 @@ Ana      Cuaderno  1`;
   </ul>
   <p><strong>Normalizar</strong> es separar la tabla para eliminar esos problemas. Las reglas se aplican en orden.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 220" role="img" aria-label="Antes, los pedidos 100 y 101 dicen que Ana vive en Lima. Ana se muda a Cusco y solo se corrige el pedido 100. Después, una fila dice Cusco y la otra Lima.">
+      <defs><marker id="f3-l4-anomalia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="130" y="24" fill="currentColor" font-size="17" text-anchor="middle">Antes</text>
+      <text x="470" y="24" fill="currentColor" font-size="17" text-anchor="middle">Después de mudarse</text>
+      <rect x="20" y="45" width="220" height="45" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="130" y="74" fill="currentColor" font-size="17" text-anchor="middle">100 · Ana · Lima</text>
+      <rect x="20" y="105" width="220" height="45" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="130" y="134" fill="currentColor" font-size="17" text-anchor="middle">101 · Ana · Lima</text>
+      <rect x="360" y="45" width="220" height="45" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="470" y="74" fill="currentColor" font-size="17" text-anchor="middle">100 · Ana · Cusco</text>
+      <rect x="360" y="105" width="220" height="45" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="470" y="134" fill="currentColor" font-size="17" text-anchor="middle">101 · Ana · Lima</text>
+      <path d="M250 98H350" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-anomalia)" />
+      <text x="300" y="195" fill="currentColor" font-size="17" text-anchor="middle">¿Dónde vive Ana? Los datos se contradicen.</text>
+    </svg>
+    <figcaption>Al repetir un dato, es fácil corregir una copia y olvidar otra.</figcaption>
+  </figure>
+
   <h3>1FN: un valor por celda</h3>
   <p>La <strong>primera forma normal</strong> pide que cada celda tenga un solo valor y que cada fila se pueda identificar. No hay listas ni columnas como Producto1, Producto2.</p>
   <table>
@@ -97,9 +118,46 @@ Ana      Cuaderno  1`;
   </table>
   <p>La clave ahora es compuesta: Pedido y Producto.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="Antes de la primera forma normal, una celda tiene Lápiz x3 y Cuaderno x1. Después hay dos filas: pedido 100, Lápiz, 3; y pedido 100, Cuaderno, 1.">
+      <defs><marker id="f3-l4-1fn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <text x="120" y="24" fill="currentColor" font-size="17" text-anchor="middle">Antes: una celda</text>
+      <text x="465" y="24" fill="currentColor" font-size="17" text-anchor="middle">Después: dos filas</text>
+      <rect x="15" y="65" width="215" height="80" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="122.5" y="100" fill="currentColor" font-size="17" text-anchor="middle">100 · Lápiz x3,</text>
+      <text x="122.5" y="123" fill="currentColor" font-size="17" text-anchor="middle">Cuaderno x1</text>
+      <rect x="350" y="45" width="235" height="45" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="467.5" y="74" fill="currentColor" font-size="17" text-anchor="middle">100 · Lápiz · 3</text>
+      <rect x="350" y="120" width="235" height="45" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="467.5" y="149" fill="currentColor" font-size="17" text-anchor="middle">100 · Cuaderno · 1</text>
+      <path d="M240 105H340" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-1fn)" />
+    </svg>
+    <figcaption>Una celda con una lista se convierte en varias filas.</figcaption>
+  </figure>
+
   <h3>2FN: depender de toda la clave</h3>
   <p>La <strong>segunda forma normal</strong> pide cumplir la 1FN y que ninguna columna fuera de la clave dependa solo de una parte de ella.</p>
   <p><code>Cliente</code> y <code>Ciudad</code> dependen solo del pedido, no del producto. Los movemos a una tabla <code>Pedidos</code>. En <code>Lineas</code> queda <code>Cantidad</code>, que depende del pedido y del producto juntos.</p>
+  <p>Además, cada producto pasa a su propia tabla <code>Productos</code> y se identifica con un número (<code>Id</code>).</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="La tabla con clave Pedido y Producto se divide. En Lineas quedan Pedido, Producto y Cantidad. En Pedidos quedan Pedido, Cliente y Ciudad.">
+      <defs><marker id="f3-l4-2fn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="40" y="15" width="520" height="45" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="300" y="44" fill="currentColor" font-size="17" text-anchor="middle">Pedido · Producto · Cantidad · Cliente · Ciudad</text>
+      <rect x="20" y="130" width="270" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="155" y="165" fill="currentColor" font-size="17" text-anchor="middle">Lineas</text>
+      <text x="155" y="188" fill="currentColor" font-size="17" text-anchor="middle">Pedido, Producto, Cantidad</text>
+      <rect x="310" y="130" width="270" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="445" y="165" fill="currentColor" font-size="17" text-anchor="middle">Pedidos</text>
+      <text x="445" y="188" fill="currentColor" font-size="17" text-anchor="middle">Pedido, Cliente, Ciudad</text>
+      <path d="M200 60L155 125" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-2fn)" />
+      <path d="M400 60L445 125" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-2fn)" />
+      <text x="155" y="240" fill="currentColor" font-size="17" text-anchor="middle">clave: Pedido + Producto</text>
+      <text x="445" y="240" fill="currentColor" font-size="17" text-anchor="middle">clave: Pedido</text>
+    </svg>
+    <figcaption>Cliente y ciudad solo dependen del pedido, así que salen a su propia tabla.</figcaption>
+  </figure>
 
   <h3>3FN: depender solo de la clave</h3>
   <p>La <strong>tercera forma normal</strong> pide cumplir la 2FN y que las columnas que no son clave no dependan unas de otras.</p>
@@ -107,6 +165,29 @@ Ana      Cuaderno  1`;
   <p>En el ejemplo también hay una tabla <code>Ciudades</code>: así el nombre de cada ciudad se escribe una sola vez. No lo exige la 3FN por sí sola; lo exigiría si guardaras además datos propios de la ciudad, como su región.</p>
   <p>Una frase para recordar: cada dato depende de la clave, de toda la clave y de nada más que la clave.</p>
   <p>Un <strong>join</strong> es la instrucción que vuelve a unir las tablas al consultar, como ves al final del código.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 600 230" role="img" aria-label="Cadena de dependencia transitiva: Pedido determina Cliente y Cliente determina Ciudad. Se separa en Pedidos, con Pedido y Cliente, y Clientes, con Cliente y Ciudad.">
+      <defs><marker id="f3-l4-3fn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+      <rect x="30" y="20" width="130" height="45" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="95" y="49" fill="currentColor" font-size="17" text-anchor="middle">Pedido</text>
+      <rect x="235" y="20" width="130" height="45" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="300" y="49" fill="currentColor" font-size="17" text-anchor="middle">Cliente</text>
+      <rect x="440" y="20" width="130" height="45" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <text x="505" y="49" fill="currentColor" font-size="17" text-anchor="middle">Ciudad</text>
+      <path d="M160 42H230" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-3fn)" />
+      <path d="M365 42H435" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-3fn)" />
+      <rect x="30" y="130" width="250" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="155" y="165" fill="currentColor" font-size="17" text-anchor="middle">Pedidos</text>
+      <text x="155" y="188" fill="currentColor" font-size="17" text-anchor="middle">Pedido, Cliente</text>
+      <rect x="320" y="130" width="250" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="445" y="165" fill="currentColor" font-size="17" text-anchor="middle">Clientes</text>
+      <text x="445" y="188" fill="currentColor" font-size="17" text-anchor="middle">Cliente, Ciudad</text>
+      <path d="M200 75L160 125" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-3fn)" />
+      <path d="M400 75L440 125" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#f3-l4-3fn)" />
+    </svg>
+    <figcaption>La ciudad colgaba del cliente, no directamente del pedido.</figcaption>
+  </figure>
 
   <h3>Desnormalizar</h3>
   <p><strong>Desnormalizar</strong> es repetir o precalcular datos a propósito para leer más rápido. Ejemplo: guardar <code>CantidadArticulos</code> en <code>Pedidos</code> en vez de sumar las líneas cada vez.</p>

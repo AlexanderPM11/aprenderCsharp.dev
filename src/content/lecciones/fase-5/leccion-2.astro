@@ -87,17 +87,71 @@ docker compose down -v         # apaga y BORRA los datos`;
     <li><strong>Dockerfile:</strong> el archivo con la receta para construir la imagen.</li>
     <li><strong>Capa:</strong> cada paso de la receta se guarda aparte y se puede reutilizar.</li>
   </ul>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 230" role="img" aria-label="Un Dockerfile construye una imagen, y de esa imagen se pueden encender varios contenedores iguales.">
+      <defs>
+        <marker id="f5-l2-imagen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="10" y="80" width="160" height="70" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="220" y="80" width="160" height="70" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="440" y="10" width="150" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="440" y="85" width="150" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="440" y="160" width="150" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="170" y1="115" x2="216" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-imagen)" />
+      <line x1="380" y1="105" x2="436" y2="45" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-imagen)" />
+      <line x1="380" y1="115" x2="436" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-imagen)" />
+      <line x1="380" y1="125" x2="436" y2="188" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-imagen)" />
+      <g font-size="17">
+        <text x="90" y="109" text-anchor="middle" fill="currentColor">Dockerfile</text>
+        <text x="90" y="133" text-anchor="middle" fill="currentColor">(la receta)</text>
+        <text x="300" y="109" text-anchor="middle" fill="currentColor">Imagen</text>
+        <text x="300" y="133" text-anchor="middle" fill="currentColor">(la plantilla)</text>
+        <text x="515" y="46" text-anchor="middle" fill="currentColor">Contenedor 1</text>
+        <text x="515" y="121" text-anchor="middle" fill="currentColor">Contenedor 2</text>
+        <text x="515" y="196" text-anchor="middle" fill="currentColor">Contenedor 3</text>
+        <text x="195" y="170" text-anchor="middle" fill="var(--muted)">construir</text>
+        <text x="335" y="195" text-anchor="middle" fill="var(--muted)">encender</text>
+      </g>
+    </svg>
+    <figcaption>La receta produce una plantilla; la plantilla produce programas encendidos.</figcaption>
+  </figure>
 
   <h3>Multi-stage: compilar en una etapa, ejecutar en otra</h3>
   <p><strong>Compilar</strong> es traducir tu código a algo que la máquina puede ejecutar. Para eso hace falta el <strong>SDK</strong>, el kit de desarrollo de .NET. Para ejecutar basta el <strong>runtime</strong>, el motor, que es mucho más pequeño.</p>
   <p>Cada <code>FROM</code> empieza una etapa. <code>COPY --from=build</code> trae a la etapa final solo el resultado.</p>
+  <p>El archivo <code>.csproj</code> describe tu proyecto y las librerías que usa (código hecho por otros, también llamado dependencias). <code>dotnet restore</code> descarga esas librerías. <code>dotnet publish</code> prepara los archivos listos para ejecutar.</p>
   <ul>
     <li><code>WORKDIR</code>: carpeta de trabajo.</li>
     <li><code>RUN</code>: ejecuta un comando mientras se construye la imagen.</li>
     <li><code>ENV</code>: define una variable de entorno, un ajuste que el programa lee al arrancar.</li>
     <li><code>EXPOSE</code>: avisa qué puerto usa el programa. Un puerto es como el número de una puerta.</li>
+    <li><code>USER</code>: con qué usuario corre el programa. Si no es administrador, un atacante puede hacer menos daño.</li>
     <li><code>ENTRYPOINT</code>: el comando que se ejecuta al encender el contenedor.</li>
   </ul>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 260" role="img" aria-label="Si cambias solo tu código, Docker reutiliza las capas de la imagen base, del csproj y del restore, y repite únicamente copiar el código y publicar.">
+      <rect x="40" y="10" width="300" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="40" y="59" width="300" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="40" y="108" width="300" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="40" y="157" width="300" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="40" y="206" width="300" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <g font-size="17">
+        <text x="190" y="36" text-anchor="middle" fill="currentColor">Imagen base (SDK)</text>
+        <text x="380" y="36" text-anchor="start" fill="var(--muted)">reutilizada</text>
+        <text x="190" y="85" text-anchor="middle" fill="currentColor">COPY del .csproj</text>
+        <text x="380" y="85" text-anchor="start" fill="var(--muted)">reutilizada</text>
+        <text x="190" y="134" text-anchor="middle" fill="currentColor">RUN dotnet restore</text>
+        <text x="380" y="134" text-anchor="start" fill="var(--muted)">reutilizada</text>
+        <text x="190" y="183" text-anchor="middle" fill="currentColor">COPY del código</text>
+        <text x="380" y="183" text-anchor="start" fill="currentColor">se repite</text>
+        <text x="190" y="232" text-anchor="middle" fill="currentColor">RUN dotnet publish</text>
+        <text x="380" y="232" text-anchor="start" fill="currentColor">se repite</text>
+      </g>
+    </svg>
+    <figcaption>Cambiaste una línea de tu código: mira qué se repite.</figcaption>
+  </figure>
   <p>Junto al Dockerfile crea este archivo. Evita copiar basura y secretos:</p>
   <pre tabindex="0"><code>{ignorar}</code></pre>
 
@@ -107,27 +161,90 @@ docker compose down -v         # apaga y BORRA los datos`;
     <thead><tr><th>Imagen final</th><th>A favor</th><th>En contra</th></tr></thead>
     <tbody>
       <tr><td><code>aspnet:8.0</code></td><td>Compatible con casi todo. Fácil de revisar por dentro.</td><td>La más grande de las tres.</td></tr>
-      <tr><td><code>aspnet:8.0-alpine</code></td><td>Mucho más pequeña (usa Alpine, un Linux mínimo).</td><td>Algunas librerías no son compatibles. No incluye ICU.</td></tr>
-      <tr><td><code>aspnet:8.0-noble-chiseled</code></td><td>Sin consola ni instalador: menos superficie de ataque.</td><td>No puedes entrar a mirar ni instalar nada.</td></tr>
+      <tr><td><code>aspnet:8.0-alpine</code></td><td>Mucho más pequeña (usa Alpine, una versión mínima de Linux, un sistema operativo).</td><td>Algunas librerías no son compatibles. No incluye ICU.</td></tr>
+      <tr><td><code>aspnet:8.0-noble-chiseled</code></td><td>Sin consola ni instalador: un atacante tiene menos cosas que aprovechar.</td><td>No puedes entrar a mirar ni instalar nada. No incluye ICU (existe la variante <code>-extra</code>, que sí).</td></tr>
     </tbody>
   </table>
   <p>Regla para elegir: empieza con la normal. Pasa a una pequeña cuando tus pruebas confirmen que todo sigue funcionando.</p>
   <p><strong>ICU</strong> son los datos de idiomas y formatos. La librería que conecta con SQL Server los necesita. Sin ellos falla al abrir la conexión. Por eso el ejemplo los instala.</p>
   <p>Como referencia, la imagen de este ejemplo, con una API muy pequeña, quedó en unos 170 MB. La imagen del SDK supera 1 GB.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 170" role="img" aria-label="Comparación de tamaños: la imagen con el SDK supera 1000 MB; la imagen final de este ejemplo ronda los 170 MB.">
+      <rect x="10" y="42" width="560" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="10" y="124" width="90" height="34" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <g font-size="17">
+        <text x="10" y="30" text-anchor="start" fill="currentColor">Etapa de compilar (SDK): más de 1000 MB</text>
+        <text x="10" y="112" text-anchor="start" fill="currentColor">Imagen final: unos 170 MB</text>
+      </g>
+    </svg>
+    <figcaption>La barra corta es lo único que viaja al servidor.</figcaption>
+  </figure>
 
   <h3>Sobre la versión .NET 8</h3>
   <p>Este curso usa .NET 8. Microsoft dejó de publicar correcciones para .NET 8 en noviembre de 2026. Para un proyecto nuevo, usa .NET 10 y cambia <code>8.0</code> por <code>10.0</code> en las imágenes. Las ideas de esta lección no cambian.</p>
 
   <h3>Compose con varios servicios</h3>
-  <p>Tu aplicación rara vez va sola. Necesita al menos una base de datos. <strong>Docker Compose</strong> describe todos los contenedores en un archivo y los enciende juntos.</p>
+  <p>Tu aplicación rara vez va sola. Suele necesitar una base de datos: un programa que guarda la información. <strong>Docker Compose</strong> describe todos los contenedores en un archivo y los enciende juntos.</p>
   <ul>
     <li><strong>Servicio:</strong> cada programa de la lista.</li>
     <li><strong>Volumen:</strong> un disco que sigue existiendo aunque borres el contenedor.</li>
     <li><strong>Healthcheck</strong> (revisión de salud): pregunta que Docker repite para saber si el programa ya responde.</li>
   </ul>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="Orden de arranque: primero se enciende db; Docker le pregunta cada 10 segundos si responde; cuando responde, se enciende api.">
+      <defs>
+        <marker id="f5-l2-arranque" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="10" y="50" width="150" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="215" y="50" width="170" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="440" y="50" width="150" height="80" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="160" y1="90" x2="212" y2="90" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-arranque)" />
+      <line x1="385" y1="90" x2="437" y2="90" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-arranque)" />
+      <g font-size="17">
+        <text x="85" y="84" text-anchor="middle" fill="currentColor">1. Enciende</text>
+        <text x="85" y="108" text-anchor="middle" fill="currentColor">db</text>
+        <text x="300" y="84" text-anchor="middle" fill="currentColor">2. ¿Responde?</text>
+        <text x="300" y="108" text-anchor="middle" fill="currentColor">cada 10 s</text>
+        <text x="515" y="84" text-anchor="middle" fill="var(--on-accent)">3. Enciende</text>
+        <text x="515" y="108" text-anchor="middle" fill="var(--on-accent)">api</text>
+        <text x="412" y="76" text-anchor="middle" fill="currentColor">sí</text>
+        <text x="300" y="165" text-anchor="middle" fill="var(--muted)">si no responde, vuelve a preguntar</text>
+      </g>
+    </svg>
+    <figcaption>La API espera a que la base de datos esté lista, no solo encendida.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{compose}</code></pre>
   <p>Compose lee <code>$DB_PASSWORD</code> de un archivo llamado <code>.env</code>. El doble <code>$$</code> significa «no lo sustituyas aquí; léelo dentro del contenedor».</p>
   <pre tabindex="0"><code>{env}</code></pre>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="Sin volumen, al borrar el contenedor se pierden los datos. Con volumen, los datos quedan fuera del contenedor y el contenedor nuevo los encuentra.">
+      <defs>
+        <marker id="f5-l2-volumen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="60" y="45" width="180" height="70" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="360" y="45" width="180" height="46" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="360" y="135" width="180" height="46" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="300" y1="10" x2="300" y2="200" stroke="var(--accent)" stroke-width="3" stroke-dasharray="7 5" />
+      <line x1="450" y1="91" x2="450" y2="131" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-volumen)" />
+      <line x1="150" y1="115" x2="150" y2="151" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-volumen)" />
+      <g font-size="17">
+        <text x="150" y="25" text-anchor="middle" fill="currentColor">Sin volumen</text>
+        <text x="450" y="25" text-anchor="middle" fill="currentColor">Con volumen</text>
+        <text x="150" y="74" text-anchor="middle" fill="currentColor">Contenedor</text>
+        <text x="150" y="98" text-anchor="middle" fill="currentColor">con los datos</text>
+        <text x="450" y="74" text-anchor="middle" fill="currentColor">Contenedor</text>
+        <text x="450" y="164" text-anchor="middle" fill="var(--on-accent)">Volumen: datos</text>
+        <text x="150" y="175" text-anchor="middle" fill="currentColor">al borrarlo,</text>
+        <text x="150" y="199" text-anchor="middle" fill="currentColor">se pierden</text>
+      </g>
+    </svg>
+    <figcaption>El volumen vive fuera del contenedor.</figcaption>
+  </figure>
+
   <p>SQL Server exige una contraseña fuerte: al menos 8 caracteres, mezclando mayúsculas, minúsculas, números o símbolos. El usuario <code>sa</code> es el administrador; úsalo solo en tu PC.</p>
   <p>La base <code>Tienda</code> no se crea sola. La crean tus migraciones (los archivos que construyen las tablas) o un script.</p>
   <pre tabindex="0"><code>{comandos}</code></pre>

@@ -30,7 +30,7 @@ El perro ladra
 Mayor: 8
 Mayor: uva`;
 
-const delegado = String.raw`// 1. Declaro la forma: recibe un int y devuelve un int
+const delegado = String.raw`// Declaro la forma: recibe un int y devuelve un int
 delegate int Operacion(int numero);`;
 
 const pasar = String.raw`int Aplicar(int valor, Func<int, int> operacion) => operacion(valor);
@@ -114,7 +114,45 @@ class Caja<T>(T contenido)
       <tr><td><code>Action&lt;string&gt;</code></td><td>No</td><td>Recibe un <code>string</code> (texto) y hace algo con él</td></tr>
     </tbody>
   </table>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="Func recibe datos y devuelve un resultado: entra el número 4 y sale True. Action recibe un dato, hace algo y no devuelve nada.">
+      <defs>
+        <marker id="f1-l5-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="20" y="30" width="110" height="46" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="75" y="59">4</text>
+        <rect x="210" y="20" width="180" height="66" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="300" y="48" font-weight="700">Func</text><text x="300" y="70">¿es par?</text>
+        <rect x="470" y="30" width="110" height="46" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="525" y="59" font-weight="700">True</text>
+        <path d="M130 53L206 53" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a2)" />
+        <path d="M390 53L466 53" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a2)" />
+        <rect x="20" y="134" width="110" height="46" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="75" y="163">Hola</text>
+        <rect x="210" y="124" width="180" height="66" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="300" y="152" font-weight="700">Action</text><text x="300" y="174">mostrar</text>
+        <rect x="445" y="134" width="150" height="46" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="520" y="163">no devuelve</text>
+        <path d="M130 157L206 157" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a2)" />
+        <path d="M390 157L441 157" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l5-a2)" />
+      </g>
+    </svg>
+    <figcaption>Func entrega una respuesta. Action solo hace el trabajo.</figcaption>
+  </figure>
   <p>Una <strong>lambda</strong> es una función corta sin nombre. Se escribe con la flecha <code>=&gt;</code>: a la izquierda lo que recibe y a la derecha lo que hace.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="La variable sumar guarda una función que recibe a y b y devuelve a más b. Al llamar sumar con 2 y 3 se obtiene 5.">
+      <defs>
+        <marker id="f1-l5-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="20" y="30" width="140" height="50" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="90" y="61" font-weight="700">sumar</text>
+        <path d="M160 55L296 55" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a1)" />
+        <text x="228" y="44">guarda</text>
+        <rect x="300" y="30" width="280" height="50" rx="8" fill="var(--soft)" stroke="var(--border)" stroke-width="2" /><text x="440" y="61">(a, b) =&gt; a + b</text>
+        <rect x="20" y="120" width="140" height="50" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" /><text x="90" y="151" fill="var(--on-accent)">sumar(2, 3)</text>
+        <path d="M160 145L436 145" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a1)" />
+        <text x="298" y="134">ejecuta la función</text>
+        <rect x="440" y="120" width="140" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" /><text x="510" y="151" font-weight="700">5</text>
+      </g>
+    </svg>
+    <figcaption>La variable no guarda un número: guarda las instrucciones para calcularlo.</figcaption>
+  </figure>
   <p>Lo útil es pasar una función a otra:</p>
   <pre tabindex="0"><code>{pasar}</code></pre>
 
@@ -123,10 +161,55 @@ class Caja<T>(T contenido)
   <p>Escuchar se llama <strong>suscribirse</strong> y se hace con <code>+=</code>. Para dejar de escuchar se usa <code>-=</code>.</p>
   <p>La costumbre en .NET es usar <code>EventHandler&lt;T&gt;</code>. Entrega quién avisa (<code>this</code> significa «este objeto») y un dato extra.</p>
   <pre tabindex="0"><code>{eventos}</code></pre>
+  <p><code>?.Invoke</code> significa «dispara el aviso solo si hay alguien suscrito». El parámetro <code>origen</code> recibe a quien avisó.</p>
 
+  <figure class="diagram">
+    <svg viewBox="0 0 600 240" role="img" aria-label="Línea de tiempo de la tienda. Con más igual, AlVender se suscribe. Vender 50 dispara el aviso y se imprime Venta de 50. Con menos igual se da de baja. Vender 70 ya no imprime nada.">
+      <defs>
+        <marker id="f1-l5-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <path d="M40 90L580 90" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a3)" />
+        <circle cx="90" cy="90" r="9" fill="var(--accent)" />
+        <text x="90" y="56" font-weight="700">+=</text>
+        <text x="90" y="128">me suscribo</text>
+        <circle cx="240" cy="90" r="9" fill="var(--accent)" />
+        <text x="240" y="56" font-weight="700">Vender(50)</text>
+        <text x="240" y="128">hay aviso</text>
+        <circle cx="390" cy="90" r="9" fill="var(--accent)" />
+        <text x="390" y="56" font-weight="700">-=</text>
+        <text x="390" y="128">me doy de baja</text>
+        <circle cx="520" cy="90" r="9" fill="var(--accent)" />
+        <text x="520" y="56" font-weight="700">Vender(70)</text>
+        <text x="520" y="128">sin aviso</text>
+        <path d="M240 140L240 166" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a3)" />
+        <rect x="150" y="170" width="180" height="44" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="240" y="198">Venta de 50</text>
+        <path d="M520 140L520 166" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#f1-l5-a3)" />
+        <rect x="450" y="170" width="140" height="44" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="520" y="198">nada</text>
+      </g>
+    </svg>
+    <figcaption>Solo reciben el aviso quienes están suscritos en ese momento.</figcaption>
+  </figure>
   <h3>Parte 2: genéricos y restricciones</h3>
   <p><strong>Genéricos</strong> significa escribir una sola vez un código que sirve para muchos tipos. La letra <code>T</code> es un hueco que se rellena al usarlo.</p>
   <pre tabindex="0"><code>{genericos}</code></pre>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 210" role="img" aria-label="El molde Caja de T tiene un hueco. Al usar int en el hueco se obtiene una caja de números que guarda 7. Al usar string se obtiene una caja de textos que guarda hola.">
+      <defs>
+        <marker id="f1-l5-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+      </defs>
+      <g font-size="17" fill="currentColor" text-anchor="middle">
+        <rect x="200" y="10" width="200" height="56" rx="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 5" /><text x="300" y="44" font-weight="700">Caja&lt;T&gt;</text>
+        <path d="M240 66L160 136" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a4)" />
+        <path d="M360 66L440 136" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-a4)" />
+        <text x="150" y="104">T = int</text>
+        <text x="460" y="104">T = string</text>
+        <rect x="50" y="140" width="200" height="56" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="150" y="163" font-weight="700">Caja&lt;int&gt;</text><text x="150" y="185">guarda 7</text>
+        <rect x="350" y="140" width="200" height="56" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" /><text x="450" y="163" font-weight="700">Caja&lt;string&gt;</text><text x="450" y="185">guarda hola</text>
+      </g>
+    </svg>
+    <figcaption>Un solo molde. El tipo se elige al usarlo.</figcaption>
+  </figure>
   <p>Ya conoces uno: <code>List&lt;T&gt;</code>, la lista de cualquier tipo.</p>
   <p>Una <strong>restricción</strong> es una condición sobre <code>T</code>. Se escribe con <code>where</code>. Gracias a ella, C# sabe qué puedes hacer con <code>T</code>.</p>
   <table>
@@ -139,7 +222,7 @@ class Caja<T>(T contenido)
       <tr><td><code>where T : notnull</code></td><td>no admite <code>null</code>, el valor «no hay nada»</td></tr>
     </tbody>
   </table>
-  <p>En el ejemplo principal, <code>CompareTo</code> devuelve un número positivo si el primero es mayor, cero si son iguales y negativo si es menor. La expresión <code>condición ? a : b</code> significa «si se cumple, <code>a</code>; si no, <code>b</code>».</p>
+  <p>En el ejemplo principal, <code>CompareTo</code> devuelve un número positivo si el primero es mayor, cero si son iguales y negativo si es menor. Con textos compara el orden alfabético, por eso «uva» resulta mayor que «pera». La expresión <code>condición ? a : b</code> significa «si se cumple, <code>a</code>; si no, <code>b</code>».</p>
 
   <svg slot="diagram" viewBox="0 0 600 220" role="img" aria-label="Flujo de un evento: el timbre dispara el evento Sonó, y el aviso llega a dos suscriptores, uno que abre la puerta y otro que hace ladrar al perro.">
     <defs>

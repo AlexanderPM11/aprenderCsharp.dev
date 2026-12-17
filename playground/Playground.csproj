@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- Compilador de C# que funciona dentro del navegador. Ver README. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Sin recortar: el código del lector puede usar cualquier parte de .NET. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Mensajes de excepción completos, no claves internas. -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <RefPack>$(NetCoreTargetingPackRoot)/Microsoft.NETCore.App.Ref/$(BundledNETCoreAppPackageVersion)/ref/net10.0</RefPack>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+  <!-- Referencias contra las que se compila el código escrito en la página. -->
+  <ItemGroup>
+    <EmbeddedResource Include="$(RefPack)/System.Runtime.dll;$(RefPack)/System.Console.dll;$(RefPack)/System.Collections.dll;$(RefPack)/System.Collections.Concurrent.dll;$(RefPack)/System.Linq.dll;$(RefPack)/System.Threading.dll;$(RefPack)/System.Text.RegularExpressions.dll;$(RefPack)/System.ComponentModel.dll"
+                      LogicalName="ref/%(Filename).dll" />
+  </ItemGroup>
+</Project>

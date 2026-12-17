@@ -77,17 +77,48 @@ app.Run();`;
   ]}
 >
   <p>El <strong>rendimiento</strong> es cuánto tiempo y memoria gasta un programa para hacer su trabajo.</p>
+  <p>Dos palabras para el ejemplo. Un <strong>método</strong> es un bloque de código con nombre. Un <strong>bucle</strong> (como <code>for</code>) repite instrucciones varias veces.</p>
 
   <h3>BenchmarkDotNet</h3>
-  <p>Un <strong>benchmark</strong> es una medición controlada. <strong>BenchmarkDotNet</strong> ejecuta tu código muchas veces, descarta el ruido y calcula promedios.</p>
+  <p>Un <strong>benchmark</strong> es una medición controlada. <strong>BenchmarkDotNet</strong> ejecuta tu código muchas veces, descarta el ruido (las variaciones por otras cosas que hace la PC) y calcula promedios.</p>
+  <p>.NET compila en dos modos. <strong>Debug</strong> sirve para buscar errores. <strong>Release</strong> optimiza el código, y es el que se publica. Mide siempre en Release.</p>
   <pre tabindex="0"><code>{ejecutar}</code></pre>
   <p>Al terminar muestra una tabla. Este es un extracto medido en una PC concreta, con .NET 10. En la tuya los números serán otros.</p>
   <pre tabindex="0"><code>{resultados}</code></pre>
   <ul>
     <li><strong>Mean:</strong> tiempo medio. Un <code>ns</code> (nanosegundo) es la milmillonésima parte de un segundo.</li>
-    <li><strong>Allocated:</strong> memoria pedida en cada ejecución, en bytes (<code>B</code>).</li>
+    <li><strong>Allocated:</strong> memoria pedida en cada ejecución, en bytes (<code>B</code>). Un byte es la unidad básica de memoria; guarda más o menos una letra.</li>
   </ul>
   <p>Con 10 elementos la diferencia casi no importa. Con 1000, unir con <code>+=</code> fue unas 50 veces más lento. Cada <code>+=</code> crea un texto nuevo y copia todo lo anterior.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="Con suma, cada vuelta crea un texto nuevo y copia el anterior: a, aa, aaa, aaaa. Con StringBuilder hay un espacio reservado donde se van añadiendo letras.">
+      <rect x="30" y="45" width="60" height="36" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="30" y="95" width="110" height="36" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="30" y="145" width="160" height="36" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="30" y="195" width="210" height="36" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="320" y="90" width="260" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="330" y="100" width="34" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="370" y="100" width="34" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="410" y="100" width="34" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="450" y="100" width="34" height="40" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="290" y1="10" x2="290" y2="240" stroke="var(--accent)" stroke-width="3" stroke-dasharray="7 5" />
+      <g font-size="17">
+        <text x="140" y="25" text-anchor="middle" fill="currentColor">Con +=</text>
+        <text x="450" y="25" text-anchor="middle" fill="currentColor">Con StringBuilder</text>
+        <text x="60" y="69" text-anchor="middle" fill="currentColor">a</text>
+        <text x="85" y="119" text-anchor="middle" fill="currentColor">aa</text>
+        <text x="110" y="169" text-anchor="middle" fill="currentColor">aaa</text>
+        <text x="135" y="219" text-anchor="middle" fill="currentColor">aaaa</text>
+        <text x="347" y="126" text-anchor="middle" fill="currentColor">a</text>
+        <text x="387" y="126" text-anchor="middle" fill="currentColor">a</text>
+        <text x="427" y="126" text-anchor="middle" fill="currentColor">a</text>
+        <text x="467" y="126" text-anchor="middle" fill="currentColor">a</text>
+        <text x="450" y="185" text-anchor="middle" fill="var(--muted)">un solo espacio</text>
+        <text x="450" y="209" text-anchor="middle" fill="var(--muted)">que se va llenando</text>
+      </g>
+    </svg>
+    <figcaption>A la izquierda se copia una y otra vez; a la derecha se rellena.</figcaption>
+  </figure>
   <p><code>StringBuilder</code> es más rápido en bucles largos, pero se lee peor. Regla: para unir pocos textos usa <code>+</code> o <code>$"..."</code>; en bucles grandes, <code>StringBuilder</code>.</p>
 
   <h3>Profiling</h3>
@@ -97,14 +128,67 @@ app.Run();`;
     <li><strong>Memoria:</strong> qué objetos se crean demasiado o nunca se liberan.</li>
     <li><strong>Espera:</strong> consultas lentas a la base de datos o a otros servicios. Suele ser lo primero que hay que mirar.</li>
   </ul>
-  <p>Visual Studio trae un <em>Performance Profiler</em>. Desde la terminal puedes usar estas herramientas:</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="Ejemplo de reparto del tiempo de una petición: la espera a la base de datos ocupa casi todo y tu código muy poco.">
+      <defs>
+        <marker id="f5-l5-perfil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="10" y="45" width="470" height="60" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="486" y="45" width="104" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="245" y1="150" x2="245" y2="112" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l5-perfil)" />
+      <g font-size="17">
+        <text x="10" y="30" text-anchor="start" fill="currentColor">Tiempo total de una petición</text>
+        <text x="245" y="81" text-anchor="middle" fill="var(--on-accent)">esperando a la base de datos</text>
+        <text x="538" y="81" text-anchor="middle" fill="currentColor">CPU</text>
+        <text x="245" y="172" text-anchor="middle" fill="currentColor">arregla esto primero</text>
+        <text x="538" y="140" text-anchor="middle" fill="var(--muted)">tu código</text>
+      </g>
+    </svg>
+    <figcaption>Ejemplo inventado: optimizar la parte pequeña casi no se nota.</figcaption>
+  </figure>
+  <p>Visual Studio trae un <em>Performance Profiler</em>. Desde la terminal (la ventana donde escribes comandos) puedes usar estas herramientas:</p>
   <pre tabindex="0"><code>{herramientas}</code></pre>
   <p>El <strong>GC</strong> (recolector de basura) es la parte de .NET que libera la memoria que ya no se usa. Si trabaja sin parar, tu programa crea demasiados objetos.</p>
 
   <h3>Compresión de respuestas</h3>
-  <p>Comprimir es reescribir datos para que ocupen menos, como un archivo ZIP. El navegador dice qué formatos entiende y los descomprime solo.</p>
+  <p>Recuerda que una <strong>API</strong> es la puerta de entrada de un programa: recibe peticiones y responde.</p>
+  <p>Comprimir es reescribir datos para que ocupen menos, como un archivo ZIP. El navegador dice qué formatos entiende y los descomprime solo. Brotli y Gzip son dos de esos formatos.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 200" role="img" aria-label="El navegador dice que entiende Brotli; el servidor comprime la respuesta y la envía; el navegador la descomprime.">
+      <defs>
+        <marker id="f5-l5-compresion" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="10" y="40" width="160" height="100" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="430" y="40" width="160" height="100" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="170" y1="65" x2="426" y2="65" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l5-compresion)" />
+      <line x1="430" y1="115" x2="174" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l5-compresion)" />
+      <g font-size="17">
+        <text x="90" y="96" text-anchor="middle" fill="currentColor">Navegador</text>
+        <text x="510" y="96" text-anchor="middle" fill="currentColor">Tu API</text>
+        <text x="300" y="52" text-anchor="middle" fill="currentColor">«entiendo Brotli»</text>
+        <text x="300" y="142" text-anchor="middle" fill="currentColor">respuesta comprimida</text>
+        <text x="300" y="180" text-anchor="middle" fill="var(--muted)">el navegador la descomprime solo</text>
+      </g>
+    </svg>
+    <figcaption>Menos bytes viajan por la red.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{compresion}</code></pre>
   <p>Al probar esta lista de 500 productos, la respuesta bajó de 17 285 bytes a 1 733 con Brotli.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 170" role="img" aria-label="La respuesta sin comprimir pesa 17285 bytes; comprimida con Brotli pesa 1733, cerca de diez veces menos.">
+      <rect x="10" y="42" width="560" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="10" y="124" width="56" height="34" rx="8" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+      <g font-size="17">
+        <text x="10" y="30" text-anchor="start" fill="currentColor">Sin comprimir: 17 285 bytes</text>
+        <text x="10" y="112" text-anchor="start" fill="currentColor">Con Brotli: 1 733 bytes</text>
+      </g>
+    </svg>
+    <figcaption>La misma información, unas diez veces menos bytes.</figcaption>
+  </figure>
   <ul>
     <li><strong>A favor:</strong> se envía menos, y en redes lentas se nota.</li>
     <li><strong>En contra:</strong> gasta CPU. En respuestas muy pequeñas no compensa, y las imágenes JPG o PNG ya vienen comprimidas.</li>

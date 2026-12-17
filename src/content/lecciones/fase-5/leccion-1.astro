@@ -132,11 +132,13 @@ public class BaseDeDatosTests : IAsyncLifetime
   <p>Probar a mano es abrir el programa, hacer clic y mirar. Funciona una vez. Pero tendrías que repetirlo tras cada cambio.</p>
   <p>Una <strong>prueba automatizada</strong> hace esa revisión por ti. Es código que llama a tu código y compara el resultado. Se ejecuta en segundos, las veces que quieras.</p>
 
+  <p>Dos palabras que verás mucho. Un <strong>método</strong> es un bloque de código con nombre que hace una tarea. Una <strong>clase</strong> es un molde que agrupa datos y métodos.</p>
+
   <h3>La pirámide de pruebas</h3>
   <p>La pirámide es una guía sobre cuántas pruebas tener de cada tipo. Mira el diagrama.</p>
   <ul>
     <li><strong>Unitarias</strong> (la base): prueban una sola pieza, como un método. Sin base de datos ni internet.</li>
-    <li><strong>De integración</strong> (el medio): prueban varias piezas juntas, como tu API con su base de datos.</li>
+    <li><strong>De integración</strong> (el medio): prueban varias piezas juntas, como tu programa con su base de datos (el lugar donde guarda la información).</li>
     <li><strong>De extremo a extremo</strong> (la punta): usan el programa completo, como lo haría una persona.</li>
   </ul>
 
@@ -150,6 +152,31 @@ public class BaseDeDatosTests : IAsyncLifetime
     <li><code>Assert</code> (afirmar): comprueba algo. Si no se cumple, la prueba falla.</li>
   </ul>
   <p>Cada prueba suele tener tres pasos: <strong>preparar</strong> los datos, <strong>actuar</strong> (llamar al método) y <strong>comprobar</strong> el resultado. En inglés: Arrange, Act, Assert.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 170" role="img" aria-label="Tres pasos en orden. Preparar: un precio de 100 y un descuento de 10. Actuar: llamar a Descontar. Comprobar: el resultado debe ser 90.">
+      <defs>
+        <marker id="f5-l1-aaa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="10" y="40" width="170" height="90" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="215" y="40" width="170" height="90" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="420" y="40" width="170" height="90" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="180" y1="85" x2="212" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-aaa)" />
+      <line x1="385" y1="85" x2="417" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-aaa)" />
+      <g font-size="17">
+        <text x="95" y="67" text-anchor="middle" fill="currentColor">1. Preparar</text>
+        <text x="95" y="91" text-anchor="middle" fill="currentColor">precio 100</text>
+        <text x="95" y="115" text-anchor="middle" fill="currentColor">descuento 10</text>
+        <text x="300" y="67" text-anchor="middle" fill="currentColor">2. Actuar</text>
+        <text x="300" y="91" text-anchor="middle" fill="currentColor">llamar a</text>
+        <text x="300" y="115" text-anchor="middle" fill="currentColor">Descontar</text>
+        <text x="505" y="79" text-anchor="middle" fill="currentColor">3. Comprobar</text>
+        <text x="505" y="103" text-anchor="middle" fill="currentColor">¿salió 90?</text>
+      </g>
+    </svg>
+    <figcaption>Toda prueba sigue este camino, de izquierda a derecha.</figcaption>
+  </figure>
   <p>El ejemplo usa xUnit 2, el paquete llamado <code>xunit</code>. La versión 3 cambia algunos detalles.</p>
 
   <h3>TDD básico</h3>
@@ -159,13 +186,73 @@ public class BaseDeDatosTests : IAsyncLifetime
     <li><strong>Verde:</strong> escribes el código mínimo para que pase.</li>
     <li><strong>Refactorizar:</strong> ordenas el código sin cambiar lo que hace. Las pruebas te avisan si rompes algo.</li>
   </ul>
-  <p>Ejemplo: primero escribes la prueba «150 por ciento de descuento debe fallar». Falla. Después añades el <code>if</code> que lanza el error. Pasa.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 270" role="img" aria-label="Ciclo de TDD: rojo, escribir una prueba que falla; verde, escribir el código mínimo para que pase; refactorizar, ordenar el código; y vuelta a empezar.">
+      <defs>
+        <marker id="f5-l1-tdd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="195" y="10" width="210" height="70" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="360" y="170" width="230" height="70" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="10" y="170" width="230" height="70" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="405" y1="60" x2="475" y2="166" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-tdd)" />
+      <line x1="356" y1="205" x2="244" y2="205" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-tdd)" />
+      <line x1="125" y1="166" x2="195" y2="60" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-tdd)" />
+      <g font-size="17">
+        <text x="300" y="39" text-anchor="middle" fill="currentColor">1. Rojo</text>
+        <text x="300" y="63" text-anchor="middle" fill="currentColor">la prueba falla</text>
+        <text x="475" y="199" text-anchor="middle" fill="currentColor">2. Verde</text>
+        <text x="475" y="223" text-anchor="middle" fill="currentColor">código mínimo: pasa</text>
+        <text x="125" y="199" text-anchor="middle" fill="currentColor">3. Refactorizar</text>
+        <text x="125" y="223" text-anchor="middle" fill="currentColor">ordenar el código</text>
+        <text x="300" y="135" text-anchor="middle" fill="var(--muted)">y otra vez</text>
+      </g>
+    </svg>
+    <figcaption>El ciclo se repite una vez por cada regla nueva.</figcaption>
+  </figure>
+  <p>Ejemplo: primero escribes la prueba «150 por ciento de descuento debe fallar». Falla. Después añades el <code>if</code> que lanza el error. «Lanzar un error» es detener el método y avisar de que algo va mal. Ahora la prueba pasa.</p>
   <p>TDD ayuda mucho en reglas de negocio claras. Cuando todavía estás explorando qué construir, puede frenarte.</p>
 
   <h3>Parte 2: probar piezas que dependen de otras</h3>
   <p>Supón una clase que, al recibir un pedido, consulta el inventario y envía un correo. No quieres enviar correos reales en cada prueba.</p>
   <pre tabindex="0"><code>{dobles}</code></pre>
   <p>Una <strong>interfaz</strong> es un contrato: dice qué sabe hacer una pieza, sin decir cómo. Como <code>Pedidos</code> solo conoce el contrato, en la prueba puedes darle un <strong>sustituto</strong> (en inglés, mock): una pieza falsa que tú controlas.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 250" role="img" aria-label="En el programa real, Pedidos usa el inventario de la base de datos y el correo que envía mensajes. En la prueba, Pedidos usa un inventario falso y un correo falso.">
+      <defs>
+        <marker id="f5-l1-dobles" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="70" y="45" width="160" height="44" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="10" y="150" width="135" height="80" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="155" y="150" width="135" height="80" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <rect x="370" y="45" width="160" height="44" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="310" y="150" width="135" height="80" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-dasharray="7 5" stroke-width="2" />
+      <rect x="455" y="150" width="135" height="80" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-dasharray="7 5" stroke-width="2" />
+      <line x1="300" y1="10" x2="300" y2="240" stroke="var(--accent)" stroke-width="3" stroke-dasharray="7 5" />
+      <line x1="120" y1="89" x2="80" y2="146" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-dobles)" />
+      <line x1="180" y1="89" x2="220" y2="146" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-dobles)" />
+      <line x1="420" y1="89" x2="380" y2="146" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-dobles)" />
+      <line x1="480" y1="89" x2="520" y2="146" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-dobles)" />
+      <g font-size="17">
+        <text x="150" y="25" text-anchor="middle" fill="currentColor">En el programa real</text>
+        <text x="450" y="25" text-anchor="middle" fill="currentColor">En la prueba</text>
+        <text x="150" y="73" text-anchor="middle" fill="currentColor">Pedidos</text>
+        <text x="450" y="73" text-anchor="middle" fill="currentColor">Pedidos</text>
+        <text x="77" y="186" text-anchor="middle" fill="currentColor">Inventario</text>
+        <text x="77" y="210" text-anchor="middle" fill="currentColor">real</text>
+        <text x="222" y="186" text-anchor="middle" fill="currentColor">Correo</text>
+        <text x="223" y="210" text-anchor="middle" fill="currentColor">real</text>
+        <text x="377" y="186" text-anchor="middle" fill="currentColor">Inventario</text>
+        <text x="377" y="210" text-anchor="middle" fill="currentColor">falso</text>
+        <text x="522" y="186" text-anchor="middle" fill="currentColor">Correo</text>
+        <text x="522" y="210" text-anchor="middle" fill="currentColor">falso</text>
+      </g>
+    </svg>
+    <figcaption>La clase Pedidos es la misma. Solo cambian las piezas que le entregas.</figcaption>
+  </figure>
 
   <h3>Moq o NSubstitute</h3>
   <p>Son dos librerías para crear sustitutos. Una librería es código ya hecho por otros que añades a tu proyecto. Elige una.</p>
@@ -190,11 +277,59 @@ public class BaseDeDatosTests : IAsyncLifetime
 
   <h3>WebApplicationFactory</h3>
   <p>Una <strong>API</strong> es la puerta de entrada de un programa: recibe peticiones y responde. <strong>WebApplicationFactory</strong> enciende tu API en memoria, sin publicarla, y te da un cliente para llamarla.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 190" role="img" aria-label="La prueba envía una petición GET /salud con un cliente; la API, encendida en memoria, responde 200.">
+      <defs>
+        <marker id="f5-l1-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="10" y="30" width="170" height="110" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="420" y="30" width="170" height="110" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <line x1="180" y1="60" x2="416" y2="60" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-web)" />
+      <line x1="420" y1="115" x2="184" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-web)" />
+      <g font-size="17">
+        <text x="95" y="79" text-anchor="middle" fill="currentColor">Tu prueba</text>
+        <text x="95" y="103" text-anchor="middle" fill="currentColor">(cliente)</text>
+        <text x="505" y="79" text-anchor="middle" fill="currentColor">Tu API</text>
+        <text x="505" y="103" text-anchor="middle" fill="currentColor">en memoria</text>
+        <text x="300" y="48" text-anchor="middle" fill="currentColor">GET /salud</text>
+        <text x="300" y="142" text-anchor="middle" fill="currentColor">responde 200</text>
+        <text x="300" y="175" text-anchor="middle" fill="var(--muted)">GET significa «dame»</text>
+      </g>
+    </svg>
+    <figcaption>Todo ocurre dentro de la prueba, sin publicar nada en internet.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{web}</code></pre>
+  <p>Las palabras <code>async</code> y <code>await</code> sirven para esperar algo lento sin dejar el programa bloqueado.</p>
   <p>El número 200 significa «todo salió bien». <code>IClassFixture</code> le pide a xUnit que cree la fábrica una sola vez para todas las pruebas de la clase.</p>
 
   <h3>Testcontainers</h3>
-  <p><strong>Docker</strong> es una herramienta que ejecuta programas dentro de «cajas» aisladas llamadas contenedores. <strong>Testcontainers</strong> enciende un contenedor con un SQL Server real para tu prueba y lo borra al final.</p>
+  <p><strong>Docker</strong> es una herramienta que ejecuta programas dentro de «cajas» aisladas llamadas contenedores. <strong>Testcontainers</strong> enciende un contenedor con un SQL Server real para tu prueba y lo borra al final. SQL Server es un programa de base de datos de Microsoft. SQL es el lenguaje con el que se le pide información.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 600 170" role="img" aria-label="Línea de tiempo: se enciende el contenedor con SQL Server, se ejecuta la prueba contra él y al terminar el contenedor se borra.">
+      <defs>
+        <marker id="f5-l1-contenedor" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="10" y="45" width="170" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="215" y="45" width="170" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="420" y="45" width="170" height="80" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-dasharray="7 5" stroke-width="2" />
+      <line x1="180" y1="85" x2="212" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-contenedor)" />
+      <line x1="385" y1="85" x2="417" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l1-contenedor)" />
+      <g font-size="17">
+        <text x="95" y="79" text-anchor="middle" fill="currentColor">1. Enciende</text>
+        <text x="95" y="103" text-anchor="middle" fill="currentColor">SQL Server</text>
+        <text x="300" y="79" text-anchor="middle" fill="currentColor">2. Ejecuta</text>
+        <text x="300" y="103" text-anchor="middle" fill="currentColor">la prueba</text>
+        <text x="505" y="79" text-anchor="middle" fill="currentColor">3. Borra</text>
+        <text x="505" y="103" text-anchor="middle" fill="currentColor">el contenedor</text>
+        <text x="300" y="155" text-anchor="middle" fill="var(--muted)">tiempo: de izquierda a derecha</text>
+      </g>
+    </svg>
+    <figcaption>La base de datos nace y muere con la prueba: siempre empiezas limpio.</figcaption>
+  </figure>
   <pre tabindex="0"><code>{contenedores}</code></pre>
   <p>Necesitas Docker encendido. La primera vez tarda, porque descarga SQL Server. <code>IAsyncLifetime</code> le dice a xUnit qué hacer antes y después de la prueba.</p>
 

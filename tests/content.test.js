@@ -47,3 +47,12 @@ for (const lesson of LESSONS) {
     for (const [, answer, body] of questions) assert.ok(Number(answer) < count(body, /type="radio"/g), 'quiz answer');
   });
 }
+
+test('only the runnable lessons offer the editor', async () => {
+  const { RUNNABLE } = await import('../src/data/runnable.js');
+  assert.equal(RUNNABLE.length, 11);
+  for (const lesson of LESSONS) {
+    const html = readFileSync(new URL(`${lesson.id}/index.html`, dist), 'utf8');
+    assert.equal(html.includes('data-playground'), RUNNABLE.includes(lesson.id), lesson.id);
+  }
+});
