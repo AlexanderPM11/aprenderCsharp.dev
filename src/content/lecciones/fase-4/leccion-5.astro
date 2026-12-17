@@ -1,0 +1,138 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using MassTransit;
+using Microsoft.Extensions.DependencyInjection;
+using Tienda;
+await using var servicios = new ServiceCollection()
+    .AddMassTransit(x =>
+    {
+        x.AddConsumer<AvisarCliente>();
+        // En memoria, para practicar sin instalar un intermediario
+        x.UsingInMemory((contexto, cfg) => cfg.ConfigureEndpoints(contexto));
+    })
+    .BuildServiceProvider();
+var bus = servicios.GetRequiredService<IBusControl>();
+await bus.StartAsync();
+await bus.Publish(new PedidoCreado(42)); // no espera al que lo recibe
+await Task.Delay(1000);                  // damos tiempo a que llegue
+await bus.StopAsync();
+namespace Tienda
+{
+    public record PedidoCreado(int Numero); // el mensaje
+    public class AvisarCliente : IConsumer<PedidoCreado>
+    {
+        public Task Consume(ConsumeContext<PedidoCreado> contexto) =>
+            Console.Out.WriteLineAsync("Aviso del pedido " + contexto.Message.Numero);
+    }
+}`;
+
+const rabbit = String.raw`// RabbitMQ (paquete MassTransit.RabbitMQ)
+x.UsingRabbitMq((contexto, cfg) =>
+{
+    cfg.Host("localhost", "/", h =>
+    {
+        h.Username("guest"); // solo para tu computadora
+        h.Password("guest");
+    });
+    cfg.ConfigureEndpoints(contexto);
+});`;
+
+const azure = String.raw`// Azure Service Bus (paquete MassTransit.Azure.ServiceBus.Core)
+x.UsingAzureServiceBus((contexto, cfg) =>
+{
+    cfg.Host(cadenaDeConexion); // viene de la configuración, no del código
+    cfg.ConfigureEndpoints(contexto);
+});`;
+
+const outbox = String.raw`// Paquete MassTransit.EntityFrameworkCore. Dentro de AddMassTransit:
+x.AddEntityFrameworkOutbox<TiendaDb>(o =>
+{
+    o.UseSqlServer();
+    o.UseBusOutbox(); // Publish no envía todavía: anota en la base de datos
+});
+
+// En TiendaDb, dentro de OnModelCreating, las tablas que necesita:
+modelBuilder.AddInboxStateEntity();
+modelBuilder.AddOutboxMessageEntity();
+modelBuilder.AddOutboxStateEntity();
+
+// En tu caso de uso, con TiendaDb e IPublishEndpoint inyectados:
+db.Pedidos.Add(pedido);
+await publicador.Publish(new PedidoCreado(pedido.Numero), ct);
+await db.SaveChangesAsync(ct); // pedido y mensaje: los dos o ninguno`;
+---
+<LessonBody
+  objectives={[
+    'Explicar qué es enviar mensajes entre programas y para qué sirve RabbitMQ o Azure Service Bus.',
+    'Publicar y recibir un mensaje con MassTransit.',
+    'Entender el patrón Outbox y la consistencia eventual.',
+  ]}
+  analogy="Una llamada telefónica exige que la otra persona conteste en ese momento. Una carta se deja en el buzón: el cartero la entrega cuando puede y tú sigues con tu día. La mensajería es el buzón de tus programas."
+  definition="La mensajería permite que un programa deje un mensaje en un intermediario (broker) para que otro lo procese después, sin que los dos tengan que estar disponibles a la vez."
+  code={code}
+  output="Aviso del pedido 42"
+  warning="Un mismo mensaje puede llegar más de una vez, por ejemplo tras un fallo y un reintento. Haz que tu consumidor sea idempotente: procesar dos veces debe dar el mismo resultado que una, sin cobrar dos veces."
+  quiz={[
+    { q: '¿Qué problema resuelve el patrón Outbox?', options: ['Que el pedido se guarde pero su mensaje se pierda', 'Que los mensajes sean demasiado largos', 'Que el usuario olvide su contraseña'], answer: 0, why: 'El mensaje se guarda en la misma transacción que los datos y se envía después, así no se pierde.' },
+    { q: '¿Qué significa consistencia eventual?', options: ['Los datos casi nunca coinciden', 'Todo se actualiza en el mismo instante', 'Los datos de distintos sitios coinciden un poco después'], answer: 2, why: 'Hay un retraso mientras los mensajes viajan y se procesan, pero al final los sitios se ponen de acuerdo.' },
+    { q: '¿Para qué sirve que un consumidor sea idempotente?', options: ['Para que responda más rápido', 'Para que recibir el mismo mensaje dos veces no cause daño', 'Para no necesitar un broker'], answer: 1, why: 'Los brokers suelen garantizar al menos una entrega, así que los repetidos son posibles.' },
+  ]}
+>
+  <h3>Parte 1: mensajes e intermediarios</h3>
+  <p>A veces un programa hace algo y otros deben enterarse: enviar un correo, facturar, actualizar inventario. Si los llamas uno por uno y esperas, un fallo en el correo detiene la compra.</p>
+  <p>Con <strong>mensajería</strong>, el programa deja un <strong>mensaje</strong> (un dato que cuenta o pide algo) en un <strong>broker</strong> (intermediario). El broker lo guarda en una <strong>cola</strong> (una fila de espera) hasta que alguien lo procesa. Quien envía se llama <strong>productor</strong>; quien recibe, <strong>consumidor</strong>.</p>
+  <ul>
+    <li><strong>Publicar</strong> (publish): avisar de algo que pasó; lo reciben todos los interesados.</li>
+    <li><strong>Enviar</strong> (send): pedir algo a una cola concreta.</li>
+  </ul>
+  <h3>RabbitMQ o Azure Service Bus</h3>
+  <table>
+    <thead><tr><th scope="col">Opción</th><th scope="col">Qué es</th><th scope="col">Elígela si</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">RabbitMQ</th><td>Un programa de código abierto que instalas tú (también hay servicios que lo alojan).</td><td>Quieres funcionar en cualquier sitio y puedes administrarlo.</td></tr>
+      <tr><th scope="row">Azure Service Bus</th><td>Un broker que Microsoft administra en su nube. Se paga por uso o por plan.</td><td>Ya usas Azure y no quieres mantener un servidor.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>MassTransit</strong> es una librería de .NET que te deja usar cualquiera de los dos casi con el mismo código.</p>
+  <p>Ojo con la licencia: desde la versión 9, MassTransit es de pago. La versión 8 es gratuita, pero su soporte termina el 31 de diciembre de 2026. El ejemplo usa la 8: <code>dotnet add package MassTransit --version "8.*"</code>, más <code>Microsoft.Extensions.DependencyInjection</code>. Antes de usarlo en un proyecto real, revisa qué versión y qué soporte necesitas.</p>
+  <p>El ejemplo usa un transporte en memoria: sirve para aprender y probar, pero los mensajes se pierden al cerrar. Un <code>namespace</code> es un "apellido" que agrupa clases; MassTransit lo usa para nombrar el mensaje.</p>
+  <p>Para producción cambias solo el transporte:</p>
+  <pre tabindex="0"><code>{rabbit}</code></pre>
+  <pre tabindex="0"><code>{azure}</code></pre>
+  <h3>Parte 2: Outbox y consistencia eventual</h3>
+  <p>Guardas un pedido en la base de datos y luego publicas el mensaje. Si el programa se apaga entre los dos pasos, el pedido existe pero nadie se entera. A esto se le llama el problema de la doble escritura.</p>
+  <p>El patrón <strong>Outbox</strong> ("bandeja de salida") guarda el mensaje en una tabla de la misma base de datos, en la misma <strong>transacción</strong> (todo o nada). Otro proceso lee esa tabla y lo envía al broker, reintentando si falla.</p>
+  <p>Con MassTransit y Entity Framework Core (la herramienta de .NET para bases de datos):</p>
+  <pre tabindex="0"><code>{outbox}</code></pre>
+  <p>Como los demás programas se enteran después, hay <strong>consistencia eventual</strong>: durante un momento el pedido existe y la factura todavía no.</p>
+  <p><strong>A favor:</strong> los programas no dependen de que el otro esté encendido y aguantan picos de trabajo. <strong>En contra:</strong> más piezas, retrasos, repetidos y errores más difíciles de seguir. <strong>Criterio:</strong> usa mensajes para lo que puede esperar; usa una llamada directa si necesitas la respuesta ahora mismo.</p>
+  <p>Si un consumidor falla una y otra vez, el mensaje termina en una cola de errores. Alguien debe vigilarla.</p>
+  <svg slot="diagram" viewBox="0 0 600 270" role="img" aria-label="Patrón Outbox. La aplicación guarda el pedido y el mensaje juntos en la base de datos. Un proceso de envío lee el mensaje y lo lleva al broker. El broker lo entrega a dos consumidores: correo y facturación.">
+    <defs><marker id="f4-l5-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+    <g fill="var(--soft)" stroke="currentColor" stroke-width="2">
+      <rect x="10" y="30" width="150" height="60" rx="8" />
+      <rect x="10" y="160" width="210" height="90" rx="8" fill="var(--surface)" />
+      <rect x="260" y="160" width="110" height="90" rx="8" />
+      <rect x="440" y="30" width="150" height="60" rx="8" />
+      <rect x="440" y="175" width="150" height="60" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f4-l5-flecha)">
+      <path d="M85 90V156" />
+      <path d="M220 205H256" />
+      <path d="M370 185L436 80" />
+      <path d="M370 205H436" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="85" y="66">Aplicación</text>
+      <text x="115" y="186" font-weight="bold">Base de datos</text>
+      <text x="115" y="212">pedido + mensaje</text>
+      <text x="115" y="236">(outbox)</text>
+      <text x="315" y="212">Broker</text>
+      <text x="515" y="66">Correo</text>
+      <text x="515" y="211">Facturación</text>
+      <text x="155" y="126">1. guarda junto</text>
+      <text x="238" y="150">2. envía</text>
+    </g>
+  </svg>
+</LessonBody>

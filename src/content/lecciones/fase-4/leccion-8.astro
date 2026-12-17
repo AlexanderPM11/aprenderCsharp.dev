@@ -1,0 +1,110 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using Microsoft.AspNetCore.SignalR;
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSignalR();
+var app = builder.Build();
+app.UseDefaultFiles(); // sirve wwwroot/index.html
+app.UseStaticFiles();
+app.MapHub<PedidosHub>("/hubs/pedidos"); // dirección del hub
+// Otra parte del programa avisa a quienes siguen un pedido
+app.MapPost("/pedidos/{id:int}/enviar", async (int id, IHubContext<PedidosHub> hub) =>
+{
+    await hub.Clients.Group("pedido-" + id).SendAsync("EstadoCambiado", "Enviado");
+    return Results.Ok();
+});
+app.Run();
+
+public class PedidosHub : Hub
+{
+    // El navegador llama a este método para seguir un pedido
+    public Task Seguir(int id) =>
+        Groups.AddToGroupAsync(Context.ConnectionId, "pedido-" + id);
+}`;
+
+const cliente = String.raw`<!-- wwwroot/index.html -->
+<p id="estado">Pendiente</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+<script>
+  const conexion = new signalR.HubConnectionBuilder()
+    .withUrl('/hubs/pedidos')
+    .withAutomaticReconnect() // reintenta si se corta
+    .build();
+
+  conexion.on('EstadoCambiado', (estado) => {
+    document.querySelector('#estado').textContent = estado;
+  });
+
+  // Al reconectar hay que volver a unirse al grupo
+  conexion.onreconnected(() => conexion.invoke('Seguir', 7));
+
+  conexion.start().then(() => conexion.invoke('Seguir', 7));
+</script>`;
+
+const probar = String.raw`curl.exe -X POST http://localhost:5000/pedidos/7/enviar`;
+---
+<LessonBody
+  objectives={[
+    'Explicar la diferencia entre preguntar cada rato y recibir un aviso al instante.',
+    'Crear un hub de SignalR y enviar mensajes a un grupo.',
+    'Conocer qué hacer cuando la conexión se corta y cuando hay varios servidores.',
+  ]}
+  analogy="Preguntar cada minuto si llegó tu paquete es cansado. Con SignalR, la tienda te llama en cuanto llega. La llamada queda abierta y puede hablar cualquiera de los dos."
+  definition="SignalR es una librería de ASP.NET Core que mantiene conexiones abiertas para que el servidor envíe mensajes a los clientes en el momento en que ocurren."
+  code={code}
+  warning="No dejes que cualquiera se una a cualquier grupo. En el ejemplo, alguien podría seguir un pedido ajeno. Exige inicio de sesión con [Authorize] y comprueba dentro de Seguir que el pedido pertenece a esa persona."
+  quiz={[
+    { q: '¿Qué ventaja da SignalR frente a preguntar cada pocos segundos?', options: ['No necesita servidor', 'El servidor avisa en cuanto hay algo nuevo, sin peticiones inútiles', 'Guarda los mensajes para siempre'], answer: 1, why: 'La conexión queda abierta y el aviso sale cuando ocurre el cambio.' },
+    { q: 'Un cliente estaba desconectado cuando se envió un aviso. ¿Qué pasa?', options: ['SignalR no lo guarda: la aplicación debe volver a consultar el estado actual', 'Llega automáticamente al reconectar', 'El servidor se detiene'], answer: 0, why: 'SignalR no almacena mensajes. Tras reconectar conviene pedir los datos actuales.' },
+    { q: '¿Qué es un grupo en SignalR?', options: ['Una tabla de la base de datos', 'Un tipo de usuario administrador', 'Un conjunto de conexiones a las que se puede enviar el mismo mensaje'], answer: 2, why: 'Los grupos permiten avisar solo a las conexiones interesadas.' },
+  ]}
+>
+  <h3>El problema</h3>
+  <p>En la web normal, el <strong>cliente</strong> (tu navegador) pregunta y el <strong>servidor</strong> (el programa que atiende) responde. El servidor no habla primero.</p>
+  <p>Para un chat o el estado de un envío, podrías preguntar cada dos segundos (se llama <strong>polling</strong>). Casi siempre la respuesta es "nada nuevo".</p>
+  <p><strong>Tiempo real</strong> significa que el aviso llega casi al instante.</p>
+  <h3>Cómo lo hace SignalR</h3>
+  <p>SignalR usa <strong>WebSockets</strong> cuando se puede: una conexión que queda abierta y permite hablar en ambos sentidos. Si no está disponible, usa otras técnicas automáticamente (Server-Sent Events o long polling).</p>
+  <ul>
+    <li><strong>Hub</strong> (centro de conexiones): la clase del servidor que los clientes llaman.</li>
+    <li><strong>ConnectionId</strong>: el identificador de cada conexión.</li>
+    <li><strong>Grupo</strong>: varias conexiones que reciben lo mismo.</li>
+    <li><strong>IHubContext</strong>: permite enviar mensajes desde fuera del hub, por ejemplo tras guardar un cambio.</li>
+  </ul>
+  <p><code>Clients.All</code> envía a todos, <code>Clients.Caller</code> (dentro del hub) a quien llamó, <code>Clients.Group</code> a un grupo y <code>Clients.User</code> a un usuario que inició sesión.</p>
+  <h3>La parte del navegador</h3>
+  <p>Este archivo usa HTML y JavaScript, los lenguajes de las páginas web:</p>
+  <pre tabindex="0"><code>{cliente}</code></pre>
+  <h3>Probarlo</h3>
+  <p>Crea el proyecto con <code>dotnet new web</code>, copia el ejemplo en <code>Program.cs</code> y la página en <code>wwwroot/index.html</code>. Ejecuta con <code>dotnet run --urls http://localhost:5000</code> y abre esa dirección. En otra terminal:</p>
+  <pre tabindex="0"><code>{probar}</code></pre>
+  <p>El texto de la página cambia de "Pendiente" a "Enviado" sin recargar.</p>
+  <h3>Cortes y varios servidores</h3>
+  <p>SignalR no guarda los mensajes. Guarda el estado en tu base de datos y, al reconectar, vuelve a consultarlo. Los grupos tampoco sobreviven a una reconexión: hay que unirse de nuevo.</p>
+  <p>Con varios servidores, cada uno solo conoce sus propias conexiones. Se usa un <strong>backplane</strong> (un puente común, por ejemplo Redis, una base de datos en memoria) o Azure SignalR Service, un servicio en la nube de Microsoft.</p>
+  <p><strong>A favor:</strong> avisos inmediatos. <strong>En contra:</strong> conexiones abiertas que consumen recursos y complican el crecimiento. <strong>Criterio:</strong> úsalo si el retraso molesta (chat, seguimiento en vivo). Si basta con actualizar al recargar o cada varios minutos, no lo necesitas.</p>
+  <svg slot="diagram" viewBox="0 0 600 240" role="img" aria-label="El servidor con el hub mantiene conexiones abiertas con tres navegadores. Dos están en el grupo del pedido 7 y reciben el aviso; el tercero no.">
+    <g fill="var(--soft)" stroke="currentColor" stroke-width="2">
+      <rect x="20" y="90" width="180" height="60" rx="8" />
+      <rect x="380" y="10" width="200" height="60" rx="8" />
+      <rect x="380" y="90" width="200" height="60" rx="8" />
+      <rect x="380" y="170" width="200" height="60" rx="8" fill="var(--surface)" />
+    </g>
+    <g stroke="currentColor" stroke-width="3" fill="none">
+      <path d="M200 105L380 40" />
+      <path d="M200 120H380" />
+      <path d="M200 135L380 200" stroke-dasharray="7 7" stroke-width="2" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="110" y="126" font-weight="bold">Servidor (hub)</text>
+      <text x="480" y="36">Navegador 1</text>
+      <text x="480" y="58">grupo pedido-7</text>
+      <text x="480" y="116">Navegador 2</text>
+      <text x="480" y="138">grupo pedido-7</text>
+      <text x="480" y="196">Navegador 3</text>
+      <text x="480" y="218">no recibe el aviso</text>
+      <text x="270" y="55">aviso</text>
+    </g>
+  </svg>
+</LessonBody>

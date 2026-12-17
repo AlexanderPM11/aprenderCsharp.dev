@@ -1,0 +1,91 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`var pedido = new Pedido(Guid.NewGuid()); // Guid: identificador único
+pedido.Agregar(new Dinero(5m, "USD"));
+pedido.Confirmar();
+Console.WriteLine("Total: " + pedido.Total + ", eventos: " + pedido.Eventos.Count);
+Console.WriteLine(new Dinero(5m, "USD") == new Dinero(5m, "USD"));
+public record Dinero(decimal Monto, string Moneda); // value object
+public record PedidoConfirmado(Guid PedidoId);    // evento de dominio
+// Entidad (tiene Id) y raíz del agregado (protege las reglas)
+public class Pedido(Guid id)
+{
+    private readonly List<Dinero> _lineas = []; // una línea = un precio
+    private bool _confirmado;
+    public List<object> Eventos { get; } = [];
+    public decimal Total => _lineas.Sum(linea => linea.Monto);
+    public void Agregar(Dinero precio) =>
+        _lineas.Add(!_confirmado && precio is { Moneda: "USD", Monto: > 0 }
+            ? precio : throw new InvalidOperationException("Línea no permitida"));
+    public void Confirmar()
+    {
+        if (_confirmado || _lineas.Count == 0) throw new InvalidOperationException("No se puede");
+        _confirmado = true;
+        Eventos.Add(new PedidoConfirmado(id));
+    }
+}`;
+---
+<LessonBody
+  objectives={[
+    'Distinguir una entidad de un value object (objeto de valor).',
+    'Explicar qué es un agregado y por qué todo cambio pasa por su raíz.',
+    'Usar eventos de dominio para avisar de que algo importante ocurrió.',
+  ]}
+  analogy="Tú sigues siendo la misma persona aunque cambies de peinado o de dirección: eso es una entidad. Un billete de 10 se cambia por otro billete de 10 sin que importe: eso es un valor. Una factura con sus líneas es un agregado: nadie tacha una línea suelta sin que la factura vuelva a cuadrar."
+  definition="El DDD táctico es un conjunto de piezas de código (entidades, value objects, agregados y eventos de dominio) para expresar las reglas del negocio y proteger que siempre se cumplan."
+  code={code}
+  output={'Total: 5, eventos: 1\nTrue'}
+  warning="No crees clases que solo tengan datos con get y set públicos, mientras las reglas viven repartidas en otros sitios. Así cualquiera puede dejar un pedido en un estado imposible. Pon la regla dentro del objeto que la necesita."
+  quiz={[
+    { q: 'Dos objetos Dinero tienen el mismo monto y la misma moneda. ¿Cómo se consideran?', options: ['Distintos, porque son dos objetos', 'Iguales, porque un value object se compara por su contenido', 'Depende de cuál se creó primero'], answer: 1, why: 'Un value object no tiene identidad propia: solo importan sus valores. El tipo record de C# compara así.' },
+    { q: '¿Cómo se agrega una línea a un pedido que es un agregado?', options: ['Pidiéndoselo al pedido, que es la raíz', 'Modificando la lista de líneas desde fuera', 'Escribiendo la línea directamente en la base de datos'], answer: 0, why: 'La raíz controla todos los cambios y así puede comprobar las reglas del conjunto.' },
+    { q: '¿Cuál es un buen nombre para un evento de dominio?', options: ['ConfirmarPedido', 'PedidoManager', 'PedidoConfirmado'], answer: 2, why: 'Un evento cuenta algo que ya ocurrió, por eso se nombra en pasado.' },
+  ]}
+>
+  <h3>Parte 1: las piezas</h3>
+  <p><strong>DDD</strong> significa "diseño guiado por el dominio". El <strong>dominio</strong> es el tema que resuelve tu programa: ventas, bancos, hoteles. La idea es que el código use las mismas palabras que la gente del negocio.</p>
+  <p>"Táctico" se refiere a las piezas concretas que escribes en el código.</p>
+  <h3>Entidad</h3>
+  <p>Una <strong>entidad</strong> se reconoce por su identidad, normalmente un número o código llamado <strong>Id</strong>. Dos clientes llamados Ana López siguen siendo dos clientes distintos. Un cliente que cambia de nombre sigue siendo el mismo.</p>
+  <p>En C# se suele escribir como una <code>class</code> (un molde para crear objetos). Ojo: C# no compara por el Id solo; si necesitas esa comparación, debes programarla.</p>
+  <h3>Value object</h3>
+  <p>Un <strong>value object</strong> (objeto de valor) no tiene Id. Solo importa lo que contiene: una cantidad de dinero, una fecha, una dirección. Es <strong>inmutable</strong>: no cambia; si quieres otro valor, creas otro objeto.</p>
+  <p>El tipo <code>record</code> de C# compara por contenido, por eso encaja bien. Usa <code>decimal</code> para el dinero, porque no arrastra los errores de redondeo de <code>double</code>.</p>
+  <h3>Parte 2: agregados y eventos</h3>
+  <p>Un <strong>agregado</strong> es un grupo de objetos que deben ser coherentes entre sí y se cambian juntos. Uno de ellos es la <strong>raíz</strong>: la única puerta para modificar el grupo.</p>
+  <p>Una regla que siempre debe ser cierta se llama <strong>invariante</strong>. Aquí: un pedido confirmado no admite más líneas, y no se confirma un pedido vacío.</p>
+  <ul>
+    <li>Haz los agregados pequeños: cargar y guardar uno grande es lento y provoca choques entre usuarios.</li>
+    <li>Un agregado apunta a otro por su Id, no guardando el objeto entero.</li>
+    <li>Como norma, una operación guarda un solo agregado en cada transacción (grupo de cambios que se hacen todos o ninguno).</li>
+  </ul>
+  <p>Un <strong>evento de dominio</strong> avisa de algo importante que ya pasó, como <code>PedidoConfirmado</code>. El pedido lo anota en una lista. Después de guardar (o justo antes, según el diseño), otra parte del programa lo lee y reacciona: envía un correo o actualiza el inventario.</p>
+  <p>Así el pedido no necesita saber nada de correos ni de inventarios.</p>
+  <h3>Cuándo usarlo</h3>
+  <p><strong>A favor:</strong> las reglas están en un solo sitio y son fáciles de probar. <strong>En contra:</strong> más clases y más esfuerzo de diseño. <strong>Criterio:</strong> úsalo en las partes con reglas complejas. Para una tabla que solo se lee y se edita, no hace falta.</p>
+  <svg slot="diagram" viewBox="0 0 600 280" role="img" aria-label="El agregado Pedido. Desde fuera solo se habla con la raíz Pedido, que contiene las líneas con su precio como value object. Al confirmarse, el pedido produce el evento PedidoConfirmado, que otras partes escuchan.">
+    <defs><marker id="f4-l2-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+    <rect x="160" y="20" width="270" height="240" rx="14" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" stroke-dasharray="8 6" />
+    <g fill="var(--surface)" stroke="currentColor" stroke-width="2">
+      <rect x="10" y="70" width="100" height="56" rx="8" />
+      <rect x="190" y="70" width="210" height="56" rx="8" />
+      <rect x="190" y="180" width="210" height="60" rx="8" />
+      <rect x="460" y="70" width="130" height="56" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f4-l2-flecha)">
+      <path d="M110 98H186" />
+      <path d="M295 126V176" />
+      <path d="M400 98H456" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="295" y="48" font-weight="bold">Agregado</text>
+      <text x="60" y="104">Fuera</text>
+      <text x="295" y="104">Pedido (raíz, con Id)</text>
+      <text x="295" y="206">Líneas con Dinero</text>
+      <text x="295" y="228">(value object)</text>
+      <text x="525" y="94">Evento:</text>
+      <text x="525" y="116">confirmado</text>
+    </g>
+  </svg>
+</LessonBody>

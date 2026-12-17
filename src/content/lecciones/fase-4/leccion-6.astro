@@ -1,0 +1,131 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using Polly;
+using Polly.CircuitBreaker;
+using Polly.Retry;
+var intentos = 0;
+var politica = new ResiliencePipelineBuilder()
+    .AddRetry(new RetryStrategyOptions      // retry: vuelve a intentar
+    {
+        MaxRetryAttempts = 3,
+        Delay = TimeSpan.FromMilliseconds(100),
+        BackoffType = DelayBackoffType.Exponential // 100, 200, 400 ms
+    })
+    .AddCircuitBreaker(new CircuitBreakerStrategyOptions
+    {
+        FailureRatio = 0.5, MinimumThroughput = 10, // corta si falla la mitad
+        BreakDuration = TimeSpan.FromSeconds(15)
+    })
+    .AddTimeout(TimeSpan.FromSeconds(2))    // límite para cada intento
+    .Build();
+var respuesta = await politica.ExecuteAsync(async ct =>
+{
+    Console.WriteLine("Intento " + ++intentos);
+    await Task.Delay(10, ct); // finge una llamada por la red
+    return intentos < 3 ? throw new HttpRequestException("Caído") : "Pago aceptado";
+});
+Console.WriteLine(respuesta);`;
+
+const yarp = String.raw`// Program.cs del API Gateway (paquete Yarp.ReverseProxy)
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddReverseProxy()
+    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+var app = builder.Build();
+app.MapReverseProxy();
+app.Run();`;
+
+const config = String.raw`{
+  "ReverseProxy": {
+    "Routes": {
+      "pedidos": {
+        "ClusterId": "servicio-pedidos",
+        "Match": { "Path": "/pedidos/{**resto}" }
+      }
+    },
+    "Clusters": {
+      "servicio-pedidos": {
+        "Destinations": { "uno": { "Address": "http://localhost:5001/" } }
+      }
+    }
+  }
+}`;
+
+const http = String.raw`// Paquete Microsoft.Extensions.Http.Resilience (usa Polly por dentro)
+builder.Services.AddHttpClient("pagos")
+    .AddStandardResilienceHandler(); // timeout, retry y circuit breaker listos`;
+---
+<LessonBody
+  objectives={[
+    'Comparar un monolito modular con microservicios y elegir con criterio.',
+    'Entender qué hace un API Gateway y configurarlo con YARP.',
+    'Protegerte de fallos con Polly: retry, circuit breaker y timeout.',
+  ]}
+  analogy="Un monolito modular es una tienda grande con secciones bien separadas. Los microservicios son varias tiendas pequeñas en calles distintas. El API Gateway es la recepción que te indica a cuál ir. Si una tienda no contesta, vuelves a llamar un par de veces; si sigue igual, dejas de insistir un rato."
+  definition="Un monolito modular es un solo programa dividido en módulos; los microservicios son programas independientes que se comunican por la red y necesitan protegerse de sus fallos."
+  code={code}
+  output={'Intento 1\nIntento 2\nIntento 3\nPago aceptado'}
+  warning="No reintentes a ciegas operaciones que cambian cosas, como cobrar. Si el primer intento sí llegó pero la respuesta se perdió, cobrarás dos veces. Reintenta solo lo idempotente (repetirlo no cambia el resultado) o usa una clave que identifique la operación."
+  quiz={[
+    { q: 'Un equipo de tres personas empieza un producto nuevo. ¿Qué suele ser más sensato?', options: ['Un monolito modular', 'Veinte microservicios', 'Un microservicio por cada tabla'], answer: 0, why: 'Es más simple de desarrollar y publicar, y sus módulos separados permiten extraer servicios más adelante si hace falta.' },
+    { q: '¿Qué hace un circuit breaker cuando está abierto?', options: ['Reintenta sin parar', 'Rechaza las llamadas de inmediato durante un tiempo', 'Guarda los datos en disco'], answer: 1, why: 'Deja de llamar al servicio que falla para no empeorarlo ni perder tiempo, y luego prueba de nuevo.' },
+    { q: '¿Cuál es la función de un API Gateway?', options: ['Sustituir la base de datos', 'Compilar el código', 'Ser la entrada única que reenvía cada petición al servicio correcto'], answer: 2, why: 'El cliente habla con una sola dirección y el gateway se encarga de dirigir la petición.' },
+  ]}
+>
+  <h3>Parte 1: monolito modular o microservicios</h3>
+  <p>Un <strong>monolito</strong> es una aplicación que se publica como un solo programa. Si por dentro está dividida en <strong>módulos</strong> (partes con fronteras claras, como Pedidos y Pagos), es un <strong>monolito modular</strong>.</p>
+  <p>Con <strong>microservicios</strong>, cada parte es un programa aparte, con sus propios datos, que se publica por separado y habla con las demás por la red.</p>
+  <table>
+    <thead><tr><th scope="col"> </th><th scope="col">Monolito modular</th><th scope="col">Microservicios</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">A favor</th><td>Simple de probar, publicar y depurar (buscar errores).</td><td>Cada equipo publica solo y cada parte crece por separado.</td></tr>
+      <tr><th scope="row">En contra</th><td>Se publica todo junto; un fallo grave afecta a todo.</td><td>La red falla, hay datos repartidos y más que vigilar.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Criterio:</strong> empieza con un monolito modular. Pasa a microservicios cuando varios equipos se estorben o una parte necesite crecer o publicarse de forma muy distinta.</p>
+  <h3>API Gateway con YARP</h3>
+  <p>Un <strong>API Gateway</strong> (puerta de enlace) es la entrada única: recibe las peticiones y las reenvía al servicio que corresponde. Puede además comprobar quién eres o limitar el número de peticiones.</p>
+  <p><strong>YARP</strong> es una librería de Microsoft para construir uno en .NET:</p>
+  <pre tabindex="0"><code>{yarp}</code></pre>
+  <p>Las rutas se escriben en <code>appsettings.json</code>, el archivo de ajustes. Un <strong>cluster</strong> es el grupo de direcciones que atienden un servicio:</p>
+  <pre tabindex="0"><code>{config}</code></pre>
+  <p>Con esto, pedir <code>/pedidos/7</code> al gateway lo reenvía a <code>http://localhost:5001/pedidos/7</code>. El gateway también es un punto crítico: si se cae, no entra nadie.</p>
+  <h3>Parte 2: resistir fallos con Polly</h3>
+  <p><strong>Resiliencia</strong> es seguir funcionando razonablemente cuando algo falla. <strong>Polly</strong> es la librería de .NET para eso. El ejemplo usa su versión 8 (<code>dotnet add package Polly.Core</code>).</p>
+  <ul>
+    <li><strong>Retry</strong> (reintento): vuelve a probar, esperando cada vez más. Sirve para fallos breves.</li>
+    <li><strong>Circuit breaker</strong> (cortacircuitos): si muchas llamadas fallan, "abre" y rechaza de inmediato durante un rato. Luego deja pasar una prueba; si va bien, se cierra.</li>
+    <li><strong>Timeout</strong> (tiempo límite): deja de esperar una respuesta que tarda demasiado. La tarea debe respetar el aviso de cancelación <code>ct</code>.</li>
+  </ul>
+  <p>El orden importa: lo que añades primero envuelve a lo demás. Aquí cada intento tiene su propio límite de 2 segundos. En el ejemplo el cortacircuitos no llega a abrirse, porque exige al menos 10 llamadas.</p>
+  <p>Crea la política una vez y reutilízala: el cortacircuitos necesita recordar los fallos anteriores. Para llamadas web hay una opción ya preparada:</p>
+  <pre tabindex="0"><code>{http}</code></pre>
+  <p>Esa opción también reintenta las peticiones que cambian datos, salvo que la configures. Revísalo antes de usarla con pagos.</p>
+  <svg slot="diagram" viewBox="0 0 600 250" role="img" aria-label="El cliente llama al API Gateway. El gateway reenvía al servicio de pedidos o al de pagos. Cada servicio tiene su propia base de datos.">
+    <defs><marker id="f4-l6-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+    <g fill="var(--soft)" stroke="currentColor" stroke-width="2">
+      <rect x="8" y="95" width="100" height="60" rx="8" />
+      <rect x="150" y="95" width="130" height="60" rx="8" fill="var(--surface)" />
+      <rect x="330" y="30" width="110" height="60" rx="8" />
+      <rect x="330" y="160" width="110" height="60" rx="8" />
+      <rect x="480" y="30" width="112" height="60" rx="8" fill="var(--surface)" />
+      <rect x="480" y="160" width="112" height="60" rx="8" fill="var(--surface)" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f4-l6-flecha)">
+      <path d="M108 125H146" />
+      <path d="M280 112L326 68" />
+      <path d="M280 138L326 182" />
+      <path d="M440 60H476" />
+      <path d="M440 190H476" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="58" y="131">Cliente</text>
+      <text x="215" y="121" font-weight="bold">Gateway</text>
+      <text x="215" y="143">(YARP)</text>
+      <text x="385" y="66">Pedidos</text>
+      <text x="385" y="196">Pagos</text>
+      <text x="536" y="66">Sus datos</text>
+      <text x="536" y="196">Sus datos</text>
+    </g>
+  </svg>
+</LessonBody>

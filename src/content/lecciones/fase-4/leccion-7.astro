@@ -1,0 +1,145 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.ClearProviders(); // oculta los mensajes de arranque
+builder.Services.AddHostedService<Recordatorios>();
+await builder.Build().RunAsync();
+public class Recordatorios(IHostApplicationLifetime app) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken detener)
+    {
+        using var reloj = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        var vuelta = 0;
+        while (await reloj.WaitForNextTickAsync(detener)) // espera sin bloquear
+        {
+            Console.WriteLine("Revisando pagos pendientes, vuelta " + ++vuelta);
+            if (vuelta == 3)
+            {
+                app.StopApplication(); // solo para que el ejemplo termine
+                break;
+            }
+        }
+    }
+}`;
+
+const scope = String.raw`// Un BackgroundService vive tanto como la aplicación.
+// Para usar algo "por petición" (como DbContext), crea un ámbito:
+public class Limpieza(IServiceScopeFactory fabrica) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken detener)
+    {
+        using var reloj = new PeriodicTimer(TimeSpan.FromHours(1));
+        while (await reloj.WaitForNextTickAsync(detener))
+        {
+            using var ambito = fabrica.CreateScope();
+            var db = ambito.ServiceProvider.GetRequiredService<TiendaDb>();
+            // ... usar db
+        }
+    }
+}`;
+
+const hangfire = String.raw`// Paquetes Hangfire.AspNetCore y Hangfire.SqlServer
+builder.Services.AddHangfire(cfg => cfg.UseSqlServerStorage(cadenaDeConexion));
+builder.Services.AddHangfireServer(); // el que ejecuta los trabajos
+var app = builder.Build();
+app.UseHangfireDashboard("/hangfire"); // panel web para vigilarlos
+
+// Lo antes posible
+app.MapPost("/pagar", (IBackgroundJobClient jobs) =>
+    jobs.Enqueue<Correo>(c => c.EnviarRecibo(42)));
+
+// Cada día a las 02:00 (hora UTC)
+var periodicos = app.Services.GetRequiredService<IRecurringJobManager>();
+periodicos.AddOrUpdate<Informes>("informe-diario", i => i.Generar(), Cron.Daily(2));`;
+
+const quartz = String.raw`// Paquete Quartz.Extensions.Hosting
+builder.Services.AddQuartz(q =>
+{
+    var clave = new JobKey("informe-diario");
+    q.AddJob<InformeDiario>(o => o.WithIdentity(clave));
+    q.AddTrigger(o => o.ForJob(clave)
+        .WithCronSchedule("0 0 2 * * ?")); // segundos, minutos, hora...
+});
+builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
+
+public class InformeDiario : IJob
+{
+    public Task Execute(IJobExecutionContext contexto)
+    {
+        Console.WriteLine("Generando informe");
+        return Task.CompletedTask;
+    }
+}`;
+---
+<LessonBody
+  objectives={[
+    'Entender para qué sirve un trabajo en segundo plano.',
+    'Escribir uno sencillo con BackgroundService.',
+    'Saber cuándo conviene Hangfire o Quartz.',
+  ]}
+  analogy="En una panadería te cobran y te entregan el pan al momento. El inventario se cuenta después, cuando no hay fila. El trabajo en segundo plano es ese conteo: se hace sin dejar al cliente esperando."
+  definition="Un background job es una tarea que se ejecuta fuera de la petición del usuario, ya sea lo antes posible, más tarde o de forma repetida."
+  code={code}
+  output={'Revisando pagos pendientes, vuelta 1\nRevisando pagos pendientes, vuelta 2\nRevisando pagos pendientes, vuelta 3'}
+  warning="Desde .NET 6, si una excepción (un error) se escapa de ExecuteAsync, por defecto se detiene toda la aplicación. Pon try/catch dentro del bucle, anota el error y continúa con la siguiente vuelta."
+  quiz={[
+    { q: '¿Qué pasa con un trabajo pendiente guardado solo en memoria si la aplicación se reinicia?', options: ['Se conserva', 'Se ejecuta dos veces', 'Se pierde'], answer: 2, why: 'La memoria se vacía al apagar. Para conservarlo hay que guardarlo, por ejemplo en una base de datos, como hace Hangfire.' },
+    { q: 'Necesitas reintentos automáticos, historial y un panel para ver los trabajos. ¿Qué encaja mejor?', options: ['Hangfire', 'Un BackgroundService sin nada más', 'Un bucle while en el controlador'], answer: 0, why: 'Hangfire guarda los trabajos, los reintenta y trae un panel web.' },
+    { q: '¿Por qué un BackgroundService debe crear un ámbito (scope) para usar DbContext?', options: ['Para ir más rápido', 'Porque vive toda la aplicación y DbContext está pensado para vivir poco', 'Porque DbContext solo funciona en controladores'], answer: 1, why: 'Retener un objeto de vida corta dentro de uno de vida larga causa errores. El ámbito crea uno nuevo y lo libera.' },
+  ]}
+>
+  <h3>Qué es</h3>
+  <p>Cuando alguien usa tu web, envía una <strong>petición</strong> y espera la respuesta. Si dentro de ella generas un informe de un minuto, la persona espera un minuto.</p>
+  <p>Un <strong>background job</strong> (trabajo en segundo plano) hace ese trabajo aparte: enviar correos, generar informes, borrar archivos viejos.</p>
+  <h3>Parte 1: BackgroundService</h3>
+  <p><strong>BackgroundService</strong> es una clase incluida en .NET. Heredas de ella (tomas sus capacidades) y escribes el trabajo en <code>ExecuteAsync</code>. La aplicación la arranca y le avisa cuando debe parar mediante un <code>CancellationToken</code> (señal de cancelación).</p>
+  <p>El ejemplo necesita el paquete <code>Microsoft.Extensions.Hosting</code>. En una aplicación web ya viene incluido.</p>
+  <p>Si tu tarea usa la base de datos:</p>
+  <pre tabindex="0"><code>{scope}</code></pre>
+  <h3>Parte 2: Hangfire y Quartz</h3>
+  <p>Un BackgroundService no guarda trabajos pendientes. Para eso hay librerías.</p>
+  <p><strong>Hangfire</strong> guarda cada trabajo en una base de datos, lo reintenta si falla y ofrece un panel web:</p>
+  <pre tabindex="0"><code>{hangfire}</code></pre>
+  <p><strong>Cron</strong> es una forma corta de escribir horarios. El panel de Hangfire, por defecto, solo se abre desde la misma computadora. Si lo publicas, protégelo con autorización.</p>
+  <p><strong>Quartz</strong> (Quartz.NET) se centra en horarios detallados, como "el último viernes de cada mes":</p>
+  <pre tabindex="0"><code>{quartz}</code></pre>
+  <p>Por defecto Quartz guarda en memoria; para conservar los trabajos hay que configurar su almacenamiento en base de datos.</p>
+  <h3>Cómo elegir</h3>
+  <table>
+    <thead><tr><th scope="col">Opción</th><th scope="col">A favor</th><th scope="col">En contra</th><th scope="col">Úsala para</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">BackgroundService</th><td>Sin instalar nada en una web.</td><td>Reintentos e historial a tu cargo.</td><td>Tareas simples y repetidas.</td></tr>
+      <tr><th scope="row">Hangfire</th><td>Persistencia, reintentos y panel.</td><td>Necesita almacenamiento; revisa su licencia para funciones de pago.</td><td>Trabajos que no deben perderse.</td></tr>
+      <tr><th scope="row">Quartz</th><td>Horarios muy flexibles.</td><td>Más configuración; sin panel propio.</td><td>Calendarios complejos.</td></tr>
+    </tbody>
+  </table>
+  <p>En todos, escribe el trabajo de forma que repetirlo no cause daño. Y si ejecutas varias copias de tu aplicación, cada BackgroundService correrá en todas.</p>
+  <svg slot="diagram" viewBox="0 0 600 190" role="img" aria-label="El usuario hace una petición. La aplicación responde enseguida y anota un trabajo en un almacén. Un ejecutor lo toma después y, si falla, lo reintenta.">
+    <defs><marker id="f4-l7-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+    <g fill="var(--soft)" stroke="currentColor" stroke-width="2">
+      <rect x="10" y="40" width="100" height="60" rx="8" />
+      <rect x="170" y="40" width="120" height="60" rx="8" />
+      <rect x="340" y="40" width="100" height="60" rx="8" fill="var(--surface)" />
+      <rect x="490" y="40" width="100" height="60" rx="8" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f4-l7-flecha)">
+      <path d="M110 56H166" />
+      <path d="M170 84H114" />
+      <path d="M290 70H336" />
+      <path d="M440 70H486" />
+      <path d="M540 100V145H390V104" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="60" y="76">Usuario</text>
+      <text x="230" y="76">Aplicación</text>
+      <text x="390" y="76">Almacén</text>
+      <text x="540" y="76">Ejecutor</text>
+      <text x="138" y="125">responde ya</text>
+      <text x="465" y="170">reintenta si falla</text>
+    </g>
+  </svg>
+</LessonBody>

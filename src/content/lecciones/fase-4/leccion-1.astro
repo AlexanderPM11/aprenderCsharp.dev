@@ -1,0 +1,103 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`// API: la puerta de entrada. Aquí se conectan las piezas.
+var registrar = new RegistrarPedido(new RepositorioEnMemoria());
+Console.WriteLine(registrar.Ejecutar(150m));
+Console.WriteLine(registrar.Ejecutar(-5m));
+// Domain: reglas del negocio, sin saber nada de tecnología
+public class Pedido(decimal total)
+{
+    public decimal Total { get; } = total > 0 ? total : throw new ArgumentException("total no válido");
+}
+// Application: el caso de uso y el puerto (interfaz) que necesita
+public interface IRepositorioPedidos { void Guardar(Pedido pedido); }
+public class RegistrarPedido(IRepositorioPedidos repositorio)
+{
+    public string Ejecutar(decimal total)
+    {
+        try { repositorio.Guardar(new Pedido(total)); return "Pedido guardado"; }
+        catch (ArgumentException e) { return "Rechazado: " + e.Message; }
+    }
+}
+// Infrastructure: el adaptador que cumple el puerto
+public class RepositorioEnMemoria : IRepositorioPedidos
+{
+    private readonly List<Pedido> _pedidos = [];
+    public void Guardar(Pedido pedido) => _pedidos.Add(pedido);
+}`;
+
+const carpetas = String.raw`Tienda.Domain          (no depende de nadie)
+Tienda.Application     (depende de Domain)
+Tienda.Infrastructure  (depende de Application y Domain)
+Tienda.Api             (depende de Application e Infrastructure)`;
+---
+<LessonBody
+  objectives={[
+    'Explicar por qué conviene separar las reglas del negocio de la tecnología.',
+    'Saber qué va en cada capa: Domain, Application, Infrastructure y API.',
+    'Entender qué son un puerto y un adaptador, y cuándo tanta separación sobra.',
+  ]}
+  analogy="Una lámpara se conecta a un enchufe. La lámpara no sabe si la electricidad viene de una presa o de un panel solar. El enchufe es el puerto y el aparato que se conecta en él es el adaptador: puedes cambiarlo sin desarmar la casa."
+  definition="Clean Architecture y la arquitectura hexagonal organizan el código para que las reglas del negocio queden en el centro y la tecnología dependa de ellas, nunca al revés."
+  code={code}
+  output={'Pedido guardado\nRechazado: total no válido'}
+  warning="No pongas en Domain nada de bases de datos ni de web, por ejemplo atributos o clases de Entity Framework o de ASP.NET Core. Si el centro depende de la tecnología, las capas solo son carpetas con nombres bonitos."
+  quiz={[
+    { q: '¿Qué capa contiene las reglas del negocio y no depende de ninguna otra?', options: ['API', 'Domain', 'Infrastructure', 'Application'], answer: 1, why: 'Domain es el centro. Las demás capas dependen de ella y ella no depende de nadie.' },
+    { q: 'En la arquitectura hexagonal, ¿qué es un puerto?', options: ['Un número de red', 'La base de datos', 'Una interfaz que dice lo que el centro necesita o ofrece'], answer: 2, why: 'El puerto es un contrato. Un adaptador es la pieza concreta que lo cumple.' },
+    { q: 'Tienes una aplicación pequeña que solo guarda y muestra una lista. ¿Qué conviene?', options: ['Una estructura simple, sin cuatro capas', 'Cuatro proyectos separados desde el primer día', 'Poner todas las reglas en la base de datos'], answer: 0, why: 'Las capas tienen un coste: más archivos y más pasos. Valen la pena cuando hay reglas de negocio que proteger.' },
+  ]}
+>
+  <h3>El problema</h3>
+  <p>Imagina que las reglas de tu tienda están mezcladas con la pantalla y con la base de datos. Cambiar una cosa rompe las otras. Probar una regla obliga a encender todo.</p>
+  <p>La solución es separar el programa en <strong>capas</strong>. Una capa es un grupo de código con una sola responsabilidad.</p>
+  <h3>Las cuatro capas</h3>
+  <table>
+    <thead><tr><th scope="col">Capa</th><th scope="col">Qué contiene</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Domain (dominio)</th><td>El negocio puro: qué es un pedido y qué reglas cumple. El "dominio" es el tema que tu programa resuelve.</td></tr>
+      <tr><th scope="row">Application (aplicación)</th><td>Los casos de uso: acciones que alguien quiere lograr, como registrar un pedido.</td></tr>
+      <tr><th scope="row">Infrastructure (infraestructura)</th><td>Los detalles técnicos: base de datos, correo, archivos, servicios externos.</td></tr>
+      <tr><th scope="row">API (presentación)</th><td>La puerta de entrada: recibe peticiones y devuelve respuestas. También conecta las piezas al arrancar.</td></tr>
+    </tbody>
+  </table>
+  <h3>La regla de dependencia</h3>
+  <p>"A depende de B" significa que el código de A usa el código de B. En Clean Architecture las dependencias apuntan siempre <strong>hacia adentro</strong>, hacia Domain.</p>
+  <p>Entonces, ¿cómo guarda Application un pedido sin conocer la base de datos? Declara una <strong>interfaz</strong>: una lista de cosas que alguien promete saber hacer. Infrastructure la cumple. Esto se llama inversión de dependencias.</p>
+  <p>En .NET, cada capa suele ser un proyecto aparte:</p>
+  <pre tabindex="0"><code>{carpetas}</code></pre>
+  <p>La API referencia a Infrastructure solo para conectar las piezas en el arranque. En el ejemplo todo está en un archivo para que puedas ejecutarlo.</p>
+  <h3>Hexagonal: la misma idea con otras palabras</h3>
+  <p>La <strong>arquitectura hexagonal</strong> también se llama "puertos y adaptadores". El centro define <strong>puertos</strong> (interfaces). Fuera del centro, los <strong>adaptadores</strong> conectan cada puerto con algo real: una base de datos, una web o una prueba automática.</p>
+  <p>El hexágono es solo un dibujo. No significa que haya seis piezas. Clean Architecture nombra capas concretas; la hexagonal habla de dentro y fuera. Se pueden combinar.</p>
+  <h3>Cuándo usarla</h3>
+  <ul>
+    <li><strong>A favor:</strong> pruebas las reglas sin base de datos, cambias tecnología con menos dolor y cada cosa tiene su lugar.</li>
+    <li><strong>En contra:</strong> más proyectos, más interfaces y más pasos para hacer algo simple.</li>
+    <li><strong>Criterio:</strong> úsala si hay reglas de negocio de verdad y el programa vivirá años. Para una app que casi solo guarda y muestra datos, algo más simple basta.</li>
+  </ul>
+  <svg slot="diagram" viewBox="0 0 600 330" role="img" aria-label="Cuatro capas. API e Infrastructure están fuera y apuntan hacia Application. Application apunta hacia Domain, que está en el centro y no depende de nadie. Infrastructure también usa Domain.">
+    <defs><marker id="f4-l1-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
+    <g stroke="currentColor" stroke-width="2" fill="var(--surface)">
+      <rect x="20" y="20" width="240" height="70" rx="10" />
+      <rect x="340" y="20" width="240" height="70" rx="10" />
+      <rect x="170" y="140" width="260" height="60" rx="10" fill="var(--soft)" />
+      <rect x="180" y="250" width="240" height="60" rx="10" fill="var(--accent)" />
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f4-l1-flecha)">
+      <path d="M140 90L235 138" />
+      <path d="M460 90L365 138" />
+      <path d="M300 200V246" />
+      <path d="M540 90V280H424" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="140" y="50" font-weight="bold">API</text>
+      <text x="140" y="74">entrada y salida</text>
+      <text x="460" y="50" font-weight="bold">Infrastructure</text>
+      <text x="460" y="74">base de datos, correo</text>
+      <text x="300" y="176" font-weight="bold">Application: casos de uso</text>
+      <text x="300" y="286" font-weight="bold" fill="var(--on-accent)">Domain: reglas</text>
+    </g>
+  </svg>
+</LessonBody>
