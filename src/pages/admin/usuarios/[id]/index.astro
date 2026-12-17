@@ -1,0 +1,100 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import Tabs from './_Tabs.astro';
+import { adminPage, users } from '../../../../server/app.js';
+import { can, ROLES } from '../../../../server/permissions.js';
+import { ROLE_NAMES, STATUS_NAMES, STATUS_TONES, KIND_NAMES, when } from '../_view.js';
+import '../../../../styles/admin-users.css';
+
+const user = adminPage(Astro, 'users.view');
+if (user instanceof Response) return user;
+const target = users.get(Astro.params.id);
+if (!target) return new Response(null, { status: 404 });
+
+const { courses, certificates } = users.learning(target.id);
+const manageable = users.canManage(user, target.id);
+const self = target.id === user.id;
+const may = (permission) => manageable && can(user, permission);
+const api = `/api/admin/users/${target.id}`;
+const statusActions = self ? [] : [
+  target.status === 'inactive' && { to: 'active', label: 'Activar', message: 'La cuenta podrá volver a entrar.' },
+  target.status === 'suspended' && { to: 'active', label: 'Restaurar', message: 'Se levanta la suspensión y la cuenta podrá entrar.' },
+  target.status === 'active' && { to: 'inactive', label: 'Desactivar', message: 'Se cerrarán sus sesiones y no podrá entrar. Su avance se conserva.' },
+  target.status !== 'suspended' && { to: 'suspended', label: 'Suspender', message: 'Se cerrarán sus sesiones y no podrá entrar hasta restaurarla.', danger: true },
+].filter(Boolean);
+---
+<AdminLayout title={target.name} user={user}>
+  <Tabs id={target.id} current="" />
+  <dl class="user-data">
+    <div><dt>Correo</dt><dd>{target.email}</dd></div>
+    <div><dt>Rol</dt><dd>{ROLE_NAMES[target.role]}</dd></div>
+    <div><dt>Estado</dt><dd><span class:list={['badge-state', STATUS_TONES[target.status]]}>{STATUS_NAMES[target.status]}</span></dd></div>
+    <div><dt>Registro (UTC)</dt><dd>{when(target.created_at)}</dd></div>
+    <div><dt>Último acceso</dt><dd>{when(target.last_login_at)}</dd></div>
+  </dl>
+
+  {!manageable && <p class="muted">Solo un superadministrador puede cambiar esta cuenta.</p>}
+  <div class="row-actions">
+    {may('users.edit') && <button type="button" class="secondary" data-edit={api} data-name={target.name} data-email={target.email}>Editar datos</button>}
+    {may('users.status') && statusActions.map((action) => (
+      <button type="button" class:list={['secondary', { danger: action.danger }]} data-action={`${api}/status`} data-body={JSON.stringify({ status: action.to })}
+        data-title={`${action.label} cuenta`} data-message={action.message} data-confirm-label={action.label} data-danger={action.danger ? '' : undefined}>{action.label}</button>
+    ))}
+    {may('users.reset') && target.status === 'active' && <button type="button" class="secondary" data-reset={`${api}/reset`} data-email={target.email}>Restablecer contraseña</button>}
+    {may('users.roles') && !self && (
+      <button type="button" class="secondary" data-role={`${api}/role`} data-current={target.role}
+        data-options={JSON.stringify(ROLES.map((role) => [role, ROLE_NAMES[role]]))}>Cambiar rol</button>
+    )}
+    {may('users.delete') && !self && <button type="button" class="danger" data-delete={api} data-email={target.email}>Eliminar cuenta</button>}
+  </div>
+
+  <h2>Cursos y progreso</h2>
+  {courses.length === 0 && <p class="muted">Todavía no tiene actividad en ningún curso.</p>}
+  {courses.map((course) => (
+    <section class="card">
+      <h3>{course.title}</h3>
+      <p><progress max="100" value={course.percent} aria-label={`Progreso en ${course.title}`}></progress> {course.percent}% · {course.completed} de {course.total} lecciones</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Módulo</th><th scope="col">Lecciones</th><th scope="col">Examen</th></tr></thead>
+          <tbody>
+            {course.modules.map((m) => (
+              <tr><td>{m.title}</td><td>{m.completed} de {m.total}</td><td>{m.examBest === null ? '—' : `${m.examBest}% (${m.examPassed ? 'aprobado' : 'no aprobado'})`}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {course.grades.length > 0 && (
+        <details>
+          <summary>Calificaciones ({course.grades.length})</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Evaluación</th><th scope="col">Tipo</th><th scope="col">Intentos</th><th scope="col">Mejor nota</th><th scope="col">Resultado</th></tr></thead>
+              <tbody>
+                {course.grades.map((g) => (
+                  <tr><td>{g.label}</td><td>{KIND_NAMES[g.kind]}</td><td>{g.attempts}</td><td>{g.best}%</td><td>{g.passed ? 'Aprobada' : 'No aprobada'}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </section>
+  ))}
+
+  <h2>Certificados</h2>
+  {certificates.length === 0 && <p class="muted">Sin certificados.</p>}
+  <ul>
+    {certificates.map((c) => (
+      <li>
+        {c.course_title ?? 'Curso'} · emitido el {when(c.issued_at)} ·{' '}
+        {c.revoked_at === null
+          ? <a href={`/verificar/${c.code}`}>{c.code}</a>
+          : <span>{c.code} <span class="badge-state bad">Revocado</span></span>}
+      </li>
+    ))}
+  </ul>
+</AdminLayout>
+<script>
+  import '../../../../scripts/admin-users.js';
+</script>

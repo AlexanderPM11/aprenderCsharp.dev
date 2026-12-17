@@ -1,23 +1,72 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { adminPage, db, content } from '../../server/app.js';
+import Chart from './_Chart.astro';
+import { adminPage, db } from '../../server/app.js';
+import { dashboard } from '../../server/dashboard.js';
+import { can } from '../../server/permissions.js';
+import { when } from './usuarios/_view.js';
+import '../../styles/admin-users.css';
 
-const user = adminPage(Astro);
+const user = adminPage(Astro, 'dashboard.view');
 if (user instanceof Response) return user;
 
-const count = (sql) => db.prepare(sql).get().n;
-const courses = content.listCourses();
-const sum = (key) => courses.reduce((n, c) => n + c[key], 0);
-const stats = [
-  ['Cuentas', count('SELECT COUNT(*) AS n FROM users')],
-  ['Cuentas activas', count("SELECT COUNT(*) AS n FROM users WHERE status = 'active'")],
-  ['Cursos publicados', `${courses.filter((c) => c.status === 'published').length} de ${courses.length}`],
-  ['Lecciones publicadas', `${sum('published_lessons')} de ${sum('lessons')}`],
-  ['Certificados vigentes', count('SELECT COUNT(*) AS n FROM certificates WHERE revoked_at IS NULL')],
+const data = dashboard(db, { audit: can(user, 'audit.view'), backups: can(user, 'backups.view') });
+const { users, courses, lessons, evaluations, certificates } = data;
+const groups = [
+  ['Usuarios', [
+    ['Cuentas', users.total], ['Activos', users.active], ['Inactivos', users.inactive],
+    ['Suspendidos', users.suspended], ['Nuevos (30 días)', users.recent],
+  ]],
+  ['Cursos y contenido', [
+    ['Cursos', courses.total], ['Publicados', courses.published], ['Sin publicar', courses.unpublished],
+    ['Lecciones', lessons.total, `${lessons.published} publicadas`],
+    ['Evaluaciones', evaluations.total, `${evaluations.quizzes} cuestionarios, ${evaluations.exercises} ejercicios, ${evaluations.exams} exámenes`],
+  ]],
+  ['Resultados', [
+    ['Cursos completados', data.completedCourses],
+    ['Certificados', certificates.valid + certificates.revoked, `${certificates.valid} vigentes, ${certificates.revoked} revocados`],
+  ]],
 ];
+const jobStates = { queued: ['En cola', 'off'], running: ['En curso', 'off'], done: ['Terminada', 'ok'], failed: ['Fallida', 'bad'] };
+const duration = (job) => (job.finishedAt && job.startedAt ? `${((job.finishedAt - job.startedAt) / 1000).toFixed(1)} s` : '—');
 ---
 <AdminLayout title="Inicio" user={user}>
-  <div class="stats">
-    {stats.map(([label, value]) => <p class="stat"><strong>{value}</strong><span>{label}</span></p>)}
+  {groups.map(([title, stats]) => (
+    <section>
+      <h2>{title}</h2>
+      <div class="stats">
+        {stats.map(([label, value, note]) => <p class="stat"><strong>{value}</strong><span>{label}{note && `: ${note}`}</span></p>)}
+      </div>
+    </section>
+  ))}
+
+  <h2>Crecimiento y uso</h2>
+  <div class="charts">
+    <Chart title="Cuentas acumuladas (12 meses)" kind="line" unit="cuentas" points={data.months.map((m) => ({ label: m.label, value: m.total }))} />
+    <Chart title="Cuentas nuevas por mes" unit="altas" points={data.months.map((m) => ({ label: m.label, value: m.added }))} />
+    <Chart title="Actividad diaria (30 días)" unit="acciones" points={data.days.map((d) => ({ label: d.label, value: d.actions }))} />
+    <Chart title="Personas con actividad por día" unit="personas" points={data.days.map((d) => ({ label: d.label, value: d.people }))} />
   </div>
+  <p class="muted">Actividad: evaluaciones enviadas y lecciones completadas. Fechas en UTC. Las cuentas eliminadas no cuentan.</p>
+
+  <h2>Actividad reciente</h2>
+  {data.recent.length === 0 && <p class="muted">Todavía no hay actividad.</p>}
+  <ul class="activity">
+    {data.recent.map((item) => <li><a href={item.href}>{item.text}</a><span class="muted">{when(item.at)}</span></li>)}
+  </ul>
+
+  {data.backups && (
+    <section>
+      <h2>Copias de seguridad</h2>
+      {data.backups.length === 0 && <p class="muted">Todavía no se ha hecho ninguna copia.</p>}
+      <ul class="activity">
+        {data.backups.map((job) => (
+          <li>
+            <span><span class:list={['badge-state', jobStates[job.status][1]]}>{jobStates[job.status][0]}</span> {job.type}{job.message && ` · ${job.message}`}</span>
+            <span class="muted">{when(job.createdAt)} · {duration(job)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </AdminLayout>

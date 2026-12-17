@@ -1,0 +1,25 @@
+/* Usuarios y portada del panel. */
+
+/* La lista tiene su propio formulario de filtros (con fechas): se oculta el de la tabla. */
+.own-filters ~ form.table-tools { display: none; }
+.own-filters input { width: auto; max-width: 14rem; }
+
+.user-tabs { display: flex; flex-wrap: wrap; gap: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: .5rem; margin-bottom: 1.25rem; }
+.user-tabs a[aria-current='page'] { color: var(--accent); font-weight: 700; }
+.user-data { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .75rem 1.5rem; margin: 0 0 1.25rem; }
+.user-data dt { margin: 0; padding: 0; border: 0; font-size: .8rem; color: var(--muted); }
+.user-data dd { color: var(--text); }
+.matrix th[scope='row'] { font-weight: 400; }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
+.chart { margin: 0; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); padding: 1rem; }
+.chart figcaption { font-weight: 600; }
+.chart svg { display: block; width: 100%; height: auto; margin-top: .5rem; }
+.chart rect.bar { fill: var(--accent); }
+.chart polyline { fill: none; stroke: var(--accent); stroke-width: 3; }
+.chart circle { fill: var(--accent); }
+.chart line { stroke: var(--border); }
+.chart text { fill: var(--muted); font-size: 16px; }
+.chart details { font-size: .85rem; }
+.activity { list-style: none; padding: 0; }
+.activity li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .45rem 0; border-bottom: 1px solid var(--border); }

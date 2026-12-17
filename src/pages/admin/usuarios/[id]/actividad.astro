@@ -1,0 +1,30 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import DataTable from '../../../../components/admin/DataTable.astro';
+import Tabs from './_Tabs.astro';
+import { adminPage, users, audit } from '../../../../server/app.js';
+import { can } from '../../../../server/permissions.js';
+import { tableQuery, paginate } from '../../../../lib/table.js';
+import { when } from '../_view.js';
+import '../../../../styles/admin-users.css';
+
+const user = adminPage(Astro, 'users.view');
+if (user instanceof Response) return user;
+const target = users.get(Astro.params.id);
+if (!target) return new Response(null, { status: 404 });
+
+const events = users.history(target.id, can(user, 'audit.view') ? audit : null);
+const query = tableQuery(Astro.url, { sortable: ['at', 'action'], defaultDir: 'desc', filters: ['action'] });
+const { rows, total } = paginate(events, query, { search: ['action', 'detail'] });
+const columns = [
+  { key: 'at', label: 'Fecha (UTC)', sortable: true }, { key: 'action', label: 'Actividad', sortable: true },
+  { key: 'detail', label: 'Detalle' },
+];
+const table = rows.map((e) => ({ at: when(e.at), action: e.action, detail: e.detail || '—' }));
+const actions = [...new Set(events.map((e) => e.action))].toSorted();
+---
+<AdminLayout title={`Actividad de ${target.name}`} user={user}>
+  <Tabs id={target.id} current="/actividad" />
+  <DataTable columns={columns} rows={table} total={total} query={query} search="Buscar en la actividad"
+    filters={[{ name: 'action', label: 'Actividad', options: actions.map((a) => [a, a]) }]} />
+</AdminLayout>
