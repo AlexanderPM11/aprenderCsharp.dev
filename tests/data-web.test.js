@@ -147,12 +147,36 @@ test('the logo is validated, served from files, shown on the site and removable;
   assert.equal((await call(`/files/${name}`)).status, 404);
 });
 
-test('the certificate PDF follows the settings', async () => {
+test('the certificate PDF follows the settings and can be previewed and edited in the panel', async () => {
   const cookie = await signUp('graduada@norte.edu', 'student', 'Gabi Soto');
   const me = sql("SELECT id FROM users WHERE email = 'graduada@norte.edu'")[0].id;
   sql("INSERT INTO certificates (code, user_id, course_id, name, issued_at, course_title, lesson_count, exam_count) VALUES ('CS-ZZZZ-0001', ?, 1, 'Gabi Soto', 1000, 'Curso', 3, 1)", me);
-  assert.equal((await call('/api/admin/settings', { cookie: admin, body: { values: { 'certificate.signerName': 'Marta Ruiz' } } })).status, 200);
+  assert.equal((await call('/api/admin/settings', {
+    cookie: admin,
+    body: { values: { 'certificate.signerName': 'Marta Ruiz', 'certificate.completion': 'ha finalizado el programa' } },
+  })).status, 200);
   const pdf = await call('/api/certificate.pdf', { cookie });
   assert.equal(pdf.status, 200, pdf.text);
   assert.equal(pdf.data.subarray(0, 4).toString(), '%PDF');
+
+  const settingsPage = await call('/admin/ajustes', { cookie: admin });
+  assert.equal(settingsPage.status, 200);
+  assert.match(settingsPage.text, /id="certificado"/);
+  assert.match(settingsPage.text, /data-certificate-preview/);
+  assert.match(settingsPage.text, /data-certificate-pdf/);
+  assert.match(settingsPage.text, /\/api\/admin\/settings\/certificate-preview/);
+  assert.match(settingsPage.text, /name="certificate\.completion"/);
+
+  const preview = await call('/api/admin/settings/certificate-preview', { cookie: admin });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.type, 'application/pdf');
+  assert.equal(preview.data.subarray(0, 4).toString(), '%PDF');
+  assert.equal((await call('/api/admin/settings/certificate-preview')).status, 401);
+  assert.equal((await call('/api/admin/settings/certificate-preview', { cookie })).status, 404);
+
+  const issued = await call('/admin/certificados/CS-ZZZZ-0001', { cookie: admin });
+  assert.equal(issued.status, 200);
+  assert.match(issued.text, /data-issued-certificate-pdf/);
+  assert.match(issued.text, /\/api\/admin\/content\/certificates\/CS-ZZZZ-0001\/pdf/);
+  assert.match(issued.text, /Editar diseño del certificado/);
 });

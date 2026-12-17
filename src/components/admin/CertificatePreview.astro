@@ -1,0 +1,54 @@
+---
+// Vista previa del certificado en el panel. Los campos se actualizan en vivo con admin-data.js.
+const {
+  siteName, organization, accent, title, intro, completion, note, signerName, signerRole,
+  showLogo, logoUrl, course, lessons, exams, date, verifyUrl, name = 'Ana Pérez', code = 'CS-0000-0000-0000',
+} = Astro.props;
+const hasLogo = Boolean(showLogo && logoUrl);
+---
+<aside class="certificate-preview-card" data-certificate-preview data-logo-url={logoUrl || ''} style={`--cert-accent: ${accent}`}>
+  <div class="certificate-preview-head">
+    <div>
+      <p class="eyebrow">Vista previa</p>
+      <h3>Cómo se verá el certificado</h3>
+    </div>
+    <a class="button secondary small" href="/api/admin/settings/certificate-preview" target="_blank" rel="noopener">Abrir PDF de ejemplo</a>
+  </div>
+  <p class="muted">Los textos, el color de acento y la firma se actualizan aquí mientras escribes. El PDF real usa los ajustes guardados.</p>
+
+  <div class="cert-sheet" data-cert-sheet aria-label="Vista previa visual del certificado">
+    <div class="cert-inner">
+      <div class="cert-brand">
+        <img class="cert-logo" data-cert-logo src={logoUrl || undefined} alt="" hidden={!hasLogo} />
+        <span class="cert-mark" data-cert-mark hidden={hasLogo}>&lt;/&gt;</span>
+        <span class="cert-site" data-cert-site>{siteName}</span>
+      </div>
+      <p class="cert-title" data-cert-title>{title}</p>
+      <p class="cert-intro" data-cert-intro>{intro}</p>
+      <p class="cert-name" data-cert-name>{name}</p>
+      <div class="cert-line"></div>
+      <p class="cert-completion" data-cert-completion>{completion}</p>
+      <p class="cert-course" data-cert-course>{course}</p>
+      <p class="cert-scope">{lessons} lecciones completadas y {exams} exámenes aprobados</p>
+      <p class="cert-date">Finalizado el {date} (UTC)</p>
+      <div class="cert-signature" data-cert-signature hidden={!signerName}>
+        <span class="cert-sign-line"></span>
+        <strong data-cert-signer-name>{signerName}</strong>
+        <span data-cert-signer-role hidden={!signerRole}>{signerRole}</span>
+      </div>
+      <p class="cert-code">Identificador de validación: <strong>{code}</strong></p>
+      <p class="cert-verify">Verificar en {verifyUrl}</p>
+      <p class="cert-org" data-cert-org hidden={!organization}>Emitido por {organization}</p>
+      <p class="cert-note" data-cert-note hidden={!note}>{note}</p>
+    </div>
+  </div>
+
+  <div class="certificate-pdf-preview">
+    <div class="toolbar">
+      <strong>PDF real con los ajustes guardados</strong>
+      <button type="button" class="secondary small" data-refresh-cert-pdf>Actualizar PDF</button>
+    </div>
+    <iframe data-certificate-pdf data-src="/api/admin/settings/certificate-preview" src="/api/admin/settings/certificate-preview"
+      title="Vista previa del PDF del certificado" loading="lazy"></iframe>
+  </div>
+</aside>

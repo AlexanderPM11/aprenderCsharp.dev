@@ -27,6 +27,7 @@ const api = `/api/admin/content/certificates/${certificate.code}`;
   </dl>
   <div class="toolbar">
     {!certificate.revoked_at && <a class="button secondary" href={`${api}/pdf`} target="_blank" rel="noopener">Ver PDF</a>}
+    <a class="button secondary" href="/admin/ajustes#certificado">Editar diseño del certificado</a>
     <a class="button secondary" href={`/verificar/${certificate.code}`}>Página de verificación</a>
     {certificate.revoked_at ? (
       <button type="button" data-action={`${api}/restore`} data-title="Restaurar el certificado"
@@ -36,4 +37,27 @@ const api = `/api/admin/content/certificates/${certificate.code}`;
         data-message="Dejará de verificarse y no se podrá descargar." data-phrase="REVOCAR" data-password="" data-danger>Revocar</button>
     )}
   </div>
+
+  {certificate.revoked_at ? (
+    <p class="muted">El certificado está revocado: restáuralo para ver y descargar su PDF.</p>
+  ) : (
+    <section>
+      <h2>Vista previa del certificado</h2>
+      <p class="muted">Así se ve el PDF con los datos de este certificado y el diseño actual. El texto, la firma, el logo y el color se editan en <a href="/admin/ajustes#certificado">Ajustes → Certificado</a>.</p>
+      <div class="certificate-pdf-preview">
+        <div class="toolbar">
+          <strong>{certificate.code}</strong>
+          <button type="button" class="secondary small" data-refresh-issued-pdf>Actualizar PDF</button>
+        </div>
+        <iframe data-issued-certificate-pdf data-src={`${api}/pdf`} src={`${api}/pdf`} title={`Vista previa del certificado ${certificate.code}`}></iframe>
+      </div>
+    </section>
+  )}
 </AdminLayout>
+<script>
+  const frame = document.querySelector<HTMLIFrameElement>('[data-issued-certificate-pdf]');
+  const refresh = document.querySelector<HTMLButtonElement>('[data-refresh-issued-pdf]');
+  refresh?.addEventListener('click', () => {
+    if (frame) frame.src = `${frame.dataset.src}?t=${Date.now()}`;
+  });
+</script>

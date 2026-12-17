@@ -90,12 +90,13 @@ test('the certificate PDF applies the certificate settings and the logo', async 
   assert.match(textOf(plain), /Certificado de finalización/);
   await saveLogo(folder, settings, PNG);
   settings.update({
-    'certificate.title': 'Diploma', 'certificate.intro': 'Se otorga a', 'certificate.note': 'Nota propia',
-    'certificate.signerName': 'Marta Ruiz', 'certificate.signerRole': 'Dirección', 'site.organization': 'Escuela Norte',
+    'certificate.title': 'Diploma', 'certificate.intro': 'Se otorga a', 'certificate.completion': 'ha completado el programa',
+    'certificate.note': 'Nota propia', 'certificate.signerName': 'Marta Ruiz', 'certificate.signerRole': 'Dirección',
+    'site.organization': 'Escuela Norte',
   });
   const custom = await certificatePdf(certificate, 'https://x/verificar/CS-1111', brandOf(settings, folder));
   const text = textOf(custom);
-  for (const expected of ['Diploma', 'Se otorga a', 'Nota propia', 'Marta Ruiz', 'Dirección', 'Escuela Norte', 'CS-1111']) assert.ok(text.includes(expected), expected);
+  for (const expected of ['Diploma', 'Se otorga a', 'ha completado el programa', 'Nota propia', 'Marta Ruiz', 'Dirección', 'Escuela Norte', 'CS-1111']) assert.ok(text.includes(expected), expected);
   assert.ok(Buffer.from(custom).includes('/Subtype /Image'));
   assert.ok(!Buffer.from(plain).includes('/Subtype /Image'));
   db.close();

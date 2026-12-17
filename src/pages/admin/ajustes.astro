@@ -3,8 +3,9 @@ import '../../styles/admin-data.css';
 import { statSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { adminPage, db, settings, config } from '../../server/app.js';
-import { logoOf } from '../../server/settings.js';
+import CertificatePreview from '../../components/admin/CertificatePreview.astro';
+import { adminPage, db, settings, config, content } from '../../server/app.js';
+import { logoOf, brandOf } from '../../server/settings.js';
 import { can } from '../../server/permissions.js';
 
 const user = adminPage(Astro, 'settings.view');
@@ -25,9 +26,10 @@ const groups = [
     ['identity.accentLight', 'Color de acento (modo claro)', 'También se usa en el certificado. Debe leerse sobre blanco.', 'color'],
     ['identity.accentDark', 'Color de acento (modo oscuro)', 'Debe leerse sobre negro.', 'color'],
   ] },
-  { title: 'Certificado', note: 'Se aplica a todos los PDF que se descarguen desde ahora. El nombre, el curso y la fecha de cada certificado no cambian.', fields: [
+  { title: 'Certificado', id: 'certificado', preview: true, note: 'Se aplica a todos los PDF que se descarguen desde ahora. El nombre, el curso y la fecha de cada certificado no cambian.', fields: [
     ['certificate.title', 'Título'],
     ['certificate.intro', 'Frase antes del nombre'],
+    ['certificate.completion', 'Frase de finalización'],
     ['certificate.signerName', 'Nombre de quien firma', 'Vacío: sin firma.'],
     ['certificate.signerRole', 'Cargo de quien firma'],
     ['certificate.note', 'Nota al pie'],
@@ -50,6 +52,10 @@ const security = { title: 'Acceso y seguridad', security: true, fields: [
 ] };
 
 const logo = logoOf(settings, config.filesDir);
+const brand = brandOf(settings, config.filesDir);
+const mainCourse = content.publishedTree()[0];
+const sampleDate = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date());
+const sampleVerify = `${process.env.PUBLIC_URL?.replace(/\/+$/, '') ?? Astro.url.origin}/verificar/CS-0000-0000-0000`;
 const size = (path) => {
   if (!existsSync(path)) return 0;
   const info = statSync(path);
@@ -77,33 +83,55 @@ const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'sh
   </div>
 
   {[...groups, security].map((group) => (
-    <section>
+    <section id={group.id}>
       <h2>{group.title}</h2>
       {group.note && <p class="muted">{group.note}</p>}
       {group.security && !secure && <p class="muted">Solo un superadministrador puede cambiar la política de acceso.</p>}
-      <form class="settings-form" data-settings={group.security ? 'security' : 'general'}>
-        <fieldset disabled={group.security ? !secure : !editable}>
-          {group.fields.map(([key, label, help, control]) => {
-            const definition = settings.definition(key);
-            const value = settings.get(key);
-            return definition.type === 'boolean' ? (
-              <label class="check"><input type="checkbox" name={key} checked={value} /> {label}</label>
-            ) : (
-              <label>{label}
-                <input name={key} value={value}
-                  type={definition.type === 'integer' ? 'number' : control ?? 'text'}
-                  min={definition.type === 'integer' ? definition.min : undefined}
-                  max={definition.type === 'integer' ? definition.max : undefined}
-                  required={definition.type === 'integer' || definition.min > 0}
-                  maxlength={definition.type === 'string' ? definition.max : undefined} />
-                {help && <span class="help">{help}</span>}
-              </label>
-            );
-          })}
-          <p class="auth-error" role="alert" data-error></p>
-          <button type="submit">Guardar</button>
-        </fieldset>
-      </form>
+      <div class:list={{ 'certificate-editor': group.preview }}>
+        <form class="settings-form" data-settings={group.security ? 'security' : 'general'}>
+          <fieldset disabled={group.security ? !secure : !editable}>
+            {group.fields.map(([key, label, help, control]) => {
+              const definition = settings.definition(key);
+              const value = settings.get(key);
+              return definition.type === 'boolean' ? (
+                <label class="check"><input type="checkbox" name={key} checked={value} /> {label}</label>
+              ) : (
+                <label>{label}
+                  <input name={key} value={value}
+                    type={definition.type === 'integer' ? 'number' : control ?? 'text'}
+                    min={definition.type === 'integer' ? definition.min : undefined}
+                    max={definition.type === 'integer' ? definition.max : undefined}
+                    required={definition.type === 'integer' || definition.min > 0}
+                    maxlength={definition.type === 'string' ? definition.max : undefined} />
+                  {help && <span class="help">{help}</span>}
+                </label>
+              );
+            })}
+            <p class="auth-error" role="alert" data-error></p>
+            <button type="submit">Guardar</button>
+          </fieldset>
+        </form>
+        {group.preview && (
+          <CertificatePreview
+            siteName={brand.site}
+            organization={brand.organization}
+            accent={brand.accent}
+            title={brand.title}
+            intro={brand.intro}
+            completion={brand.completion}
+            note={brand.note}
+            signerName={brand.signerName}
+            signerRole={brand.signerRole}
+            showLogo={brand.showLogo}
+            logoUrl={logo?.url ?? ''}
+            course={mainCourse?.title ?? 'Curso de ejemplo'}
+            lessons={mainCourse?.modules.flatMap((m) => m.lessons).length ?? 0}
+            exams={mainCourse?.modules.filter((m) => m.hasExam).length ?? 0}
+            date={sampleDate}
+            verifyUrl={`${sampleVerify.replace(/^https?:\/\//, '')}`}
+          />
+        )}
+      </div>
     </section>
   ))}
 

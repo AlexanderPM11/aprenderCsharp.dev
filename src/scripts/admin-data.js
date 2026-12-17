@@ -47,6 +47,50 @@ for (const form of document.querySelectorAll('form[data-settings]')) {
   });
 }
 
+// ---------- Vista previa del certificado ----------
+
+const certificatePreview = document.querySelector('[data-certificate-preview]');
+if (certificatePreview) {
+  const input = (name) => document.querySelector(`[data-settings] [name="${name}"]`);
+  const text = (name) => (input(name)?.value ?? '').trim();
+  const checked = (name) => Boolean(input(name)?.checked);
+  const updateCertificatePreview = () => {
+    const accent = input('identity.accentLight')?.value ?? '';
+    if (/^#[0-9a-f]{6}$/i.test(accent)) certificatePreview.style.setProperty('--cert-accent', accent);
+    const showLogo = checked('certificate.showLogo') && Boolean(certificatePreview.dataset.logoUrl);
+    const logo = certificatePreview.querySelector('[data-cert-logo]');
+    const mark = certificatePreview.querySelector('[data-cert-mark]');
+    if (logo) logo.hidden = !showLogo;
+    if (mark) mark.hidden = showLogo;
+    const set = (selector, value) => {
+      const node = certificatePreview.querySelector(selector);
+      if (node) { node.textContent = value; node.hidden = !value; }
+    };
+    set('[data-cert-site]', text('site.name'));
+    set('[data-cert-title]', text('certificate.title'));
+    set('[data-cert-intro]', text('certificate.intro'));
+    set('[data-cert-completion]', text('certificate.completion'));
+    set('[data-cert-signer-name]', text('certificate.signerName'));
+    set('[data-cert-signer-role]', text('certificate.signerRole'));
+    set('[data-cert-note]', text('certificate.note'));
+    set('[data-cert-org]', text('site.organization'));
+    const signature = certificatePreview.querySelector('[data-cert-signature]');
+    if (signature) signature.hidden = !text('certificate.signerName');
+    const role = certificatePreview.querySelector('[data-cert-signer-role]');
+    if (role) role.hidden = !text('certificate.signerName') || !text('certificate.signerRole');
+  };
+  for (const form of document.querySelectorAll('form[data-settings]')) {
+    form.addEventListener('input', updateCertificatePreview);
+    form.addEventListener('change', updateCertificatePreview);
+  }
+  certificatePreview.querySelector('[data-refresh-cert-pdf]')?.addEventListener('click', async () => {
+    const frame = certificatePreview.querySelector('[data-certificate-pdf]');
+    if (!frame) return;
+    frame.src = `${frame.dataset.src}?t=${Date.now()}`;
+  });
+  updateCertificatePreview();
+}
+
 const logo = document.querySelector('form[data-logo]');
 if (logo) {
   onSubmit(logo, async () => {

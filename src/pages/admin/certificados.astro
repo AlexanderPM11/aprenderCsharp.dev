@@ -25,6 +25,7 @@ const rows = found.rows.map((row) => ({
 ---
 <AdminLayout title="Certificados" user={user}>
   <p class="crumbs"><a href="/admin/cursos">Cursos</a> / Certificados</p>
+  <p class="toolbar"><a class="button secondary" href="/admin/ajustes#certificado">Editar diseño del certificado</a></p>
   <DataTable rows={rows} total={found.total} query={query} search="Buscar por nombre, correo o identificador"
     columns={[
       { key: 'code', label: 'Identificador' }, { key: 'name', label: 'Nombre', sortable: true }, { key: 'email', label: 'Correo' },

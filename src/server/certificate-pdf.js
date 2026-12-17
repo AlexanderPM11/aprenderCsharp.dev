@@ -44,7 +44,7 @@ export async function certificatePdf({ name, code, issuedAt, course, lessons, ex
   center(printable(brand.intro), 396, 14, regular, GREY);
   center(printable(name), 344, 34, bold, accent);
   page.drawLine({ start: { x: 221, y: 330 }, end: { x: 621, y: 330 }, thickness: 0.75, color: accent });
-  center('completó satisfactoriamente el curso', 298, 14, regular, GREY);
+  center(printable(brand.completion ?? 'completó satisfactoriamente el curso'), 298, 14, regular, GREY);
   center(printable(course), 264, 20, bold);
   center(`${lessons} lecciones completadas y ${exams} exámenes aprobados`, 236, 13, regular, GREY);
   const date = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(issuedAt);

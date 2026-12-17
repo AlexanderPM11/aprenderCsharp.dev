@@ -158,7 +158,10 @@ test('deleting needs the phrase and the own password', async () => {
 test('certificates are listed, revoked and restored, and verification reflects it', async () => {
   const list = await page('/admin/certificados?q=alumna');
   assert.ok(list.includes(ids.code));
-  assert.match(await page(`/admin/certificados/${ids.code}`), /Curso del panel/);
+  assert.match(list, /Editar diseño del certificado/);
+  const detail = await page(`/admin/certificados/${ids.code}`);
+  assert.match(detail, /Curso del panel/);
+  assert.match(detail, /data-issued-certificate-pdf/);
   const pdf = await call(`${API}/certificates/${ids.code}/pdf`, { cookie: admin });
   assert.equal(pdf.type, 'application/pdf');
 
