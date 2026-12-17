@@ -7,6 +7,8 @@
 .panel form[data-import] label { flex: 1 1 18rem; }
 .panel label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 600; }
 .grid-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; align-items: end; }
+.grid-form > * { min-width: 0; }
+.grid-form select, .grid-form input { max-width: 100%; }
 .grid-form .wide { grid-column: 1 / -1; }
 .grid-form label.check { display: flex; align-items: center; font-weight: 400; }
 .grid-form button { justify-self: start; }

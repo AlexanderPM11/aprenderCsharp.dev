@@ -15,3 +15,4 @@ S1-S11: see `odd/admin-design.md` (binding design and foundation contracts).
 L1 User's request: the eleven-section admin panel message (2026-12-17); content decision: "Pasarlo a base de datos".
 L2 Favicon requested; final ask: "usa un favicon que no sea oficila, sino creado por nosotros". Done.
 L3 Data copy taken before the upgrade: backups/course-antes-del-panel.db. RDD is off globally.
+L4 Merged B-E (panel/*), fixed ignored backups API folder, certificate PDF brand mismatch, nav entry, select overflow. Browser-checked: all pages load, backup created, suspend blocks login, reset link round trip. Independent verification of the whole panel in progress.
