@@ -18,11 +18,11 @@ Assumptions: total percent = (completed lessons + passed exams) / 40. Error repo
 ## Tasks
 
 - [x] T1 Stage 1: structure, navigation, progress engine. S1-S3, S5-S7. inline. done, no commit (no git). RED: tests failed (missing modules); GREEN: 9/9, build 47 pages, check:links OK, browser smoke OK.
-- T2 Phase 1 content (8 lessons, quizzes, exam). S4. waits for user confirmation
-- T3 Phase 2 content. S4. waits
-- T4 Phase 3 content. S4. waits
-- T5 Phase 4 content. S4. waits
-- T6 Phase 5 content. S4. waits
+- [x] T2 Phase 1 content (8 lessons, exam). S4. delegated (parallel writer).
+- [x] T3 Phase 2 content. S4. delegated (parallel writer).
+- [x] T4 Phase 3 content. S4. delegated (parallel writer).
+- [x] T5 Phase 4 content. S4. delegated (parallel writer).
+- [x] T6 Phase 5 content. S4. delegated (parallel writer).
 
 ## Log
 
@@ -116,4 +116,6 @@ L1 (original request, verbatim):
 
 L2 (2026-12-17, verbatim): "Antes de hacer nada, recuerda que el stack va a hacer en astro"
 L3 (2026-12-17): user chose "Páginas por lección": normal Astro project, URLs like /fase-1/leccion-1, vanilla JS, needs a server or hosting.
+L5 (2026-12-17, verbatim): "Implementa todas las fases y luego, sube los cambios y me pasa la url de ejecucion local". Supersedes the per-phase wait in S5. git init done, stage 1 = 8cf8881. No remote: ask for the push destination. T2-T6 delegated to 5 parallel writers (trigger: independent units, disjoint surfaces); guide odd/content-guide.md; tests/content.test.js RED 40 fail / 9 pass.
 L4 (2026-12-17): T1 verified. Fixed mobile header overflow. Not exercised: quiz and exam grading in the browser (no content yet), print output. npm audit: moderate advisory in css-what via astro/svgo (build time). Next: wait for user confirmation, then T2.
+L6 (2026-12-17): all phases written. Seam check: build 47 pages, npm test 49/49, check:links OK, 46 pages with no horizontal overflow at 375px, quiz and exam grading work. Not done: full proofreading, print output. Push pending: no remote given.
