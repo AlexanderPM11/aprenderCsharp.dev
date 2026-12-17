@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { transaction } from './db.js';
 import { fail } from './errors.js';
 import { sha256, hashPassword } from './passwords.js';
+import { checkPassword } from './password-policy.js';
 import { can, ROLES, STATUSES } from './permissions.js';
 import { paginate } from '../lib/table.js';
 
@@ -209,17 +210,41 @@ export function createUsers(db, { now = Date.now } = {}) {
       });
     },
 
+    /**
+     * Enlace de recuperación pedido por la propia persona (created_by NULO). Solo para cuentas
+     * activas; si el correo no existe o está inactivo devuelve null sin decir por qué.
+     */
+    createSelfReset(email) {
+      const clean = String(typeof email === 'string' ? email : '').trim().toLowerCase();
+      if (!clean || clean.length > 120) return null;
+      const target = one("SELECT id, email, name FROM users WHERE email = ? AND status = 'active'", clean);
+      if (!target) return null;
+      return transaction(db, () => {
+        const token = randomBytes(32).toString('hex');
+        const expiresAt = now() + RESET_MS;
+        dropResets(target.id);
+        run('INSERT INTO password_resets (token_hash, user_id, created_by, created_at, expires_at) VALUES (?, ?, NULL, ?, ?)',
+          sha256(token), target.id, now(), expiresAt);
+        return { token, expiresAt, user: target };
+      });
+    },
+
     /** La persona elige su contraseña con la ficha. Se cierran todas sus sesiones. */
     useReset(token, password) {
       if (typeof password !== 'string' || password.length < 10 || password.length > 128) fail(400, 'La contraseña necesita entre 10 y 128 caracteres.');
-      const hash = hashPassword(password);
       return transaction(db, () => {
         const reset = one('SELECT * FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?', sha256(String(token)), now())
           ?? fail(400, BAD_LINK);
         const target = get(reset.user_id);
-        const creator = get(reset.created_by);
-        // El enlace vale mientras quien lo creó siga pudiendo crear uno igual.
-        if (target?.status !== 'active' || creator?.status !== 'active' || !can(creator, 'users.reset') || !manages(creator, target)) fail(400, BAD_LINK);
+        if (target?.status !== 'active') fail(400, BAD_LINK);
+        // Un enlace pedido por un administrador vale mientras quien lo creó siga pudiendo crearlo.
+        // Uno pedido por la propia persona (created_by NULO) no depende de ningún administrador.
+        if (reset.created_by !== null) {
+          const creator = get(reset.created_by);
+          if (creator?.status !== 'active' || !can(creator, 'users.reset') || !manages(creator, target)) fail(400, BAD_LINK);
+        }
+        checkPassword(password, target);
+        const hash = hashPassword(password);
         run('UPDATE password_resets SET used_at = ? WHERE token_hash = ?', now(), reset.token_hash);
         run('UPDATE users SET password = ? WHERE id = ?', hash, target.id);
         endSessions(target.id);

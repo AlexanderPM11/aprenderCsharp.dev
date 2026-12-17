@@ -7,10 +7,10 @@ const text = (value, min, max, message) => {
   return value.trim();
 };
 
-export const POST = route(async ({ context, data }) => {
+export const POST = route(async ({ context, data, ip }) => {
   // Campo trampa: las personas no lo ven, los bots sí lo rellenan.
   if (data.website) return { sent: true };
-  throttle(context, 3, 600_000, `report:${context.clientAddress}`);
+  throttle(context, 3, 600_000, `report:${ip}`);
   throttle(context, 40, 3_600_000, 'report:all');
   const page = text(data.page, 2, 300, 'Indica la página donde viste el error.');
   const detail = text(data.detail, 10, 4000, 'Cuéntanos qué pasó con al menos 10 caracteres (máximo 4000).');

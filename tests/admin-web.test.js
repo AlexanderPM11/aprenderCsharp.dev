@@ -58,7 +58,7 @@ test('administrator logins and logouts, also the failed ones, end up in the audi
   await call('/api/auth/logout', { cookie, body: {} });
   assert.deepEqual(
     sql("SELECT action, result FROM audit WHERE actor_email = 'jefa@example.com' ORDER BY id").map((r) => `${r.action} ${r.result}`),
-    ['auth.login denied', 'auth.login ok', 'auth.logout ok']);
+    ['auth.register ok', 'auth.login denied', 'auth.login ok', 'auth.logout ok']);
   const again = (await call('/api/auth/login', { body: { email: 'jefa@example.com', password } })).cookie.split(';')[0];
   const page = await call('/admin/auditoria?action=auth.logout', { cookie: again });
   assert.equal(page.status, 200);

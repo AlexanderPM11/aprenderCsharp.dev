@@ -122,7 +122,7 @@ test('only a superadmin changes roles, with the phrase and their own password', 
 });
 
 test('the reset link is shown once and lets the person choose a password', async () => {
-  const person = await signUp('clave@example.com');
+  const person = await signUp('recuperar@example.com');
   assert.equal((await post(admin, `/api/admin/users/${boss.id}/reset`)).status, 403);
   const made = await post(admin, `/api/admin/users/${person.id}/reset`);
   assert.equal(made.status, 200);

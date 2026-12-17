@@ -7,14 +7,21 @@ import { fileURLToPath } from 'node:url';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
 
-export async function startServer(port, env = {}) {
-  const folder = mkdtempSync(join(tmpdir(), 'curso-test-'));
+/**
+ * options.folder: carpeta ya creada (para reiniciar el servidor sobre los mismos datos).
+ * options.keep: al parar, no borrar la carpeta (la limpia quien la creó).
+ * El límite de registros por IP se sube por defecto: las pruebas crean muchas cuentas desde localhost.
+ */
+export async function startServer(port, env = {}, { folder: given, keep = false } = {}) {
+  const folder = given ?? mkdtempSync(join(tmpdir(), 'curso-test-'));
   const database = join(folder, 'test.db');
   const child = spawn(process.execPath, ['dist/server/entry.mjs'], {
     cwd: root,
     env: {
       ...process.env, PORT: String(port), HOST: 'localhost', DATA_DIR: folder, DATABASE_PATH: database,
-      QUIZ_COOLDOWN_SECONDS: '0', PUBLIC_URL: 'https://curso.example.com', ...env,
+      QUIZ_COOLDOWN_SECONDS: '0', PUBLIC_URL: 'https://curso.example.com', REGISTER_LIMIT_PER_HOUR: '500',
+      SMTP_HOST: '', SMTP_USERNAME: '', SMTP_PASSWORD: '', SMTP_FROM_ADDRESS: '', CONTACT_RECIPIENT_EMAIL: '',
+      ...env,
     },
     stdio: ['ignore', 'ignore', 'pipe'],
   });
@@ -28,7 +35,7 @@ export async function startServer(port, env = {}) {
       child.kill();
       await closed;
     }
-    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    if (!keep) rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 
   const call = async (path, { body, cookie, method = body ? 'POST' : 'GET', headers = {} } = {}) => {

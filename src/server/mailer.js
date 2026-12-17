@@ -29,6 +29,11 @@ export function createMailer(env = process.env, createTransport = nodemailer.cre
 
   return {
     enabled,
+    /** Correo genérico del sitio (por ejemplo, el enlace para elegir contraseña nueva). */
+    async sendTo({ to, subject, text }) {
+      if (!enabled) throw Object.assign(new Error('El envío de correo no está configurado.'), { disabled: true });
+      await open().sendMail({ from: from(), to, subject: clean(subject, 160), text: String(text ?? '') });
+    },
     // Reporte de error de una persona: llega al correo de contacto, con su correo en Reply-To si lo dio.
     async sendReport({ page, detail, email }) {
       if (!enabled) throw Object.assign(new Error('El envío de correo no está configurado.'), { disabled: true });

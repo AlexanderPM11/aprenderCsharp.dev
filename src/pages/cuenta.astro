@@ -14,6 +14,34 @@ import Icon from '../components/Icon.astro';
       <p>Has iniciado sesión como <strong data-user></strong>.</p>
       <a class="button wide" href="/progreso">Ver mi progreso</a>
       <button type="button" class="secondary wide" data-logout>Cerrar sesión</button>
+
+      <hr class="auth-divider" />
+      <form data-password-form>
+        <label for="current-password">Contraseña actual</label>
+        <div class="field">
+          <Icon name="lock" />
+          <input id="current-password" type="password" name="current" autocomplete="current-password" required />
+          <button type="button" data-toggle-password aria-pressed="false" aria-label="Mostrar contraseña"><Icon name="eye" /></button>
+        </div>
+        <label for="change-password">Contraseña nueva</label>
+        <div class="field">
+          <Icon name="lock" />
+          <input id="change-password" type="password" name="next" autocomplete="new-password" minlength="10" maxlength="128" aria-describedby="change-hint" required />
+          <button type="button" data-toggle-password aria-pressed="false" aria-label="Mostrar contraseña"><Icon name="eye" /></button>
+        </div>
+        <p class="hint" id="change-hint">Mínimo 10 caracteres. No uses tu nombre ni tu correo.</p>
+        <label for="repeat-password">Repite la contraseña nueva</label>
+        <div class="field">
+          <Icon name="lock" />
+          <input id="repeat-password" type="password" name="repeat" autocomplete="new-password" required />
+        </div>
+        <p class="auth-error" role="alert" data-password-error></p>
+        <p class="hint" role="status" data-password-ok></p>
+        <button type="submit" class="wide" data-busy="Guardando…">Cambiar contraseña</button>
+      </form>
+
+      <hr class="auth-divider" />
+      <button type="button" class="secondary wide" data-logout-all>Cerrar sesión en todos los dispositivos</button>
     </div>
 
     <div class="auth-card" data-signed-out hidden>
@@ -37,6 +65,7 @@ import Icon from '../components/Icon.astro';
         <p class="auth-error" role="alert" data-error></p>
         <button type="submit" class="wide" data-busy="Entrando…">Entrar →</button>
         <p class="auth-switch">¿No tienes cuenta? <button type="button" class="link" data-go="register">Créala gratis</button></p>
+        <p class="auth-switch"><a href="/olvide">¿Olvidaste tu contraseña?</a></p>
       </form>
 
       <form id="panel-register" role="tabpanel" aria-labelledby="tab-register" data-form="register" hidden>
@@ -57,11 +86,11 @@ import Icon from '../components/Icon.astro';
           <input id="register-password" type="password" name="password" autocomplete="new-password" minlength="10" maxlength="128" aria-describedby="length-hint" required />
           <button type="button" data-toggle-password aria-pressed="false" aria-label="Mostrar contraseña"><Icon name="eye" /></button>
         </div>
-        <p class="hint" id="length-hint" data-length>Mínimo 10 caracteres.</p>
+        <p class="hint" id="length-hint" data-length>Mínimo 10 caracteres. No uses tu nombre ni tu correo.</p>
+        <p style="position: absolute; left: -9999px" aria-hidden="true"><label>No rellenar<input name="website" tabindex="-1" autocomplete="off" /></label></p>
         <p class="auth-error" role="alert" data-error></p>
         <button type="submit" class="wide" data-busy="Creando cuenta…">Crear cuenta →</button>
         <p class="auth-switch">¿Ya tienes cuenta? <button type="button" class="link" data-go="login">Entra</button></p>
-        <p class="hint center">Todavía no hay recuperación de contraseña: guárdala bien.</p>
       </form>
     </div>
   </div>
@@ -155,5 +184,46 @@ import Icon from '../components/Icon.astro';
     await api('/api/auth/logout', {});
     await refresh();
     show('login');
+  });
+
+  const passwordForm = document.querySelector<HTMLFormElement>('[data-password-form]')!;
+  const passwordError = passwordForm.querySelector<HTMLElement>('[data-password-error]')!;
+  const passwordOk = document.querySelector<HTMLElement>('[data-password-ok]')!;
+  passwordForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const { current, next, repeat } = Object.fromEntries(new FormData(passwordForm)) as Record<string, string>;
+    passwordError.textContent = '';
+    passwordOk.textContent = '';
+    if (next !== repeat) {
+      passwordError.textContent = 'Las contraseñas nuevas no coinciden.';
+      return;
+    }
+    const send = passwordForm.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    const label = send.textContent;
+    send.disabled = true;
+    send.textContent = send.dataset.busy!;
+    try {
+      const result = await api('/api/auth/password', { current, next }) as { message?: string };
+      passwordForm.reset();
+      passwordOk.textContent = result.message ?? 'Contraseña cambiada.';
+    } catch (failure: any) {
+      passwordError.textContent = failure.status ? failure.message : 'No hay conexión con el servidor.';
+    } finally {
+      send.disabled = false;
+      send.textContent = label;
+    }
+  });
+
+  document.querySelector('[data-logout-all]')!.addEventListener('click', async () => {
+    if (!confirm('¿Cerrar la sesión en todos los dispositivos, incluido este?')) return;
+    try {
+      await api('/api/auth/logout-all', {});
+      await refresh();
+      passwordOk.textContent = '';
+      passwordError.textContent = '';
+      show('login');
+    } catch {
+      passwordError.textContent = 'No hay conexión con el servidor.';
+    }
   });
 </script>

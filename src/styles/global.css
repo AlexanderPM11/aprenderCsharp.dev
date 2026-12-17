@@ -235,6 +235,7 @@ fieldset textarea { font-family: var(--mono); }
 .auth-error { color: var(--bad); font-size: .9rem; margin: .9rem 0 0; }
 .auth-error:empty { margin: 0; }
 .auth .wide { width: 100%; margin-top: .8rem; }
+.auth-divider { border: 0; border-top: 1px solid var(--border); margin: 1.1rem 0 .2rem; }
 .auth-switch { text-align: center; font-size: .9rem; color: var(--muted); margin: .6rem 0 0; }
 button.link { display: inline; padding: 0; border: 0; background: none; color: var(--accent); font-size: inherit; text-decoration: underline; }
 

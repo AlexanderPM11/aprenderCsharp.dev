@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+---
+<Base title="Recuperar contraseña">
+  <div class="auth">
+    <header class="auth-head">
+      <span class="auth-mark" aria-hidden="true">&lt;/&gt;</span>
+      <h1>Recuperar contraseña</h1>
+      <p class="muted">Escribe el correo de tu cuenta y te enviamos un enlace para elegir una contraseña nueva.</p>
+    </header>
+    <div class="auth-card">
+      <form data-forgot-form>
+        <label for="forgot-email">Correo</label>
+        <div class="field">
+          <Icon name="mail" />
+          <input id="forgot-email" type="email" name="email" autocomplete="email" placeholder="tu@correo.com" required />
+        </div>
+        <p class="auth-error" role="alert" data-error></p>
+        <p class="hint" role="status" data-message></p>
+        <button type="submit" class="wide" data-busy="Enviando…">Enviar enlace</button>
+      </form>
+      <p class="auth-switch"><a href="/cuenta">Volver a entrar</a></p>
+      <noscript><p class="auth-error">Esta página necesita JavaScript.</p></noscript>
+    </div>
+  </div>
+</Base>
+<script>
+  import { api } from '../../scripts/session.js';
+
+  const form = document.querySelector<HTMLFormElement>('[data-forgot-form]')!;
+  const error = form.querySelector<HTMLElement>('[data-error]')!;
+  const message = form.querySelector<HTMLElement>('[data-message]')!;
+  const send = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    error.textContent = '';
+    message.textContent = '';
+    const email = String(new FormData(form).get('email') ?? '');
+    const label = send.textContent;
+    send.disabled = true;
+    send.textContent = send.dataset.busy!;
+    try {
+      const result = await api('/api/olvide', { email }) as { message?: string };
+      form.reset();
+      message.textContent = result.message ?? 'Si ese correo tiene una cuenta, te enviamos un enlace para elegir una contraseña nueva. Caduca en 1 hora.';
+    } catch (failure: any) {
+      error.textContent = failure.status ? failure.message : 'No hay conexión con el servidor.';
+    } finally {
+      send.disabled = false;
+      send.textContent = label;
+    }
+  });
+</script>

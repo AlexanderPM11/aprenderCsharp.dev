@@ -9,6 +9,8 @@ import { createUsers } from './users.js';
 import { createJobs } from './jobs.js';
 import { createRoute } from './http.js';
 import { can } from './permissions.js';
+import { createRecovery } from './recovery.js';
+import { mailer } from './mailer.js';
 
 export { json, throttle } from './http.js';
 
@@ -22,6 +24,7 @@ export const settings = createSettings(db);
 export const audit = createAudit(db);
 export const users = createUsers(db);
 export const jobs = createJobs(db);
+export const recovery = createRecovery({ users, mailer, audit });
 
 const cooldown = Number(process.env.QUIZ_COOLDOWN_SECONDS ?? 30);
 export const service = createService(db, { cooldownMs: cooldown * 1000, content, settings });

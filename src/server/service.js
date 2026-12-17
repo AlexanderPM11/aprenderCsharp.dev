@@ -2,7 +2,8 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { RULES } from '../lib/rules.js';
 import { ServiceError, fail } from './errors.js';
-import { sha256, hashPassword, samePassword } from './passwords.js';
+import { sha256, hashPassword, samePassword, needsRehash } from './passwords.js';
+import { checkPassword as checkPasswordPolicy } from './password-policy.js';
 import { createContent, validateQuestion } from './content.js';
 import { createSettings } from './settings.js';
 
@@ -62,10 +63,15 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
 
   const publicUser = (row) => (row ? { id: row.id, name: row.name, email: row.email, role: row.role } : null);
 
+  // Tope de sesiones activas por persona: al abrir una nueva se descartan las más antiguas.
+  const MAX_SESSIONS = 10;
   function openSession(userId) {
     const token = randomBytes(32).toString('hex');
     run('DELETE FROM sessions WHERE expires_at < ?', now());
     run('INSERT INTO sessions VALUES (?, ?, ?)', sha256(token), userId, now() + settings.get('access.sessionDays') * DAY);
+    // rowid es el orden de creación (el reloj puede coincidir en dos accesos seguidos).
+    run(`DELETE FROM sessions WHERE user_id = ? AND rowid NOT IN
+      (SELECT rowid FROM sessions WHERE user_id = ? ORDER BY rowid DESC LIMIT ?)`, userId, userId, MAX_SESSIONS);
     return token;
   }
 
@@ -264,7 +270,7 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
       // Solo caracteres que el certificado en PDF puede dibujar.
       if (!/^[\p{Script=Latin}\p{M} '’.\-]+$/u.test(clean.name)) fail(400, 'El nombre solo puede tener letras, espacios, apóstrofos y guiones.');
       if (clean.email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) fail(400, 'Ese correo no es válido.');
-      if (typeof password !== 'string' || password.length < 10 || password.length > 128) fail(400, 'La contraseña necesita entre 10 y 128 caracteres.');
+      checkPasswordPolicy(password, clean);
       if (one('SELECT 1 FROM users WHERE email = ?', clean.email)) fail(409, 'Ya existe una cuenta con ese correo.');
       const { lastInsertRowid } = run('INSERT INTO users (email, name, password, created_at) VALUES (?, ?, ?, ?)',
         clean.email, clean.name, hashPassword(password), now());
@@ -279,6 +285,8 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
       if (!row || !ok) fail(401, 'Correo o contraseña incorrectos.');
       // El estado solo se dice a quien ya demostró conocer la contraseña.
       if (row.status !== 'active') fail(403, 'Tu cuenta está desactivada. Habla con la persona que administra el curso.');
+      // Contraseñas guardadas con el formato o coste anterior se actualizan al entrar.
+      if (needsRehash(row.password)) run('UPDATE users SET password = ? WHERE id = ?', hashPassword(given), row.id);
       run('UPDATE users SET last_login_at = ? WHERE id = ?', now(), row.id);
       return { user: publicUser(row), token: openSession(row.id) };
     },
@@ -297,7 +305,36 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
     /** Para volver a pedir la contraseña antes de algo irreversible. */
     checkPassword(userId, password) {
       const row = one('SELECT password FROM users WHERE id = ?', userId);
-      return typeof password === 'string' && samePassword(password.slice(0, 128), row?.password ?? DUMMY) && Boolean(row);
+      if (!row) {
+        samePassword(typeof password === 'string' ? password.slice(0, 128) : '', DUMMY);
+        return false;
+      }
+      const given = typeof password === 'string' ? password.slice(0, 128) : '';
+      const ok = samePassword(given, row.password);
+      if (ok && needsRehash(row.password)) run('UPDATE users SET password = ? WHERE id = ?', hashPassword(given), row.id);
+      return ok;
+    },
+
+    /** Cambio de contraseña de la propia cuenta: comprueba la actual y aplica la política. */
+    changePassword(userId, current, next) {
+      const row = one('SELECT id, email, name, password FROM users WHERE id = ?', userId)
+        ?? fail(401, 'Inicia sesión para continuar.');
+      const given = typeof current === 'string' ? current.slice(0, 128) : '';
+      if (!samePassword(given, row.password)) fail(403, 'La contraseña actual no es correcta.');
+      checkPasswordPolicy(next, row);
+      if (samePassword(next, row.password)) fail(400, 'La contraseña nueva debe ser distinta de la actual.');
+      run('UPDATE users SET password = ? WHERE id = ?', hashPassword(next), row.id);
+      return publicUser(row);
+    },
+
+    /** Cierra todas las sesiones de la cuenta menos la que se está usando. */
+    revokeOtherSessions(userId, keepToken) {
+      run('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?', userId, sha256(String(keepToken ?? '')));
+    },
+
+    /** Cierra todas las sesiones de la cuenta. */
+    endAllSessions(userId) {
+      run('DELETE FROM sessions WHERE user_id = ?', userId);
     },
 
     progress(userId) {

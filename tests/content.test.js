@@ -69,6 +69,6 @@ test('account page: one card with tabs, password toggle and name hint', async ()
   const html = await page('/cuenta');
   assert.equal((html.match(/role="tab"/g) ?? []).length, 2);
   assert.equal((html.match(/role="tabpanel"/g) ?? []).length, 2);
-  assert.equal((html.match(/data-toggle-password/g) ?? []).length, 2);
+  assert.equal((html.match(/data-toggle-password/g) ?? []).length, 4);
   assert.match(html, /Así saldrá en tu certificado/);
 });

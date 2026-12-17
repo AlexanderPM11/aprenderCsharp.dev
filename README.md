@@ -31,13 +31,15 @@ npm run check:links        # después de build
 | `PUBLIC_URL` | dirección pública, p. ej. `https://curso.midominio.com` (sale en el PDF) | la de la petición |
 | `BACKUP_KEY` | clave de cifrado de las copias de seguridad; si falta, se genera `DATA_DIR/backup.key` (guárdala fuera del servidor: sin ella no se restaura) | generada |
 | `NOTIFY_WEBHOOK_URL` | aviso opcional al terminar o fallar una copia | ninguno |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_ADDRESS`, `SMTP_FROM_NAME`, `SMTP_USE_SSL`, `CONTACT_RECIPIENT_EMAIL` | correo saliente para "Reportar un error"; pueden ir en un archivo `.env` (ignorado por git) | sin correo |
+| `TRUST_PROXY` | número de proxies de confianza delante del sitio (1 en Dokploy/Traefik): de ahí sale la IP real para límites y auditoría | `0` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_ADDRESS`, `SMTP_FROM_NAME`, `SMTP_USE_SSL`, `CONTACT_RECIPIENT_EMAIL` | correo saliente para "Reportar un error" y para recuperar la contraseña; pueden ir en un archivo `.env` (ignorado por git) | sin correo |
 | `PORT`, `HOST` | dónde escucha `npm start` | Astro |
 
-Al publicar: define `PUBLIC_URL` y usa HTTPS. Si hay un proxy delante, el límite de intentos de acceso ve la dirección del
-proxy y se comparte entre todos; limita también en el proxy.
+Al publicar: define `PUBLIC_URL` y usa HTTPS. Si hay un proxy delante, define `TRUST_PROXY` con el número de proxies
+(1 si solo está Traefik): la IP real se toma de `X-Forwarded-For` contando desde la derecha, nunca la primera.
 
-No hay recuperación de contraseña ni verificación de correo.
+No hay verificación de correo. La recuperación de contraseña la pide la propia persona en `/olvide` y llega solo si
+el correo saliente está configurado; el enlace vale una vez y una hora.
 
 ## Panel de administración
 
@@ -66,12 +68,18 @@ MIT. Consulta el archivo LICENSE.
 Páginas y API son **un solo servicio** (un servidor Node), así que hay una imagen y un contenedor. El `docker-compose.yml`
 no publica ningún puerto: Dokploy (Traefik) entra por la red de Docker y solo queda abierto el dominio.
 
-1. En Dokploy crea un proyecto y un servicio **Compose**, con este repositorio y la rama `main`.
-2. En **Domains** añade `aprendercsharp.apolanco.com`, servicio `web`, puerto `4400`, HTTPS con Let's Encrypt.
+1. En Dokploy crea una **aplicación** (buildType `dockerfile`, `Dockerfile` en la raíz) o un servicio Compose con
+   este repositorio y la rama `main`. Si es aplicación, añade un montaje de volumen llamado `course-data` en
+   `/data` y define `TRUST_PROXY=1` (ya viene por defecto en el compose).
+2. En **Domains** añade `aprendercsharp.apolanco.com`, puerto `4400`, HTTPS con Let's Encrypt. El dominio debe
+   apuntar al servidor de Dokploy antes de activar el certificado.
 3. En **Environment** define `PUBLIC_URL=https://aprendercsharp.apolanco.com`, una `BACKUP_KEY` larga y aleatoria
    (guárdala fuera del servidor) y, si quieres correo, las variables `SMTP_*` y `CONTACT_RECIPIENT_EMAIL`.
-4. Despliega. Los datos (base, archivos y copias) viven en el volumen `course-data`, montado en `/data`.
-5. Crea tu cuenta en `/cuenta` y conviértela en superadministradora desde el contenedor:
+4. Para el primer arranque de una base vacía puedes definir también `ADMIN_BOOTSTRAP_EMAIL` y
+   `ADMIN_BOOTSTRAP_PASSWORD`: al iniciar crea (o asciende) esa cuenta a superadministradora. Entra, cambia la
+   contraseña y borra esas dos variables del entorno; la cuenta queda en el volumen `/data`.
+5. Despliega. Los datos (base, archivos y copias) viven en el volumen `course-data`, montado en `/data`.
+   Alternativa por consola en el contenedor: crear la cuenta en `/cuenta` y ejecutar
    `docker exec <contenedor> npm run admin:create -- tu@correo.com`.
 
 Las copias de seguridad se guardan por defecto en el mismo volumen: descárgalas desde el panel o define una carpeta

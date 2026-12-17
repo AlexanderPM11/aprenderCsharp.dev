@@ -156,6 +156,11 @@ const MIGRATIONS = [
   CREATE TABLE backup_state (
     id INTEGER PRIMARY KEY CHECK (id = 1), signature TEXT NOT NULL, armed_at INTEGER NOT NULL, last_slot INTEGER NOT NULL);
   `,
+  // 5: índices para las consultas de cuentas (sesiones por persona y enlaces de recuperación). Sin cambios de datos.
+  `
+  CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user_id, expires_at);
+  CREATE INDEX IF NOT EXISTS password_resets_by_user ON password_resets (user_id);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
