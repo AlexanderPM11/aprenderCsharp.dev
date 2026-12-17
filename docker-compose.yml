@@ -1,0 +1,28 @@
+# Para Dokploy (tipo "Compose") o para probarlo en local: docker compose up --build
+# Páginas y API son un solo servicio. No se publica ningún puerto en el servidor:
+# el proxy de Dokploy (Traefik) entra por la red de Docker; al añadir el dominio en Dokploy, él conecta el servicio a su red.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "4400"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-https://aprendercsharp.apolanco.com}
+      # Clave de cifrado de las copias de seguridad. Defínela en Dokploy y guárdala aparte:
+      # sin ella no se puede restaurar. Si falta, se genera /data/backup.key.
+      BACKUP_KEY: ${BACKUP_KEY:-}
+      NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Aprende C#}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      CONTACT_RECIPIENT_EMAIL: ${CONTACT_RECIPIENT_EMAIL:-}
+    volumes:
+      - course-data:/data
+
+volumes:
+  course-data:

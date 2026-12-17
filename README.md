@@ -60,3 +60,19 @@ esos archivos no modifica una base que ya existe. El formato de las preguntas si
 ## Licencia
 
 MIT. Consulta el archivo LICENSE.
+
+## Despliegue con Docker y Dokploy
+
+Páginas y API son **un solo servicio** (un servidor Node), así que hay una imagen y un contenedor. El `docker-compose.yml`
+no publica ningún puerto: Dokploy (Traefik) entra por la red de Docker y solo queda abierto el dominio.
+
+1. En Dokploy crea un proyecto y un servicio **Compose**, con este repositorio y la rama `main`.
+2. En **Domains** añade `aprendercsharp.apolanco.com`, servicio `web`, puerto `4400`, HTTPS con Let's Encrypt.
+3. En **Environment** define `PUBLIC_URL=https://aprendercsharp.apolanco.com`, una `BACKUP_KEY` larga y aleatoria
+   (guárdala fuera del servidor) y, si quieres correo, las variables `SMTP_*` y `CONTACT_RECIPIENT_EMAIL`.
+4. Despliega. Los datos (base, archivos y copias) viven en el volumen `course-data`, montado en `/data`.
+5. Crea tu cuenta en `/cuenta` y conviértela en superadministradora desde el contenedor:
+   `docker exec <contenedor> npm run admin:create -- tu@correo.com`.
+
+Las copias de seguridad se guardan por defecto en el mismo volumen: descárgalas desde el panel o define una carpeta
+de destino en otro volumen para que sobrevivan a un fallo del disco.

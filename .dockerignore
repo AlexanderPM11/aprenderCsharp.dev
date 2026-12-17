@@ -1,0 +1,16 @@
+node_modules
+dist
+.astro
+.git
+.run
+.env
+.env.*
+data
+backups
+playground/bin
+playground/obj
+public/playground/_framework
+odd
+tests
+*.md
+!README.md
