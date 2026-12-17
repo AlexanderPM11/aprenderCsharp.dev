@@ -1,10 +1,12 @@
 ---
 import Icon from './Icon.astro';
-import { PHASES } from '../data/course.js';
+import { content } from '../server/app.js';
+const courses = content.publishedTree();
+const modules = courses.flatMap((course) => course.modules);
 const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 const currentAttr = (path) => (path === current ? 'page' : undefined);
 // Fuera de una fase, se muestra abierta la primera.
-const active = PHASES.find((p) => current.startsWith(p.path + '/')) ?? PHASES[0];
+const active = modules.find((m) => current.startsWith(m.path + '/')) ?? modules[0];
 const pages = [['/playground', 'Playground', 'braces'], ['/progreso', 'Mi progreso', 'chart'], ['/proyectos', 'Proyectos', 'briefcase'], ['/glosario', 'Glosario', 'book']];
 ---
 <nav class="sidebar" id="menu" popover aria-label="Fases del curso">
@@ -12,23 +14,28 @@ const pages = [['/playground', 'Playground', 'braces'], ['/progreso', 'Mi progre
     <strong>Temario</strong>
     <button type="button" class="icon-button" popovertarget="menu" popovertargetaction="hide" aria-label="Cerrar menú">✕</button>
   </div>
-  {PHASES.map((phase) => (
-    <details open={phase === active}>
-      <summary>
-        <span class="badge"><Icon name={phase.icon} /></span>
-        <span>
-          {phase.title}
-          <span class="meta">{phase.weeks} · <span data-phase-done={phase.number}>0</span>/{phase.lessons.length}</span>
-          <span class="about">{phase.description}</span>
-        </span>
-      </summary>
-      <ol>
-        {phase.lessons.map((lesson) => (
-          <li><a href={lesson.path} data-lesson={lesson.id} title={lesson.title} aria-current={currentAttr(lesson.path)}><Icon name={lesson.icon} />{lesson.short}</a></li>
-        ))}
-        <li><a href={phase.examPath} aria-current={currentAttr(phase.examPath)}><Icon name="trophy" />Examen <span class="exam-state" data-exam-state={phase.number}></span></a></li>
-      </ol>
-    </details>
+  {courses.map((course) => (
+    <Fragment>
+      {courses.length > 1 && <p class="eyebrow">{course.title}</p>}
+      {course.modules.map((module) => (
+        <details open={module.id === active.id}>
+          <summary>
+            <span class="badge"><Icon name={module.icon} /></span>
+            <span>
+              {module.title}
+              <span class="meta">{module.weeks} · <span data-phase-done={module.examKey}>0</span>/{module.lessons.length}</span>
+              <span class="about">{module.description}</span>
+            </span>
+          </summary>
+          <ol>
+            {module.lessons.map((lesson) => (
+              <li><a href={lesson.path} data-lesson={lesson.id} title={lesson.title} aria-current={currentAttr(lesson.path)}><Icon name={lesson.icon} />{lesson.short}</a></li>
+            ))}
+            {module.hasExam && <li><a href={module.examPath} aria-current={currentAttr(module.examPath)}><Icon name="trophy" />Examen <span class="exam-state" data-exam-state={module.examKey}></span></a></li>}
+          </ol>
+        </details>
+      ))}
+    </Fragment>
   ))}
   <ul>
     {pages.map(([path, label, icon]) => (

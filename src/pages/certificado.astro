@@ -1,49 +1,67 @@
 ---
 import Base from '../layouts/Base.astro';
-import { PHASES, LESSONS, COURSE_NAME } from '../data/course.js';
+import { content } from '../server/app.js';
+
+const courses = content.publishedTree();
 ---
 <Base title="Certificado">
   <h1>Certificado</h1>
-  <div class="card" data-locked>
-    <p data-login-note hidden><a href="/cuenta?volver=/certificado">Inicia sesión</a> para ver tu certificado.</p>
-    <p>El certificado se genera solo cuando completas las {LESSONS.length} lecciones y apruebas los {PHASES.length} exámenes.</p>
-    <p data-pending></p>
-    <ul>{PHASES.map((p) => <li><a href={p.examPath}>Examen de la fase {p.number}</a> <span data-exam-state={p.number}></span> · <span data-phase-done={p.number}>0</span> de {p.lessons.length} lecciones</li>)}</ul>
-  </div>
-  <div data-unlocked hidden>
-    <article class="certificate">
-      <h2>Certificado de finalización</h2>
-      <p>Se reconoce que</p>
-      <p class="name" data-name></p>
-      <p>completó el curso <strong>{COURSE_NAME}</strong>.</p>
-      <p data-date></p>
-      <p class="muted">Identificador de validación: <strong data-code></strong></p>
-    </article>
-    <div class="actions">
-      <a class="button" href="/api/certificate.pdf?descargar">Descargar PDF</a>
-      <a class="button secondary" href="/api/certificate.pdf" target="_blank" rel="noopener">Ver PDF</a>
-      <a class="button secondary" data-verify href="/verificar">Página de verificación</a>
-    </div>
-  </div>
+  {courses.length === 0 && <p class="card">Todavía no hay cursos publicados.</p>}
+  {courses.map((course, i) => {
+    const lessons = course.modules.flatMap((m) => m.lessons);
+    const exams = course.modules.filter((m) => m.hasExam);
+    const pdf = i === 0 ? '/api/certificate.pdf' : `/api/certificate.pdf?curso=${course.id}`;
+    return (
+      <section data-course={course.id} data-lessons={lessons.map((l) => l.id).join()} data-exams={exams.map((m) => m.examKey).join()}>
+        {courses.length > 1 && <h2>{course.title}</h2>}
+        <div class="card" data-locked>
+          <p data-login-note hidden><a href="/cuenta?volver=/certificado">Inicia sesión</a> para ver tu certificado.</p>
+          <p>El certificado se genera solo cuando completas las {lessons.length} lecciones y apruebas los {exams.length} exámenes.</p>
+          <p data-pending></p>
+          <ul>{course.modules.map((m) => <li>{m.hasExam ? <a href={m.examPath}>Examen de la fase {m.number}</a> : `Fase ${m.number}`} <span data-exam-state={m.hasExam ? m.examKey : undefined}></span> · <span data-phase-done={m.examKey}>0</span> de {m.lessons.length} lecciones</li>)}</ul>
+        </div>
+        <div data-unlocked hidden>
+          <article class="certificate">
+            <h2>Certificado de finalización</h2>
+            <p>Se reconoce que</p>
+            <p class="name" data-name></p>
+            <p>completó el curso <strong data-course-name>{course.title}</strong>.</p>
+            <p data-date></p>
+            <p class="muted">Identificador de validación: <strong data-code></strong></p>
+          </article>
+          <div class="actions">
+            <a class="button" href={i === 0 ? `${pdf}?descargar` : `${pdf}&descargar`}>Descargar PDF</a>
+            <a class="button secondary" href={pdf} target="_blank" rel="noopener">Ver PDF</a>
+            <a class="button secondary" data-verify href="/verificar">Página de verificación</a>
+          </div>
+        </div>
+      </section>
+    );
+  })}
 </Base>
 <script>
   import { onSession } from '../scripts/session.js';
-  import { completedLessons, passedExams } from '../lib/progress.js';
-  import { LESSONS, PHASES } from '../data/course.js';
+  import { isExamPassed } from '../lib/progress.js';
 
-  const locked = document.querySelector<HTMLElement>('[data-locked]')!;
-  const unlocked = document.querySelector<HTMLElement>('[data-unlocked]')!;
-  const set = (selector: string, text: string) => { document.querySelector(selector)!.textContent = text; };
+  const list = (text?: string) => (text ? text.split(',') : []);
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-course]')];
   onSession(({ user, progress }: any) => {
-    const certificate = progress.certificate;
-    document.querySelector<HTMLElement>('[data-login-note]')!.hidden = Boolean(user);
-    locked.hidden = Boolean(certificate);
-    unlocked.hidden = !certificate;
-    set('[data-pending]', `Te faltan ${LESSONS.length - completedLessons(progress)} lecciones y ${PHASES.length - passedExams(progress)} exámenes.`);
-    if (!certificate) return;
-    set('[data-name]', certificate.name);
-    set('[data-code]', certificate.code);
-    set('[data-date]', `Finalizado el ${new Date(certificate.issuedAt).toLocaleDateString('es', { dateStyle: 'long', timeZone: 'UTC' })}`);
-    document.querySelector<HTMLAnchorElement>('[data-verify]')!.href = `/verificar/${certificate.code}`;
+    for (const section of sections) {
+      const find = <T extends HTMLElement>(selector: string) => section.querySelector<T>(selector)!;
+      const set = (selector: string, text: string) => { find(selector).textContent = text; };
+      const certificate = progress.certificates?.[section.dataset.course!];
+      find('[data-login-note]').hidden = Boolean(user);
+      find('[data-locked]').hidden = Boolean(certificate);
+      find('[data-unlocked]').hidden = !certificate;
+      const lessons = list(section.dataset.lessons).filter((id) => !progress.lessons.includes(id)).length;
+      const exams = list(section.dataset.exams).filter((key) => !isExamPassed(progress, key)).length;
+      set('[data-pending]', `Te faltan ${lessons} lecciones y ${exams} exámenes.`);
+      if (!certificate) continue;
+      set('[data-name]', certificate.name);
+      set('[data-code]', certificate.code);
+      set('[data-course-name]', certificate.course);
+      set('[data-date]', `Finalizado el ${new Date(certificate.issuedAt).toLocaleDateString('es', { dateStyle: 'long', timeZone: 'UTC' })}`);
+      find<HTMLAnchorElement>('[data-verify]').href = `/verificar/${certificate.code}`;
+    }
   });
 </script>

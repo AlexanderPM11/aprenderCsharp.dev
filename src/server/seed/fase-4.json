@@ -1,0 +1,1123 @@
+{
+ "number": 4,
+ "title": "Arquitectura y patrones",
+ "weeks": "Semanas 11 a 14",
+ "icon": "layers",
+ "description": "Código que crece sin enredos.",
+ "lessons": [
+  {
+   "number": 1,
+   "key": "fase-4/leccion-1",
+   "title": "Clean Architecture y hexagonal: Domain, Application, Infrastructure, API",
+   "short": "Clean Architecture",
+   "icon": "layers",
+   "objectives": [
+    "Explicar por qué conviene separar las reglas del negocio de la tecnología.",
+    "Saber qué va en cada capa: Domain, Application, Infrastructure y API.",
+    "Entender qué son un puerto y un adaptador, y cuándo tanta separación sobra."
+   ],
+   "explanation": "<h3>El problema</h3><p>Imagina que las reglas de tu tienda están mezcladas con la pantalla y con la base de datos. Cambiar una cosa rompe las otras. Probar una regla obliga a encender todo.</p><p>La solución es separar el programa en <strong>capas</strong>. Una capa es un grupo de código con una sola responsabilidad.</p><p>El código que usarás aquí se organiza en <strong>clases</strong> (moldes para crear objetos). Un <strong>proyecto</strong> es una carpeta de código que se construye como una pieza aparte.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Antes y después. Antes: pantalla, reglas y base de datos mezcladas en una sola caja. Después: tres cajas separadas.\"><g fill=\"currentColor\" font-size=\"17\"><text x=\"140\" y=\"28\" text-anchor=\"middle\" font-weight=\"bold\">Mezclado</text><text x=\"450\" y=\"28\" text-anchor=\"middle\" font-weight=\"bold\">Separado</text><rect x=\"30\" y=\"45\" width=\"220\" height=\"165\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"140\" y=\"111.5\" text-anchor=\"middle\">pantalla + reglas</text><text x=\"140\" y=\"133.5\" text-anchor=\"middle\">+ base de datos</text><text x=\"140\" y=\"155.5\" text-anchor=\"middle\">todo revuelto</text><rect x=\"340\" y=\"45\" width=\"220\" height=\"45\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"450\" y=\"73.5\" text-anchor=\"middle\">pantalla</text><rect x=\"340\" y=\"105\" width=\"220\" height=\"45\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"450\" y=\"133.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">reglas del negocio</text><rect x=\"340\" y=\"165\" width=\"220\" height=\"45\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"450\" y=\"193.5\" text-anchor=\"middle\">base de datos</text></g></svg><figcaption>Compara: a la izquierda un cambio toca todo; a la derecha cada cosa está en su caja.</figcaption></figure><h3>Las cuatro capas</h3><table><thead><tr><th scope=\"col\">Capa</th><th scope=\"col\">Qué contiene</th></tr></thead><tbody><tr><th scope=\"row\">Domain (dominio)</th><td>El negocio puro: qué es un pedido y qué reglas cumple. El \"dominio\" es el tema que tu programa resuelve.</td></tr><tr><th scope=\"row\">Application (aplicación)</th><td>Los casos de uso: acciones que alguien quiere lograr, como registrar un pedido.</td></tr><tr><th scope=\"row\">Infrastructure (infraestructura)</th><td>Los detalles técnicos: base de datos, correo, archivos, servicios externos.</td></tr><tr><th scope=\"row\">API (presentación)</th><td>La puerta de entrada del programa: recibe peticiones (lo que alguien le pide) y devuelve respuestas. También conecta las piezas al arrancar.</td></tr></tbody></table><h3>La regla de dependencia</h3><p>\"A depende de B\" significa que el código de A usa el código de B. En Clean Architecture las dependencias apuntan siempre <strong>hacia adentro</strong>, hacia Domain.</p><p>Entonces, ¿cómo guarda Application un pedido sin conocer la base de datos? Declara una <strong>interfaz</strong>: una lista de cosas que alguien promete saber hacer. Infrastructure la cumple. Esto se llama inversión de dependencias.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Arriba, mal: Application usa directamente la base de datos. Abajo, bien: Application usa una interfaz y el adaptador de base de datos la cumple.\"><defs><marker id=\"f4-l1-d2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><text x=\"20\" y=\"25\" text-anchor=\"start\" font-weight=\"bold\">Sin interfaz</text><rect x=\"20\" y=\"40\" width=\"180\" height=\"50\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"110\" y=\"71\" text-anchor=\"middle\">Application</text><path d=\"M200 65H416\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d2)\"></path><rect x=\"420\" y=\"40\" width=\"160\" height=\"50\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"500\" y=\"71\" text-anchor=\"middle\">SQL Server</text><text x=\"20\" y=\"140\" text-anchor=\"start\" font-weight=\"bold\">Con interfaz</text><rect x=\"20\" y=\"160\" width=\"150\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"95\" y=\"196\" text-anchor=\"middle\">Application</text><path d=\"M170 190H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d2)\"></path><rect x=\"220\" y=\"160\" width=\"160\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"185\" text-anchor=\"middle\" fill=\"var(--on-accent)\">interfaz</text><text x=\"300\" y=\"207\" text-anchor=\"middle\" fill=\"var(--on-accent)\">(el contrato)</text><path d=\"M430 190H384\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d2)\"></path><rect x=\"430\" y=\"160\" width=\"160\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"510\" y=\"185\" text-anchor=\"middle\">adaptador</text><text x=\"510\" y=\"207\" text-anchor=\"middle\">SQL Server</text><text x=\"400\" y=\"243\" text-anchor=\"middle\">cumple el contrato</text></g></svg><figcaption>Mira la flecha de abajo: ahora la base de datos depende del contrato, y no al revés.</figcaption></figure><p>En .NET, cada capa suele ser un proyecto aparte:</p><pre tabindex=\"0\"><code>Tienda.Domain          (no depende de nadie)\nTienda.Application     (depende de Domain)\nTienda.Infrastructure  (depende de Application y Domain)\nTienda.Api             (depende de Application e Infrastructure)</code></pre><p>La API usa Infrastructure solo para conectar las piezas cuando el programa arranca. En el ejemplo todo está en un archivo para que puedas ejecutarlo.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Flujo de registrar un pedido: 1 la API recibe la petición, 2 Application ejecuta el caso de uso, 3 Domain comprueba la regla, 4 Infrastructure lo guarda.\"><defs><marker id=\"f4-l1-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"20\" y=\"30\" width=\"250\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"145\" y=\"55\" text-anchor=\"middle\" font-weight=\"bold\">1. API</text><text x=\"145\" y=\"77\" text-anchor=\"middle\">recibe el pedido</text><path d=\"M270 60H326\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d3)\"></path><rect x=\"330\" y=\"30\" width=\"250\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"455\" y=\"55\" text-anchor=\"middle\" font-weight=\"bold\">2. Application</text><text x=\"455\" y=\"77\" text-anchor=\"middle\">ejecuta el caso de uso</text><path d=\"M455 90V156\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d3)\"></path><rect x=\"330\" y=\"160\" width=\"250\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"455\" y=\"185\" text-anchor=\"middle\" font-weight=\"bold\" fill=\"var(--on-accent)\">3. Domain</text><text x=\"455\" y=\"207\" text-anchor=\"middle\" fill=\"var(--on-accent)\">¿el total es válido?</text><path d=\"M330 190H274\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d3)\"></path><rect x=\"20\" y=\"160\" width=\"250\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"145\" y=\"185\" text-anchor=\"middle\" font-weight=\"bold\">4. Infrastructure</text><text x=\"145\" y=\"207\" text-anchor=\"middle\">lo guarda</text></g></svg><figcaption>Sigue los números: así viaja un pedido por las capas.</figcaption></figure><h3>Hexagonal: la misma idea con otras palabras</h3><p>La <strong>arquitectura hexagonal</strong> también se llama \"puertos y adaptadores\". El centro define <strong>puertos</strong> (interfaces). Fuera del centro, los <strong>adaptadores</strong> conectan cada puerto con algo real: una base de datos, una web o una prueba automática.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 270\" role=\"img\" aria-label=\"El negocio en el centro, dentro de un hexágono. A su alrededor, cuatro adaptadores: web, pruebas automáticas, base de datos y correo.\"><defs><marker id=\"f4-l1-d4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><path d=\"M230 75H370L420 135L370 195H230L180 135Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"></path><text x=\"300\" y=\"130\" text-anchor=\"middle\" font-weight=\"bold\">Negocio</text><text x=\"300\" y=\"154\" text-anchor=\"middle\">y sus puertos</text><rect x=\"10\" y=\"30\" width=\"140\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"80\" y=\"63.5\" text-anchor=\"middle\">Web</text><rect x=\"10\" y=\"185\" width=\"140\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"80\" y=\"207.5\" text-anchor=\"middle\">Pruebas</text><text x=\"80\" y=\"229.5\" text-anchor=\"middle\">automáticas</text><rect x=\"450\" y=\"30\" width=\"140\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"520\" y=\"52.5\" text-anchor=\"middle\">Base de</text><text x=\"520\" y=\"74.5\" text-anchor=\"middle\">datos</text><rect x=\"450\" y=\"185\" width=\"140\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"520\" y=\"218.5\" text-anchor=\"middle\">Correo</text><path d=\"M150 60L212 93\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d4)\"></path><path d=\"M150 210L212 177\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d4)\"></path><path d=\"M388 93L446 62\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d4)\"></path><path d=\"M388 177L446 208\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l1-d4)\"></path></g></svg><figcaption>El centro no cambia aunque cambies lo que se conecta a sus puertos.</figcaption></figure><p>El hexágono es solo un dibujo. No significa que haya seis piezas. Clean Architecture nombra capas concretas; la hexagonal habla de dentro y fuera. Se pueden combinar.</p><h3>Cuándo usarla</h3><ul><li><strong>A favor:</strong> pruebas las reglas sin base de datos, cambias tecnología con menos dolor y cada cosa tiene su lugar.</li><li><strong>En contra:</strong> más proyectos, más interfaces y más pasos para hacer algo simple.</li><li><strong>Criterio:</strong> úsala si hay reglas de negocio de verdad y el programa vivirá años. Para una app que casi solo guarda y muestra datos, algo más simple basta.</li></ul>",
+   "analogy": "Una lámpara se conecta a un enchufe. La lámpara no sabe si la electricidad viene de una presa o de un panel solar. El enchufe es el puerto y el aparato que se conecta en él es el adaptador: puedes cambiarlo sin desarmar la casa.",
+   "definition": "Clean Architecture y la arquitectura hexagonal organizan el código para que las reglas del negocio queden en el centro y la tecnología dependa de ellas, nunca al revés.",
+   "code": "// API: la puerta de entrada. Aquí se conectan las piezas.\nvar registrar = new RegistrarPedido(new RepositorioEnMemoria());\nConsole.WriteLine(registrar.Ejecutar(150m));\nConsole.WriteLine(registrar.Ejecutar(-5m));\n// Domain: reglas del negocio, sin saber nada de tecnología\npublic class Pedido(decimal total)\n{\n    public decimal Total { get; } = total > 0 ? total : throw new ArgumentException(\"total no válido\");\n}\n// Application: el caso de uso y el puerto (interfaz) que necesita\npublic interface IRepositorioPedidos { void Guardar(Pedido pedido); }\npublic class RegistrarPedido(IRepositorioPedidos repositorio)\n{\n    public string Ejecutar(decimal total)\n    {\n        try { repositorio.Guardar(new Pedido(total)); return \"Pedido guardado\"; }\n        catch (ArgumentException e) { return \"Rechazado: \" + e.Message; }\n    }\n}\n// Infrastructure: el adaptador que cumple el puerto\npublic class RepositorioEnMemoria : IRepositorioPedidos\n{\n    private readonly List<Pedido> _pedidos = [];\n    public void Guardar(Pedido pedido) => _pedidos.Add(pedido);\n}",
+   "output": "Pedido guardado\nRechazado: total no válido",
+   "warning": "No pongas en Domain nada de bases de datos ni de web, por ejemplo código de Entity Framework (para bases de datos) o de ASP.NET Core (para la web). Si el centro depende de la tecnología, las capas solo son carpetas con nombres bonitos.",
+   "diagram": "<svg viewBox=\"0 0 600 330\" role=\"img\" aria-label=\"Cuatro capas. API e Infrastructure están fuera y apuntan hacia Application. Application apunta hacia Domain, que está en el centro y no depende de nadie. Infrastructure también usa Domain.\"><defs><marker id=\"f4-l1-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"var(--surface)\"><rect x=\"20\" y=\"20\" width=\"240\" height=\"70\" rx=\"10\"></rect><rect x=\"340\" y=\"20\" width=\"240\" height=\"70\" rx=\"10\"></rect><rect x=\"170\" y=\"140\" width=\"260\" height=\"60\" rx=\"10\" fill=\"var(--soft)\"></rect><rect x=\"180\" y=\"250\" width=\"240\" height=\"60\" rx=\"10\" fill=\"var(--accent)\"></rect></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#f4-l1-flecha)\"><path d=\"M140 90L235 138\"></path><path d=\"M460 90L365 138\"></path><path d=\"M300 200V246\"></path><path d=\"M540 90V280H424\"></path></g><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"140\" y=\"50\" font-weight=\"bold\">API</text><text x=\"140\" y=\"74\">entrada y salida</text><text x=\"460\" y=\"50\" font-weight=\"bold\">Infrastructure</text><text x=\"460\" y=\"74\">base de datos, correo</text><text x=\"300\" y=\"176\" font-weight=\"bold\">Application: casos de uso</text><text x=\"300\" y=\"286\" font-weight=\"bold\" fill=\"var(--on-accent)\">Domain: reglas</text></g></svg>",
+   "runnable": true,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "En una revisión ves que el proyecto Domain de una tienda usa Entity Framework Core para comprobar, dentro de la clase Pedido, si el cliente tiene deudas. El equipo quiere probar esa regla sin base de datos.",
+     "q": "¿Qué cambio propones?",
+     "options": [
+      "Mover la clase Pedido completa a Infrastructure, que es donde ya vive el acceso a datos",
+      "Obtener el dato con un puerto desde el caso de uso y entregárselo a la regla del Pedido",
+      "Dejarlo en Domain y crear una base de datos pequeña que se use solo en las pruebas",
+      "Pasar la regla a la API, para comprobar las deudas antes de llamar al caso de uso"
+     ],
+     "answer": 1,
+     "why": "El caso de uso pide el dato a través de una interfaz y la regla trabaja con valores. Mover Pedido a Infrastructure o la regla a la API saca el negocio del centro."
+    },
+    {
+     "type": "case",
+     "scenario": "Tu equipo debe crear en dos semanas una herramienta interna con dos pantallas: ver y editar una lista de oficinas. No hay reglas especiales y nadie prevé ampliarla.",
+     "q": "¿Qué estructura elegirías?",
+     "options": [
+      "Cuatro proyectos con puertos para cada tabla, porque así está lista para crecer",
+      "Hexagonal con dos adaptadores por puerto, para poder cambiar de base de datos",
+      "Una estructura simple, separando capas más adelante si aparecen reglas de verdad",
+      "Todas las reglas dentro de la base de datos, para escribir la menor cantidad de C#"
+     ],
+     "answer": 2,
+     "why": "Las capas cuestan archivos y pasos. Compensan cuando hay reglas que proteger y el programa vivirá años. Prepararse para un crecimiento imaginario es pagar sin recibir nada."
+    },
+    {
+     "type": "choice",
+     "q": "Este código está en el proyecto Application. ¿Qué problema tiene?",
+     "code": "public class RegistrarPedido\n{\n    public void Ejecutar(Pedido pedido)\n    {\n        var repositorio = new RepositorioSqlServer(); // clase de Infrastructure\n        repositorio.Guardar(pedido);\n    }\n}",
+     "options": [
+      "El caso de uso depende de un detalle técnico y no se puede probar con un sustituto",
+      "Un caso de uso nunca debe guardar datos, porque eso le corresponde a la capa API",
+      "Falta que Pedido herede de RepositorioSqlServer para poder guardarse solo",
+      "El repositorio debería crearse en Domain y pasarse desde allí a Application"
+     ],
+     "answer": 0,
+     "why": "Con new, Application queda atado a SQL Server. Debe recibir una interfaz (puerto); la implementación se conecta al arrancar, en la API."
+    },
+    {
+     "type": "choice",
+     "q": "Quieres probar RegistrarPedido sin base de datos. ¿Qué parte del código lo permite?",
+     "code": "public interface IRepositorioPedidos { void Guardar(Pedido pedido); }\n\npublic class RegistrarPedido(IRepositorioPedidos repositorio)\n{\n    public void Ejecutar(decimal total) => repositorio.Guardar(new Pedido(total));\n}",
+     "options": [
+      "Que el método Ejecutar no devuelve nada, así que no puede fallar en una prueba",
+      "Que Pedido se crea dentro del método, así que la base de datos no participa",
+      "Que la clase es pública, así que la prueba puede cambiar su código interno",
+      "Que recibe una interfaz, así que la prueba puede pasarle un adaptador en memoria"
+     ],
+     "answer": 3,
+     "why": "El puerto es el punto de cambio: en producción entra un adaptador de base de datos y en la prueba uno en memoria, sin tocar el caso de uso."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todas las dependencias que rompen la regla de dependencia de Clean Architecture.",
+     "options": [
+      "Domain referencia a Infrastructure para guardar pedidos",
+      "Infrastructure referencia a Application para cumplir sus interfaces",
+      "Application referencia a la API para construir las respuestas web",
+      "La API referencia a Application para ejecutar un caso de uso",
+      "Domain usa clases de ASP.NET Core para leer la petición"
+     ],
+     "answers": [
+      0,
+      2,
+      4
+     ],
+     "why": "Las dependencias apuntan hacia adentro. Infrastructure hacia Application y API hacia Application son correctas; que el centro mire hacia fuera no lo es."
+    },
+    {
+     "type": "truefalse",
+     "q": "Si mañana cambias SQL Server por otra base de datos y las capas están bien separadas, las reglas de Domain no deberían cambiar.",
+     "answer": true,
+     "reasons": [
+      "Porque Domain genera automáticamente el SQL que necesita cada base de datos",
+      "Porque Domain no conoce la base de datos: eso vive en un adaptador fuera del centro",
+      "Porque todas las bases de datos se usan con el mismo código y no hay que adaptar nada"
+     ],
+     "reason": 1,
+     "why": "Lo que cambia es el adaptador de Infrastructure. Las bases de datos sí se diferencian, pero la diferencia queda encerrada fuera del centro."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Escribe la salida exacta.",
+    "code": "var memoria = new Memoria();\nvar caso = new Registrar(memoria);\nConsole.WriteLine(caso.Ejecutar(10));\nConsole.WriteLine(caso.Ejecutar(0));\nConsole.WriteLine(caso.Ejecutar(5));\nConsole.WriteLine(memoria.Datos.Count + \" \" + memoria.Datos.Sum());\n\npublic interface IAlmacen { void Guardar(int total); }\npublic class Registrar(IAlmacen almacen)\n{\n    public string Ejecutar(int total)\n    {\n        if (total <= 0) return \"no\";\n        almacen.Guardar(total);\n        return \"ok \" + total;\n    }\n}\npublic class Memoria : IAlmacen\n{\n    public List<int> Datos { get; } = [];\n    public void Guardar(int total) => Datos.Add(total);\n}",
+    "answer": "ok 10\nno\nok 5\n2 15",
+    "why": "El caso de uso usa el puerto IAlmacen y no llama a Guardar cuando el total no es válido. Por eso el adaptador solo tiene 10 y 5."
+   }
+  },
+  {
+   "number": 2,
+   "key": "fase-4/leccion-2",
+   "title": "DDD táctico: entidades, value objects, agregados, eventos de dominio",
+   "short": "DDD táctico",
+   "icon": "cube",
+   "objectives": [
+    "Distinguir una entidad de un value object (objeto de valor).",
+    "Explicar qué es un agregado y por qué todo cambio pasa por su raíz.",
+    "Usar eventos de dominio para avisar de que algo importante ocurrió."
+   ],
+   "explanation": "<h3>Parte 1: las piezas</h3><p><strong>DDD</strong> significa \"diseño guiado por el dominio\". El <strong>dominio</strong> es el tema que resuelve tu programa: ventas, bancos, hoteles. La idea es que el código use las mismas palabras que la gente del negocio.</p><p>\"Táctico\" se refiere a las piezas concretas que escribes en el código.</p><h3>Entidad</h3><p>Una <strong>entidad</strong> se reconoce por su identidad, normalmente un número o código llamado <strong>Id</strong>. Dos clientes llamados Ana López siguen siendo dos clientes distintos. Un cliente que cambia de nombre sigue siendo el mismo.</p><p>En C# se suele escribir como una <code>class</code> (un molde para crear objetos). Ojo: C# no sabe solo que dos objetos con el mismo Id son el mismo cliente. Si necesitas compararlos así, debes programarlo.</p><h3>Value object</h3><p>Un <strong>value object</strong> (objeto de valor) no tiene Id. Solo importa lo que contiene: una cantidad de dinero, una fecha, una dirección. Es <strong>inmutable</strong>: no cambia; si quieres otro valor, creas otro objeto.</p><p>El tipo <code>record</code> de C# compara por contenido, por eso encaja bien. Usa <code>decimal</code> para el dinero, porque no arrastra los errores de redondeo de <code>double</code> (otro tipo de número, pensado para cálculos científicos).</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Dos clientes con el mismo nombre pero distinto Id son distintos. Dos cantidades de 5 dólares son iguales.\"><g fill=\"currentColor\" font-size=\"17\"><text x=\"145\" y=\"28\" text-anchor=\"middle\" font-weight=\"bold\">Entidad: manda el Id</text><text x=\"455\" y=\"28\" text-anchor=\"middle\" font-weight=\"bold\">Valor: manda el contenido</text><rect x=\"20\" y=\"45\" width=\"250\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"145\" y=\"78.5\" text-anchor=\"middle\">Id 1: Ana López</text><rect x=\"20\" y=\"160\" width=\"250\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"145\" y=\"193.5\" text-anchor=\"middle\">Id 2: Ana López</text><text x=\"145\" y=\"137\" text-anchor=\"middle\">son distintas</text><rect x=\"330\" y=\"45\" width=\"250\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"455\" y=\"78.5\" text-anchor=\"middle\">5 USD</text><rect x=\"330\" y=\"160\" width=\"250\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"455\" y=\"193.5\" text-anchor=\"middle\">5 USD</text><text x=\"455\" y=\"137\" text-anchor=\"middle\">son iguales</text></g></svg><figcaption>La pregunta clave: ¿importa cuál es, o solo cuánto vale?</figcaption></figure><h3>Parte 2: agregados y eventos</h3><p>Un <strong>agregado</strong> es un grupo de objetos que deben ser coherentes entre sí y se cambian juntos. Uno de ellos es la <strong>raíz</strong>: la única puerta para modificar el grupo.</p><p>Una regla que siempre debe ser cierta se llama <strong>invariante</strong>. Aquí: un pedido confirmado no admite más líneas, y no se confirma un pedido vacío.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Estados del pedido: vacío, con líneas y confirmado. No se puede confirmar vacío ni agregar líneas después de confirmar.\"><defs><marker id=\"f4-l2-d2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"40\" width=\"150\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"85\" y=\"76\" text-anchor=\"middle\">Vacío</text><path d=\"M160 70H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l2-d2)\"></path><rect x=\"220\" y=\"40\" width=\"160\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"76\" text-anchor=\"middle\">Con líneas</text><path d=\"M380 70H436\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l2-d2)\"></path><rect x=\"440\" y=\"40\" width=\"150\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"515\" y=\"76\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Confirmado</text><text x=\"190\" y=\"25\" text-anchor=\"middle\">agregar</text><text x=\"410\" y=\"25\" text-anchor=\"middle\">confirmar</text><path d=\"M85 100V156\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\" marker-end=\"url(#f4-l2-d2)\"></path><rect x=\"10\" y=\"160\" width=\"220\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"120\" y=\"182.5\" text-anchor=\"middle\">No: confirmar</text><text x=\"120\" y=\"204.5\" text-anchor=\"middle\">un pedido vacío</text><path d=\"M515 100V156\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\" marker-end=\"url(#f4-l2-d2)\"></path><rect x=\"370\" y=\"160\" width=\"220\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"480\" y=\"182.5\" text-anchor=\"middle\">No: agregar</text><text x=\"480\" y=\"204.5\" text-anchor=\"middle\">otra línea</text></g></svg><figcaption>El pedido avanza de izquierda a derecha y rechaza lo que rompe sus reglas.</figcaption></figure><ul><li>Haz los agregados pequeños: cargar y guardar uno grande es lento y provoca choques entre usuarios.</li><li>Un agregado apunta a otro por su Id, no guardando el objeto entero.</li><li>Como norma, una operación guarda un solo agregado en cada transacción (grupo de cambios que se hacen todos o ninguno).</li></ul><p>Un <strong>evento de dominio</strong> avisa de algo importante que ya pasó, como <code>PedidoConfirmado</code>. El pedido lo anota en una lista. Después de guardar (o justo antes, según el diseño), otra parte del programa lo lee y reacciona: envía un correo o actualiza el inventario.</p><p>Así el pedido no necesita saber nada de correos ni de inventarios.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 200\" role=\"img\" aria-label=\"El pedido produce el evento PedidoConfirmado, y dos partes reaccionan: correo e inventario.\"><defs><marker id=\"f4-l2-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"70\" width=\"120\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"70\" y=\"106\" text-anchor=\"middle\">Pedido</text><path d=\"M130 100H176\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l2-d3)\"></path><rect x=\"180\" y=\"70\" width=\"210\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"285\" y=\"95\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Evento:</text><text x=\"285\" y=\"117\" text-anchor=\"middle\" fill=\"var(--on-accent)\">PedidoConfirmado</text><path d=\"M390 85L446 50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l2-d3)\"></path><path d=\"M390 115L446 150\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l2-d3)\"></path><rect x=\"450\" y=\"20\" width=\"140\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"520\" y=\"45\" text-anchor=\"middle\">Enviar</text><text x=\"520\" y=\"67\" text-anchor=\"middle\">correo</text><rect x=\"450\" y=\"120\" width=\"140\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"520\" y=\"145\" text-anchor=\"middle\">Actualizar</text><text x=\"520\" y=\"167\" text-anchor=\"middle\">inventario</text></g></svg><figcaption>El pedido solo anuncia. Quien esté interesado reacciona.</figcaption></figure><h3>Cuándo usarlo</h3><p><strong>A favor:</strong> las reglas están en un solo sitio y son fáciles de probar. <strong>En contra:</strong> más clases y más esfuerzo de diseño. <strong>Criterio:</strong> úsalo en las partes con reglas complejas. Para una tabla que solo se lee y se edita, no hace falta.</p>",
+   "analogy": "Tú sigues siendo la misma persona aunque cambies de peinado o de dirección: eso es una entidad. Un billete de 10 se cambia por otro billete de 10 sin que importe: eso es un valor. Una factura con sus líneas es un agregado: nadie tacha una línea suelta sin que la factura vuelva a cuadrar.",
+   "definition": "El DDD táctico es un conjunto de piezas de código (entidades, value objects, agregados y eventos de dominio) para expresar las reglas del negocio y proteger que siempre se cumplan.",
+   "code": "var pedido = new Pedido(Guid.NewGuid()); // Guid: identificador único\npedido.Agregar(new Dinero(5m, \"USD\"));\npedido.Confirmar();\nConsole.WriteLine(\"Total: \" + pedido.Total + \", eventos: \" + pedido.Eventos.Count);\nConsole.WriteLine(new Dinero(5m, \"USD\") == new Dinero(5m, \"USD\"));\npublic record Dinero(decimal Monto, string Moneda); // value object\npublic record PedidoConfirmado(Guid PedidoId);    // evento de dominio\n// Entidad (tiene Id) y raíz del agregado (protege las reglas)\npublic class Pedido(Guid id)\n{\n    private readonly List<Dinero> _lineas = []; // una línea = un precio\n    private bool _confirmado;\n    public List<object> Eventos { get; } = [];\n    public decimal Total => _lineas.Sum(linea => linea.Monto);\n    public void Agregar(Dinero precio) =>\n        _lineas.Add(!_confirmado && precio is { Moneda: \"USD\", Monto: > 0 }\n            ? precio : throw new InvalidOperationException(\"Línea no permitida\"));\n    public void Confirmar()\n    {\n        if (_confirmado || _lineas.Count == 0) throw new InvalidOperationException(\"No se puede\");\n        _confirmado = true;\n        Eventos.Add(new PedidoConfirmado(id));\n    }\n}",
+   "output": "Total: 5, eventos: 1\nTrue",
+   "warning": "No crees clases que solo tengan datos con get y set públicos, mientras las reglas viven repartidas en otros sitios. Así cualquiera puede dejar un pedido en un estado imposible. Pon la regla dentro del objeto que la necesita.",
+   "diagram": "<svg viewBox=\"0 0 600 280\" role=\"img\" aria-label=\"El agregado Pedido. Desde fuera solo se habla con la raíz Pedido, que contiene las líneas con su precio como value object. Al confirmarse, el pedido produce el evento PedidoConfirmado, que otras partes escuchan.\"><defs><marker id=\"f4-l2-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"160\" y=\"20\" width=\"270\" height=\"240\" rx=\"14\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\" stroke-dasharray=\"8 6\"></rect><g fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"10\" y=\"70\" width=\"100\" height=\"56\" rx=\"8\"></rect><rect x=\"190\" y=\"70\" width=\"210\" height=\"56\" rx=\"8\"></rect><rect x=\"190\" y=\"180\" width=\"210\" height=\"60\" rx=\"8\"></rect><rect x=\"460\" y=\"70\" width=\"130\" height=\"56\" rx=\"8\"></rect></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#f4-l2-flecha)\"><path d=\"M110 98H186\"></path><path d=\"M295 126V176\"></path><path d=\"M400 98H456\"></path></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"295\" y=\"48\" font-weight=\"bold\">Agregado</text><text x=\"60\" y=\"104\">Fuera</text><text x=\"295\" y=\"104\">Pedido (raíz, con Id)</text><text x=\"295\" y=\"206\">Líneas con Dinero</text><text x=\"295\" y=\"228\">(value object)</text><text x=\"525\" y=\"94\">Evento:</text><text x=\"525\" y=\"116\">confirmado</text></g></svg>",
+   "runnable": true,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "En un sistema de envíos, dos paquetes pueden tener el mismo destinatario, peso y dirección. Aun así, cada uno se rastrea por separado y su dirección puede corregirse durante el viaje.",
+     "q": "¿Cómo modelas el paquete?",
+     "options": [
+      "Como value object, porque sus datos describen por completo qué paquete es",
+      "Como evento de dominio, porque el paquete cambia a lo largo del viaje",
+      "Como entidad con un Id, porque importa cuál es aunque sus datos cambien",
+      "Como record sin Id, para que dos paquetes con iguales datos sean el mismo"
+     ],
+     "answer": 2,
+     "why": "Hay identidad: dos paquetes idénticos en datos siguen siendo dos. Un value object los confundiría y haría imposible rastrear cada uno."
+    },
+    {
+     "type": "case",
+     "scenario": "Una regla dice que una factura pagada no admite cambios. Sin embargo, aparecen facturas pagadas con líneas nuevas. La clase Factura expone su lista de líneas como una List pública.",
+     "q": "¿Qué corriges?",
+     "options": [
+      "Ocultar la lista y agregar líneas solo con un método de Factura que revise la regla",
+      "Comprobar la regla en cada una de las pantallas antes de tocar la lista pública de líneas",
+      "Publicar un evento cuando se agregue una línea, para detectar el error más tarde",
+      "Convertir Factura en record, porque un record no permite modificar ninguna lista"
+     ],
+     "answer": 0,
+     "why": "La raíz del agregado debe ser la única puerta. Repetir la comprobación en cada pantalla deja huecos, y un record no impide modificar una List que contiene."
+    },
+    {
+     "type": "choice",
+     "q": "¿Qué escribe este código?",
+     "code": "var a = new Precio(10m);\nvar b = new Precio(10m);\nvar x = new Cliente { Id = 1 };\nvar y = new Cliente { Id = 1 };\nConsole.WriteLine((a == b) + \" \" + (x == y));\n\npublic record Precio(decimal Monto);\npublic class Cliente { public int Id { get; set; } }",
+     "options": [
+      "True True",
+      "True False",
+      "False True",
+      "False False"
+     ],
+     "answer": 1,
+     "why": "El record compara por contenido. La clase compara si son el mismo objeto: tener el mismo Id no basta salvo que programes esa comparación."
+    },
+    {
+     "type": "choice",
+     "q": "¿Qué invariante deja sin proteger este agregado, si un pedido confirmado no puede cambiar?",
+     "code": "public class Pedido\n{\n    private readonly List<decimal> _lineas = [];\n    private bool _confirmado;\n    public void Agregar(decimal precio)\n    {\n        if (_confirmado) throw new InvalidOperationException();\n        _lineas.Add(precio);\n    }\n    public void Quitar(decimal precio) => _lineas.Remove(precio);\n    public void Confirmar() => _confirmado = _lineas.Count > 0;\n}",
+     "options": [
+      "Se puede agregar una línea después de confirmar, porque Agregar no lo revisa",
+      "Se puede confirmar un pedido vacío, porque Confirmar no cuenta las líneas",
+      "Se puede leer la lista privada desde fuera y modificarla sin usar la raíz",
+      "Se pueden quitar líneas de un pedido confirmado, incluso hasta dejarlo vacío"
+     ],
+     "answer": 3,
+     "why": "Agregar sí comprueba el estado, pero Quitar no. Cada vía de cambio de la raíz debe respetar las reglas; basta una sin revisar para romperlas."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todas las decisiones de diseño correctas en DDD táctico.",
+     "options": [
+      "El pedido guarda el Id del cliente en vez del objeto Cliente completo",
+      "Un solo agregado contiene clientes, pedidos y catálogo para asegurar coherencia",
+      "El evento se llama PagoRecibido porque cuenta algo que ya ocurrió",
+      "El Pedido envía él mismo el correo al confirmarse para no olvidarlo",
+      "Dinero es inmutable: sumar dos cantidades crea un objeto nuevo"
+     ],
+     "answers": [
+      0,
+      2,
+      4
+     ],
+     "why": "Los agregados pequeños se relacionan por Id, los eventos van en pasado y los valores no cambian. Un agregado gigante provoca choques, y el pedido no debe saber de correos."
+    },
+    {
+     "type": "truefalse",
+     "q": "Conviene que un solo agregado agrupe todo lo relacionado, porque así se protegen más reglas.",
+     "answer": false,
+     "reasons": [
+      "Cuanto más grande es, más lento es cargarlo y más chocan los usuarios entre sí",
+      "Un agregado solo puede contener value objects y nunca otras entidades",
+      "Las reglas de un agregado se comprueban en la base de datos, no en el código"
+     ],
+     "reason": 0,
+     "why": "El agregado debe abarcar solo lo que tiene que ser coherente a la vez. Agrandarlo cuesta rendimiento y concurrencia."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Escribe la salida exacta.",
+    "code": "var carrito = new Carrito();\ncarrito.Agregar(4);\ncarrito.Agregar(6);\ncarrito.Confirmar();\ntry { carrito.Agregar(5); }\ncatch (InvalidOperationException) { Console.WriteLine(\"rechazado\"); }\ncarrito.Confirmar();\nConsole.WriteLine(carrito.Total);\nforeach (var evento in carrito.Eventos) Console.WriteLine(evento);\n\npublic class Carrito\n{\n    private readonly List<int> _precios = [];\n    private bool _confirmado;\n    public List<string> Eventos { get; } = [];\n    public int Total => _precios.Sum();\n    public void Agregar(int precio)\n    {\n        if (_confirmado) throw new InvalidOperationException();\n        _precios.Add(precio);\n    }\n    public void Confirmar()\n    {\n        if (_confirmado) return;\n        _confirmado = true;\n        Eventos.Add(\"Confirmado \" + Total);\n    }\n}",
+    "answer": "rechazado\n10\nConfirmado 10",
+    "why": "La raíz rechaza la línea posterior a la confirmación y la segunda llamada a Confirmar no hace nada, así que hay un solo evento."
+   }
+  },
+  {
+   "number": 3,
+   "key": "fase-4/leccion-3",
+   "title": "CQRS con MediatR, Repository y Unit of Work (y sus críticas)",
+   "short": "CQRS y repositorios",
+   "icon": "arrows",
+   "objectives": [
+    "Separar las operaciones que cambian datos (comandos) de las que solo los leen (consultas).",
+    "Usar MediatR para enviar cada comando o consulta a la clase que sabe atenderlo.",
+    "Explicar qué hacen Repository y Unit of Work, y por qué hay quien los critica."
+   ],
+   "explanation": "<h3>Parte 1: CQRS y MediatR</h3><p><strong>CQRS</strong> viene del inglés \"separación de responsabilidades entre comandos y consultas\". Un <strong>comando</strong> pide un cambio: crear, pagar, cancelar. Una <strong>consulta</strong> (query) solo pregunta y no cambia nada.</p><p>Separarlos ayuda porque leer y escribir suelen necesitar cosas distintas. Al escribir hay que comprobar reglas. Al leer solo quieres los datos rápido.</p><p>CQRS <strong>no</strong> exige dos bases de datos ni MediatR. Puede ser tan simple como tener clases distintas.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 220\" role=\"img\" aria-label=\"Comando: crear producto, comprueba reglas y modifica los datos. Consulta: listar productos, solo lee los datos.\"><defs><marker id=\"f4-l3-d1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"30\" width=\"180\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"100\" y=\"55\" text-anchor=\"middle\" font-weight=\"bold\">Comando</text><text x=\"100\" y=\"77\" text-anchor=\"middle\">CrearProducto</text><path d=\"M190 60H236\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d1)\"></path><rect x=\"240\" y=\"30\" width=\"170\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"325\" y=\"55\" text-anchor=\"middle\">comprueba</text><text x=\"325\" y=\"77\" text-anchor=\"middle\">reglas</text><path d=\"M410 60H456\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d1)\"></path><rect x=\"460\" y=\"30\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"525\" y=\"66\" text-anchor=\"middle\" fill=\"var(--on-accent)\">escribe</text><rect x=\"10\" y=\"130\" width=\"180\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"100\" y=\"155\" text-anchor=\"middle\" font-weight=\"bold\">Consulta</text><text x=\"100\" y=\"177\" text-anchor=\"middle\">ListarProductos</text><path d=\"M190 160H456\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d1)\"></path><rect x=\"460\" y=\"130\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"525\" y=\"166\" text-anchor=\"middle\">solo lee</text></g></svg><figcaption>Dos caminos distintos: uno cambia cosas y el otro solo mira.</figcaption></figure><p><strong>MediatR</strong> es una librería (código ya hecho que instalas). Tú le entregas un objeto con la petición y ella busca su <strong>handler</strong> (manejador): la clase que hace el trabajo. Quien pide no conoce a quien atiende.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Tu código llama a Send con un mensaje. MediatR busca el manejador que corresponde: CrearHandler o ListarHandler.\"><defs><marker id=\"f4-l3-d2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"75\" width=\"150\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"85\" y=\"100\" text-anchor=\"middle\">Tu código</text><text x=\"85\" y=\"122\" text-anchor=\"middle\">Send(...)</text><path d=\"M160 105H206\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d2)\"></path><rect x=\"210\" y=\"75\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"275\" y=\"111\" text-anchor=\"middle\" fill=\"var(--on-accent)\">MediatR</text><path d=\"M340 90L416 55\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d2)\"></path><path d=\"M340 120L416 165\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d2)\"></path><rect x=\"420\" y=\"25\" width=\"170\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"505\" y=\"61\" text-anchor=\"middle\">CrearHandler</text><rect x=\"420\" y=\"135\" width=\"170\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"505\" y=\"171\" text-anchor=\"middle\">ListarHandler</text><text x=\"330\" y=\"35\" text-anchor=\"middle\">CrearProducto</text><text x=\"330\" y=\"190\" text-anchor=\"middle\">ListarProductos</text></g></svg><figcaption>MediatR mira el tipo del mensaje y elige a su manejador.</figcaption></figure><p>Para instalar la versión gratuita que usa el ejemplo: <code>dotnet add package MediatR --version 12.5.0</code>. En un programa de consola también necesitas el paquete <code>Microsoft.Extensions.DependencyInjection</code>. Ese paquete crea los objetos y les entrega lo que necesitan (inyección de dependencias).</p><p>En el código verás <code>Task</code> y <code>await</code>: sirven para esperar un trabajo que puede tardar, sin bloquear el programa.</p><p>MediatR también permite <strong>pipeline behaviors</strong>: pasos que se ejecutan antes y después de cada manejador, útiles para validar o registrar lo ocurrido sin repetir código.</p><h3>Parte 2: Repository y Unit of Work</h3><p>Un <strong>Repository</strong> (repositorio) es una clase que parece una colección de objetos y esconde cómo se guardan. Tu código pide \"el pedido 7\" y no escribe SQL (el lenguaje de las bases de datos).</p><p>Una <strong>Unit of Work</strong> (unidad de trabajo) reúne varios cambios y los guarda de una vez: o se guardan todos o ninguno.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Un pedido nuevo y un movimiento se anotan. Al guardar, si todo va bien se guardan los dos; si algo falla no se guarda ninguno.\"><defs><marker id=\"f4-l3-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"45\" width=\"170\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"95\" y=\"78.5\" text-anchor=\"middle\">pedido nuevo</text><rect x=\"10\" y=\"140\" width=\"170\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"95\" y=\"173.5\" text-anchor=\"middle\">movimiento</text><path d=\"M180 72L236 105\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d3)\"></path><path d=\"M180 167L236 135\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d3)\"></path><rect x=\"240\" y=\"90\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"305\" y=\"126\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Guardar</text><path d=\"M370 105L416 75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d3)\"></path><path d=\"M370 135L416 165\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d3)\"></path><rect x=\"420\" y=\"40\" width=\"170\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"505\" y=\"67.5\" text-anchor=\"middle\">Todo bien:</text><text x=\"505\" y=\"89.5\" text-anchor=\"middle\">los 2 guardados</text><rect x=\"420\" y=\"135\" width=\"170\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"505\" y=\"162.5\" text-anchor=\"middle\">Algo falla:</text><text x=\"505\" y=\"184.5\" text-anchor=\"middle\">ninguno</text></g></svg><figcaption>Los cambios esperan juntos y entran todos a la vez, o ninguno.</figcaption></figure><pre tabindex=\"0\"><code>// El puerto habla el idioma del negocio\npublic interface IRepositorioPedidos\n{\n    Task&lt;Pedido?&gt; BuscarAsync(Guid id, CancellationToken ct);\n    void Agregar(Pedido pedido); // todavía no guarda\n}\npublic interface IUnidadDeTrabajo\n{\n    Task&lt;int&gt; GuardarCambiosAsync(CancellationToken ct); // guarda todo junto\n}</code></pre><p><strong>Entity Framework Core</strong> (EF Core) es la herramienta de .NET que convierte objetos en filas de una base de datos. Ya trae estos dos patrones. Su clase <code>DbContext</code> representa la base de datos, y cada <code>DbSet</code> que contiene representa una tabla.</p><pre tabindex=\"0\"><code>// Con Entity Framework Core, el DbContext ya hace las dos cosas\ndb.Pedidos.Add(pedido);            // DbSet: se comporta como un repositorio\ndb.Movimientos.Add(movimiento);\nawait db.SaveChangesAsync(ct);     // Unit of Work: todo o nada</code></pre><h3>Las críticas, con criterio</h3><table><thead><tr><th scope=\"col\">Pieza</th><th scope=\"col\">A favor</th><th scope=\"col\">En contra</th></tr></thead><tbody><tr><th scope=\"row\">CQRS</th><td>Cada operación es clara y se prueba sola.</td><td>Muchas clases pequeñas.</td></tr><tr><th scope=\"row\">MediatR</th><td>Quien pide no conoce a quien atiende; los pasos comunes van en un solo sitio.</td><td>Cuesta seguir el camino del código; licencia comercial desde la versión 13.</td></tr><tr><th scope=\"row\">Repository</th><td>Separa las reglas del negocio de la base de datos y agrupa consultas importantes.</td><td>Sobre EF Core suele repetir trabajo y ocultar funciones útiles.</td></tr><tr><th scope=\"row\">Unit of Work propia</th><td>Tus casos de uso no dependen de EF Core.</td><td>DbContext ya lo hace.</td></tr></tbody></table><p><strong>Criterio:</strong> empieza simple. Usa repositorios para agregados con reglas (grupos de objetos que se cambian juntos) y lee directamente en las consultas sencillas. Añade MediatR si tienes muchos casos de uso con pasos comunes; si son pocos, llama a tus clases directamente.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Decisión: si la pantalla solo lee datos, consulta directamente. Si cambia datos con reglas, usa comando, manejador y repositorio.\"><defs><marker id=\"f4-l3-d4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"150\" y=\"10\" width=\"300\" height=\"55\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"43.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">¿Hay reglas que proteger?</text><path d=\"M230 65L150 116\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d4)\"></path><path d=\"M370 65L450 116\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l3-d4)\"></path><text x=\"150\" y=\"90\" text-anchor=\"middle\">No</text><text x=\"450\" y=\"90\" text-anchor=\"middle\">Sí</text><rect x=\"20\" y=\"120\" width=\"250\" height=\"90\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"145\" y=\"149\" text-anchor=\"middle\">Lee directamente</text><text x=\"145\" y=\"171\" text-anchor=\"middle\">con DbContext</text><text x=\"145\" y=\"193\" text-anchor=\"middle\">(sin más capas)</text><rect x=\"330\" y=\"120\" width=\"250\" height=\"90\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"455\" y=\"149\" text-anchor=\"middle\">Comando + manejador</text><text x=\"455\" y=\"171\" text-anchor=\"middle\">+ repositorio</text><text x=\"455\" y=\"193\" text-anchor=\"middle\">del agregado</text></g></svg><figcaption>Empieza por la respuesta más simple y añade piezas solo si hacen falta.</figcaption></figure>",
+   "analogy": "En un restaurante, el camarero recibe tu pedido y lo lleva a quien sabe prepararlo: no necesitas conocer al cocinero. MediatR es ese camarero. Pedir un plato cambia cosas en la cocina (comando); preguntar el precio solo consulta (consulta).",
+   "definition": "CQRS separa el código que cambia datos del que los consulta, MediatR envía cada petición a su manejador, y Repository y Unit of Work ocultan cómo se leen y se guardan juntos los datos.",
+   "code": "using MediatR;\nusing Microsoft.Extensions.DependencyInjection;\nvar servicios = new ServiceCollection();\nservicios.AddSingleton<List<string>>(); // nuestra \"base de datos\" de ejemplo\nservicios.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CrearProducto>());\nvar mediador = servicios.BuildServiceProvider().GetRequiredService<ISender>();\nvar total = await mediador.Send(new CrearProducto(\"Teclado\"));\nvar lista = await mediador.Send(new ListarProductos());\nConsole.WriteLine(total + \" producto: \" + lista[0]);\npublic record CrearProducto(string Nombre) : IRequest<int>;   // comando: cambia datos\npublic record ListarProductos : IRequest<List<string>>;       // consulta: solo lee\npublic class CrearHandler(List<string> datos) : IRequestHandler<CrearProducto, int>\n{\n    public Task<int> Handle(CrearProducto comando, CancellationToken ct)\n    {\n        datos.Add(comando.Nombre);\n        return Task.FromResult(datos.Count);\n    }\n}\npublic class ListarHandler(List<string> datos) : IRequestHandler<ListarProductos, List<string>>\n{\n    public Task<List<string>> Handle(ListarProductos consulta, CancellationToken ct) =>\n        Task.FromResult(datos.ToList());\n}",
+   "output": "1 producto: Teclado",
+   "warning": "No crees un repositorio genérico, un handler y varias clases para una pantalla que solo lee una tabla. Cada capa extra debe resolver un problema real. Además, MediatR tiene licencia comercial desde su versión 13: revisa sus condiciones antes de actualizar.",
+   "diagram": "<svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"La API envía una petición a MediatR. Si es un comando va a su manejador, que usa el repositorio y guarda en la base de datos. Si es una consulta va a otro manejador, que lee de la base de datos.\"><defs><marker id=\"f4-l3-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"8\" y=\"100\" width=\"80\" height=\"60\" rx=\"8\"></rect><rect x=\"130\" y=\"100\" width=\"110\" height=\"60\" rx=\"8\"></rect><rect x=\"290\" y=\"30\" width=\"160\" height=\"60\" rx=\"8\"></rect><rect x=\"290\" y=\"170\" width=\"160\" height=\"60\" rx=\"8\"></rect><rect x=\"500\" y=\"100\" width=\"92\" height=\"60\" rx=\"8\" fill=\"var(--surface)\"></rect></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#f4-l3-flecha)\"><path d=\"M88 130H126\"></path><path d=\"M200 100L286 62\"></path><path d=\"M200 160L286 198\"></path><path d=\"M450 60L520 96\"></path><path d=\"M450 200L520 164\"></path></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"48\" y=\"136\">API</text><text x=\"185\" y=\"136\">MediatR</text><text x=\"370\" y=\"56\" font-weight=\"bold\">Comando</text><text x=\"370\" y=\"78\">su manejador</text><text x=\"370\" y=\"196\" font-weight=\"bold\">Consulta</text><text x=\"370\" y=\"218\">su manejador</text><text x=\"546\" y=\"126\">Base de</text><text x=\"546\" y=\"148\">datos</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Una pantalla muestra un listado de ciudades leído de una sola tabla. Un compañero propone repositorio genérico, unidad de trabajo propia, consulta, manejador y tres clases de conversión. El proyecto usa EF Core.",
+     "q": "¿Qué respondes?",
+     "options": [
+      "Aceptarlo, porque toda lectura necesita pasar por un repositorio y una unidad de trabajo",
+      "Aceptarlo sin el manejador, porque CQRS prohíbe que las consultas usen clases propias",
+      "Leer directamente con DbContext y añadir capas solo cuando resuelvan un problema real",
+      "Usar una segunda base de datos para las lecturas, porque eso es lo que exige CQRS"
+     ],
+     "answer": 2,
+     "why": "Una lectura sencilla no gana nada con tantas capas. CQRS no exige repositorios ni dos bases de datos."
+    },
+    {
+     "type": "case",
+     "scenario": "Tienes treinta casos de uso y en todos repites las mismas líneas para validar la entrada y registrar cuánto tardan. El proyecto ya usa MediatR.",
+     "q": "¿Qué harías?",
+     "options": [
+      "Poner esas líneas en un pipeline behavior que envuelva a todos los manejadores",
+      "Copiar las líneas en un repositorio genérico para que se ejecuten al guardar",
+      "Hacer que cada manejador herede del anterior para reutilizar sus líneas",
+      "Mover la validación y el registro a la base de datos con la unidad de trabajo"
+     ],
+     "answer": 0,
+     "why": "Un pipeline behavior se ejecuta antes y después de cada manejador: es el sitio para pasos comunes. El repositorio trata del guardado, no de cada petición."
+    },
+    {
+     "type": "choice",
+     "q": "¿Qué defecto de diseño tiene este código desde el punto de vista de CQRS?",
+     "code": "public record ObtenerPedido(int Id) : IRequest<Pedido>;\n\npublic class ObtenerHandler(TiendaDb db) : IRequestHandler<ObtenerPedido, Pedido>\n{\n    public async Task<Pedido> Handle(ObtenerPedido consulta, CancellationToken ct)\n    {\n        var pedido = await db.Pedidos.SingleAsync(p => p.Id == consulta.Id, ct);\n        pedido.VecesVisto++;\n        await db.SaveChangesAsync(ct);\n        return pedido;\n    }\n}",
+     "options": [
+      "Usa DbContext sin repositorio, y CQRS obliga a poner un repositorio en medio",
+      "Una consulta está modificando datos, así que leer deja de ser algo sin efectos",
+      "Una consulta no puede devolver nada, porque solo los comandos tienen respuesta",
+      "El manejador debería llamar a Send sobre sí mismo para leer el pedido dos veces"
+     ],
+     "answer": 1,
+     "why": "Se llama Obtener pero cambia datos. Quien la use no esperará escrituras. El cambio pertenece a un comando aparte."
+    },
+    {
+     "type": "choice",
+     "q": "Si la segunda línea de cambios viola una restricción de la base de datos, ¿qué queda guardado?",
+     "code": "db.Pedidos.Add(pedido);\ndb.Movimientos.Add(movimientoInvalido);\nawait db.SaveChangesAsync(ct);",
+     "options": [
+      "El pedido, porque se agregó antes y cada Add escribe de inmediato",
+      "El pedido, porque SaveChanges guarda línea por línea hasta el primer fallo",
+      "El movimiento, porque SaveChanges guarda primero lo último que se agregó",
+      "Nada, porque SaveChanges guarda los cambios pendientes como una sola unidad"
+     ],
+     "answer": 3,
+     "why": "Add solo anota el cambio. SaveChanges actúa como unidad de trabajo: se guardan todos o ninguno."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todas las afirmaciones correctas sobre estas piezas.",
+     "options": [
+      "Se puede aplicar CQRS sin MediatR, con clases separadas para leer y escribir",
+      "MediatR envía cada petición a otro servidor a través de la red",
+      "DbSet se parece a un repositorio y SaveChanges a una unidad de trabajo",
+      "Una crítica a MediatR es que cuesta más seguir el camino del código",
+      "CQRS obliga a tener una base para escribir y otra para leer"
+     ],
+     "answers": [
+      0,
+      2,
+      3
+     ],
+     "why": "MediatR trabaja dentro de tu programa, y CQRS es una separación del código que no exige dos bases."
+    },
+    {
+     "type": "truefalse",
+     "q": "Un repositorio propio sobre EF Core puede añadir código sin aportar ningún beneficio.",
+     "answer": true,
+     "reasons": [
+      "Porque EF Core no permite usar DbContext desde dentro de otra clase",
+      "Porque los repositorios solo sirven con bases de datos que no usan SQL",
+      "Porque DbSet ya se parece a un repositorio y la capa extra puede limitarse a reenviar"
+     ],
+     "reason": 2,
+     "why": "Aporta cuando agrupa consultas importantes o aísla agregados con reglas. Si solo reenvía llamadas, es una capa sin beneficio."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Ordena lo que ocurre al ejecutar un comando que confirma un pedido.",
+    "lines": [
+     "La API crea el objeto ConfirmarPedido y llama a Send",
+     "MediatR localiza el manejador de ConfirmarPedido y lo ejecuta",
+     "El manejador pide el pedido al repositorio",
+     "El pedido cargado comprueba sus reglas y cambia a confirmado",
+     "La unidad de trabajo guarda los cambios pendientes",
+     "La API devuelve la respuesta de éxito al cliente"
+    ],
+    "why": "Cada paso necesita el anterior: no se puede cambiar un pedido sin cargarlo, ni guardar el cambio antes de hacerlo, ni confirmar el éxito antes de guardar."
+   }
+  },
+  {
+   "number": 4,
+   "key": "fase-4/leccion-4",
+   "title": "Patrones de diseño: Factory, Strategy, Decorator, Adapter, Observer, Singleton",
+   "short": "Patrones de diseño",
+   "icon": "puzzle",
+   "objectives": [
+    "Reconocer seis patrones de diseño: Factory, Strategy, Adapter, Decorator, Observer y Singleton.",
+    "Elegir el patrón según el problema, no por moda.",
+    "Conocer el coste de cada uno, sobre todo los riesgos de Singleton."
+   ],
+   "explanation": "<p>Antes, dos palabras. Una <strong>clase</strong> es un molde para crear <strong>objetos</strong>. Una <strong>interfaz</strong> es una lista de cosas que una clase promete saber hacer.</p><table><thead><tr><th scope=\"col\">Patrón</th><th scope=\"col\">Problema que resuelve</th><th scope=\"col\">Coste</th></tr></thead><tbody><tr><th scope=\"row\">Factory (fábrica)</th><td>Decidir qué objeto crear sin repetir esa decisión.</td><td>Una clase más.</td></tr><tr><th scope=\"row\">Strategy (estrategia)</th><td>Cambiar la forma de hacer algo sin llenar el código de condiciones.</td><td>Una clase por variante.</td></tr><tr><th scope=\"row\">Decorator (decorador)</th><td>Añadir funciones envolviendo un objeto.</td><td>Muchas capas confunden.</td></tr><tr><th scope=\"row\">Adapter (adaptador)</th><td>Unir dos piezas que no encajan.</td><td>Código de traducción.</td></tr><tr><th scope=\"row\">Observer (observador)</th><td>Avisar a varios cuando algo pasa.</td><td>Cuesta ver quién reacciona.</td></tr><tr><th scope=\"row\">Singleton (instancia única)</th><td>Tener un solo objeto compartido.</td><td>Datos compartidos por todo el programa y pruebas difíciles.</td></tr></tbody></table><h3>Parte 1: Factory, Strategy y Decorator</h3><p>Los tres aparecen juntos en el ejemplo de código, más abajo.</p><h3>Strategy</h3><p><strong>Strategy</strong> son las dos formas de calcular el envío. Las dos cumplen la interfaz <code>IEnvio</code>, así que puedes cambiar una por otra.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"El programa usa la interfaz IEnvio. EnvioNormal y EnvioRapido la cumplen, cada uno con su cálculo.\"><defs><marker id=\"f4-l4-d1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"65\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"75\" y=\"101\" text-anchor=\"middle\">Programa</text><path d=\"M140 95H196\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d1)\"></path><rect x=\"200\" y=\"65\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"265\" y=\"101\" text-anchor=\"middle\" fill=\"var(--on-accent)\">IEnvio</text><path d=\"M396 50L334 82\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d1)\"></path><path d=\"M396 140L334 108\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d1)\"></path><rect x=\"400\" y=\"15\" width=\"190\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"495\" y=\"42.5\" text-anchor=\"middle\">EnvioNormal</text><text x=\"495\" y=\"64.5\" text-anchor=\"middle\">kilos × 3</text><rect x=\"400\" y=\"110\" width=\"190\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"495\" y=\"137.5\" text-anchor=\"middle\">EnvioRapido</text><text x=\"495\" y=\"159.5\" text-anchor=\"middle\">kilos × 5 + 10</text></g></svg><figcaption>Un mismo contrato, varias formas de cumplirlo.</figcaption></figure><h3>Factory</h3><p><strong>Factory</strong> es la clase que elige cuál crear. Si mañana hay un envío nuevo, cambias ese único sitio.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 150\" role=\"img\" aria-label=\"El texto rapido entra en FabricaEnvios, que crea y devuelve un objeto EnvioRapido.\"><defs><marker id=\"f4-l4-d2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"45\" width=\"140\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"80\" y=\"81\" text-anchor=\"middle\">\"rapido\"</text><path d=\"M150 75H206\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d2)\"></path><rect x=\"210\" y=\"45\" width=\"180\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"81\" text-anchor=\"middle\" fill=\"var(--on-accent)\">FabricaEnvios</text><path d=\"M390 75H446\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d2)\"></path><rect x=\"450\" y=\"45\" width=\"140\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"520\" y=\"70\" text-anchor=\"middle\">objeto</text><text x=\"520\" y=\"92\" text-anchor=\"middle\">EnvioRapido</text></g></svg><figcaption>Pides por nombre y la fábrica te entrega el objeto.</figcaption></figure><h3>Decorator</h3><p><strong>Decorator</strong> es <code>EnvioConAviso</code>: se usa igual que cualquier envío, pero añade un mensaje antes de calcular.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"EnvioConAviso envuelve a EnvioRapido. La llamada entra por fuera, escribe el aviso y pasa al de dentro, que devuelve 20.\"><defs><marker id=\"f4-l4-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"85\" width=\"120\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"70\" y=\"121\" text-anchor=\"middle\">Costo(2)</text><path d=\"M130 115H166\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d3)\"></path><path d=\"M170 20H590V210H170Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"></path><text x=\"380\" y=\"50\" text-anchor=\"middle\" font-weight=\"bold\">EnvioConAviso: \"Calculando...\"</text><path d=\"M170 115H256\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d3)\"></path><rect x=\"260\" y=\"85\" width=\"240\" height=\"100\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"380\" y=\"130\" text-anchor=\"middle\" font-weight=\"bold\">EnvioRapido</text><text x=\"380\" y=\"152\" text-anchor=\"middle\">2 × 5 + 10 = 20</text></g></svg><figcaption>Como una caja dentro de otra: la de fuera avisa y la de dentro calcula.</figcaption></figure><p>Hay variantes de Factory con más clases (Factory Method, Abstract Factory). La que ves aquí es la forma simple, suficiente muchas veces.</p><h3>Parte 2: Adapter, Observer y Singleton</h3><h3>Adapter</h3><p>A veces usas una <strong>librería</strong> (código ya hecho por otras personas) que no puedes cambiar y que no encaja con tu interfaz. <strong>Adapter</strong> traduce entre las dos. En el ejemplo, la librería cobra en centavos y tu programa habla en dólares.</p><pre tabindex=\"0\"><code>// Código ajeno que no puedes cambiar: trabaja en centavos\npublic class PasarelaAntigua\n{\n    public void CobrarCentavos(int centavos) =&gt; Console.WriteLine(&quot;Cobrado: &quot; + centavos);\n}\n// La forma que TU programa espera\npublic interface IPagos { void Cobrar(decimal monto); }\n// Adapter: traduce entre las dos\npublic class AdaptadorPagos(PasarelaAntigua antigua) : IPagos\n{\n    public void Cobrar(decimal monto) =&gt; antigua.CobrarCentavos((int)(monto * 100));\n}</code></pre><figure class=\"diagram\"><svg viewBox=\"0 0 600 150\" role=\"img\" aria-label=\"Tu programa llama a Cobrar 5 dólares. El adaptador lo convierte en CobrarCentavos 500 de la pasarela antigua.\"><defs><marker id=\"f4-l4-d4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"45\" width=\"150\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"85\" y=\"72.5\" text-anchor=\"middle\">Tu programa</text><text x=\"85\" y=\"94.5\" text-anchor=\"middle\">Cobrar(5)</text><path d=\"M160 77H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d4)\"></path><rect x=\"220\" y=\"45\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"72.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Adaptador</text><text x=\"300\" y=\"94.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">5 × 100</text><path d=\"M380 77H426\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d4)\"></path><rect x=\"430\" y=\"45\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"510\" y=\"72.5\" text-anchor=\"middle\">Pasarela</text><text x=\"510\" y=\"94.5\" text-anchor=\"middle\">500 centavos</text><text x=\"300\" y=\"135\" text-anchor=\"middle\">traduce</text></g></svg><figcaption>El adaptador traduce la orden y las unidades.</figcaption></figure><h3>Observer</h3><p>C# ya trae este patrón con la palabra <code>event</code> (evento). Con <code>+=</code> te apuntas para recibir el aviso y con <code>-=</code> te das de baja. Si olvidas darte de baja de un objeto que vive mucho, ese objeto te mantiene en la memoria.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 200\" role=\"img\" aria-label=\"El pedido lanza el evento Enviado y lo reciben el correo y el inventario.\"><defs><marker id=\"f4-l4-d5\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"20\" y=\"70\" width=\"170\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"105\" y=\"106\" text-anchor=\"middle\">pedido.Enviar()</text><path d=\"M190 100H236\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d5)\"></path><rect x=\"240\" y=\"70\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"305\" y=\"95\" text-anchor=\"middle\" fill=\"var(--on-accent)\">evento</text><text x=\"305\" y=\"117\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Enviado</text><path d=\"M370 85L416 50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d5)\"></path><path d=\"M370 115L416 150\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d5)\"></path><rect x=\"420\" y=\"20\" width=\"170\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"505\" y=\"45\" text-anchor=\"middle\">Correo</text><text x=\"505\" y=\"67\" text-anchor=\"middle\">enviado</text><rect x=\"420\" y=\"120\" width=\"170\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"505\" y=\"145\" text-anchor=\"middle\">Inventario</text><text x=\"505\" y=\"167\" text-anchor=\"middle\">actualizado</text></g></svg><figcaption>Un solo aviso llega a todos los apuntados.</figcaption></figure><pre tabindex=\"0\"><code>var pedido = new Pedido();\npedido.Enviado += () =&gt; Console.WriteLine(&quot;Correo enviado&quot;);\npedido.Enviado += () =&gt; Console.WriteLine(&quot;Inventario actualizado&quot;);\npedido.Enviar(); // se ejecutan los dos observadores\n\npublic class Pedido\n{\n    public event Action? Enviado; // lista de interesados\n    public void Enviar() =&gt; Enviado?.Invoke();\n}</code></pre><h3>Singleton</h3><pre tabindex=\"0\"><code>public sealed class Contador\n{\n    private static readonly Lazy&lt;Contador&gt; _unico = new(() =&gt; new Contador());\n    public static Contador Instancia =&gt; _unico.Value; // siempre el mismo\n    private Contador() { } // nadie más puede hacer new\n}\n\n// Preferido en ASP.NET Core: lo controla la inyección de dependencias\nbuilder.Services.AddSingleton&lt;IReloj, Reloj&gt;();</code></pre><p><code>Lazy</code> crea el objeto la primera vez que se pide y de forma segura aunque varias tareas lleguen a la vez. Eso protege la creación, no los datos que el objeto cambie después.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"Tres partes del programa apuntan a un único objeto compartido.\"><defs><marker id=\"f4-l4-d6\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"10\" width=\"160\" height=\"45\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"38.5\" text-anchor=\"middle\">Parte A</text><rect x=\"10\" y=\"72\" width=\"160\" height=\"45\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"100.5\" text-anchor=\"middle\">Parte B</text><rect x=\"10\" y=\"134\" width=\"160\" height=\"45\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"162.5\" text-anchor=\"middle\">Parte C</text><path d=\"M170 32L386 80\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d6)\"></path><path d=\"M170 95H386\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d6)\"></path><path d=\"M170 156L386 110\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l4-d6)\"></path><rect x=\"390\" y=\"60\" width=\"200\" height=\"70\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"490\" y=\"90\" text-anchor=\"middle\" fill=\"var(--on-accent)\">1 solo objeto</text><text x=\"490\" y=\"112\" text-anchor=\"middle\" fill=\"var(--on-accent)\">compartido</text></g></svg><figcaption>Todos usan exactamente el mismo objeto.</figcaption></figure><p><strong>Criterio:</strong> en aplicaciones web hechas con ASP.NET Core (la parte de .NET para la web) usa <code>AddSingleton</code>, porque puedes sustituir el objeto en las pruebas. La inyección de dependencias es el sistema que crea los objetos y los entrega a quien los necesita.</p>",
+   "analogy": "Son como recetas de cocina conocidas. No son platos ya hechos: son formas probadas de resolver un problema. Si alguien dice 'haz un sofrito', todos entienden qué pasos seguir, igual que un programador entiende 'aquí va un Strategy'.",
+   "definition": "Un patrón de diseño es una solución conocida y con nombre para un problema que se repite al organizar el código.",
+   "code": "IEnvio envio = new EnvioConAviso(FabricaEnvios.Crear(\"rapido\"));\nConsole.WriteLine(\"Costo: \" + envio.Costo(2));\n// Strategy: varias formas de calcular, con el mismo contrato\npublic interface IEnvio { decimal Costo(int kilos); }\npublic class EnvioNormal : IEnvio { public decimal Costo(int kilos) => kilos * 3; }\npublic class EnvioRapido : IEnvio { public decimal Costo(int kilos) => kilos * 5 + 10; }\n// Factory: en un solo sitio se decide qué objeto crear\npublic static class FabricaEnvios\n{\n    public static IEnvio Crear(string tipo) => tipo switch\n    {\n        \"normal\" => new EnvioNormal(),\n        \"rapido\" => new EnvioRapido(),\n        _ => throw new ArgumentException(\"Tipo desconocido\")\n    };\n}\n// Decorator: envuelve a otro envío y le añade algo\npublic class EnvioConAviso(IEnvio interior) : IEnvio\n{\n    public decimal Costo(int kilos)\n    {\n        Console.WriteLine(\"Calculando...\");\n        return interior.Costo(kilos);\n    }\n}",
+   "output": "Calculando...\nCosto: 20",
+   "warning": "No metas patrones antes de tener el problema. Una clase simple es mejor que cinco clases 'por si algún día hacen falta'. Primero escribe lo sencillo y aplica el patrón cuando el dolor aparezca.",
+   "diagram": "<svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"La fábrica crea una estrategia de envío, normal o rápida. El decorador envuelve esa estrategia y el programa usa el decorador con la misma interfaz IEnvio.\"><defs><marker id=\"f4-l4-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><rect x=\"240\" y=\"20\" width=\"350\" height=\"110\" rx=\"12\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><g fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"10\" y=\"50\" width=\"130\" height=\"60\" rx=\"8\"></rect><rect x=\"270\" y=\"56\" width=\"290\" height=\"60\" rx=\"8\"></rect><rect x=\"270\" y=\"170\" width=\"290\" height=\"55\" rx=\"8\"></rect></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#f4-l4-flecha)\"><path d=\"M140 80H236\"></path><path d=\"M415 170V134\"></path></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"75\" y=\"86\">Programa</text><text x=\"415\" y=\"44\" font-weight=\"bold\">Decorator: añade el aviso</text><text x=\"415\" y=\"82\">Strategy: IEnvio</text><text x=\"415\" y=\"104\">normal o rápido</text><text x=\"415\" y=\"203\">Factory: crea la estrategia</text><text x=\"188\" y=\"70\">usa</text></g></svg>",
+   "runnable": true,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Un cálculo de comisiones tiene un switch con ocho tipos de cliente, y el mismo switch está copiado en tres sitios. Cada mes aparece un tipo nuevo y alguien olvida actualizar una copia.",
+     "q": "¿Qué diseño reduce ese problema?",
+     "options": [
+      "Un Singleton que guarde el tipo de cliente actual para las tres copias",
+      "Un Strategy por tipo y una Factory que sea el único sitio donde se elige",
+      "Un Adapter alrededor de cada switch para que todos tengan la misma forma",
+      "Un Observer que avise a las tres copias cuando cambie la lista de tipos"
+     ],
+     "answer": 1,
+     "why": "Cada forma de calcular queda en su clase y la elección en un solo lugar. Los otros patrones no eliminan la decisión duplicada."
+    },
+    {
+     "type": "case",
+     "scenario": "Vas a cambiar de proveedor de mensajes de texto. El nuevo trae una librería cuyos métodos tienen otros nombres y piden el teléfono en otro formato. Tu programa usa la interfaz IMensajes en muchos sitios.",
+     "q": "¿Qué haces?",
+     "options": [
+      "Modificar todos los sitios que usan IMensajes para llamar a la librería nueva",
+      "Crear un Decorator de la librería nueva que añada los métodos que faltan",
+      "Registrar la librería como Singleton para que acepte las llamadas antiguas",
+      "Escribir un Adapter que cumpla IMensajes y traduzca hacia la librería nueva"
+     ],
+     "answer": 3,
+     "why": "Adapter convierte una forma en otra y el resto del programa no cambia. Decorator conserva la misma interfaz; no sirve para traducir una distinta."
+    },
+    {
+     "type": "choice",
+     "q": "¿Qué escribe este código?",
+     "code": "ITexto t = new Corchetes(new Mayusculas(new Simple()));\nConsole.WriteLine(t.Dar(\"ana\"));\n\npublic interface ITexto { string Dar(string s); }\npublic class Simple : ITexto { public string Dar(string s) => s; }\npublic class Mayusculas(ITexto interior) : ITexto\n{\n    public string Dar(string s) => interior.Dar(s).ToUpper() + \"!\";\n}\npublic class Corchetes(ITexto interior) : ITexto\n{\n    public string Dar(string s) => \"[\" + interior.Dar(s) + \"]\";\n}",
+     "options": [
+      "[ana]!",
+      "[ANA]!",
+      "[ANA!]",
+      "[ANA]"
+     ],
+     "answer": 2,
+     "why": "El decorador exterior llama al de dentro, que pone mayúsculas y añade el signo. Después Corchetes rodea todo ese resultado."
+    },
+    {
+     "type": "choice",
+     "q": "¿Qué riesgo tiene esta clase registrada como Singleton en una aplicación web?",
+     "code": "public class Carrito\n{\n    private readonly List<string> _productos = [];\n    public void Agregar(string producto) => _productos.Add(producto);\n    public IReadOnlyList<string> Ver() => _productos;\n}\n// builder.Services.AddSingleton<Carrito>();",
+     "options": [
+      "Todos los usuarios comparten el mismo carrito y pueden modificarlo a la vez",
+      "Cada petición recibe un carrito vacío y los productos se pierden al instante",
+      "La lista privada impide que la inyección de dependencias cree el objeto",
+      "El carrito solo podrá guardar un producto, porque existe una sola instancia"
+     ],
+     "answer": 0,
+     "why": "Hay un único objeto para toda la aplicación: mezcla datos de personas distintas y, además, List no está preparada para cambios simultáneos."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todas las situaciones en las que Observer (eventos) encaja bien.",
+     "options": [
+      "Varias partes deben reaccionar cuando un pedido se envía",
+      "Necesitas el resultado de un cálculo antes de continuar",
+      "Quieres añadir reacciones sin modificar la clase que avisa",
+      "Debes traducir los métodos de una librería a tu interfaz",
+      "La clase que avisa no debe conocer a quienes reaccionan"
+     ],
+     "answers": [
+      0,
+      2,
+      4
+     ],
+     "why": "Observer reparte un aviso a interesados que se apuntan. Para obtener un resultado usa una llamada normal, y para traducir usa Adapter."
+    },
+    {
+     "type": "truefalse",
+     "q": "Conviene aplicar patrones desde el principio en cada clase, por si el programa crece.",
+     "answer": false,
+     "reasons": [
+      "Cada patrón añade clases y rodeos que solo compensan ante un problema presente",
+      "Los patrones solo se pueden aplicar cuando el programa ya está publicado",
+      "C# no permite combinar varios patrones dentro del mismo proyecto"
+     ],
+     "reason": 0,
+     "why": "Un patrón es la solución a un problema concreto. Sin problema, solo hay complejidad."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Escribe la salida exacta.",
+    "code": "var caja = new Caja();\ncaja.Cobrado += m => Console.WriteLine(\"Correo \" + m);\ncaja.Cobrado += m => Console.WriteLine(\"Puntos \" + m / 10);\ncaja.Cobrar(new ConImpuesto(new Base()), 100);\ncaja.Cobrar(new Base(), 50);\n\npublic interface IPrecio { int Calcular(int monto); }\npublic class Base : IPrecio { public int Calcular(int monto) => monto; }\npublic class ConImpuesto(IPrecio interior) : IPrecio\n{\n    public int Calcular(int monto) => interior.Calcular(monto) + 18;\n}\npublic class Caja\n{\n    public event Action<int>? Cobrado;\n    public void Cobrar(IPrecio precio, int monto)\n    {\n        var total = precio.Calcular(monto);\n        Console.WriteLine(\"Total \" + total);\n        Cobrado?.Invoke(total);\n    }\n}",
+    "answer": "Total 118\nCorreo 118\nPuntos 11\nTotal 50\nCorreo 50\nPuntos 5",
+    "why": "El decorador suma 18 solo en el primer cobro. Los observadores se ejecutan en el orden en que se apuntaron, y la división entre enteros descarta los decimales."
+   }
+  },
+  {
+   "number": 5,
+   "key": "fase-4/leccion-5",
+   "title": "Mensajería: RabbitMQ o Azure Service Bus con MassTransit, Outbox, consistencia eventual",
+   "short": "Mensajería",
+   "icon": "mail",
+   "objectives": [
+    "Explicar qué es enviar mensajes entre programas y para qué sirve RabbitMQ o Azure Service Bus.",
+    "Publicar y recibir un mensaje con MassTransit.",
+    "Entender el patrón Outbox y la consistencia eventual."
+   ],
+   "explanation": "<h3>Parte 1: mensajes e intermediarios</h3><p>A veces un programa hace algo y otros deben enterarse: enviar un correo, facturar, actualizar inventario. Si los llamas uno por uno y esperas, un fallo en el correo detiene la compra.</p><p>Con <strong>mensajería</strong>, el programa deja un <strong>mensaje</strong> (un dato que cuenta o pide algo) en un <strong>broker</strong> (intermediario). El broker lo guarda en una <strong>cola</strong> (una fila de espera) hasta que alguien lo procesa. Quien envía se llama <strong>productor</strong>; quien recibe, <strong>consumidor</strong>.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Arriba: la tienda llama al correo y espera la respuesta. Abajo: la tienda deja un mensaje en la cola y el correo lo toma cuando puede.\"><defs><marker id=\"f4-l5-d1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><text x=\"10\" y=\"25\" text-anchor=\"start\" font-weight=\"bold\">Llamada directa</text><rect x=\"10\" y=\"40\" width=\"160\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"73.5\" text-anchor=\"middle\">Tienda</text><path d=\"M170 55H426\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d1)\"></path><path d=\"M430 82H174\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\" marker-end=\"url(#f4-l5-d1)\"></path><rect x=\"430\" y=\"40\" width=\"160\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"510\" y=\"73.5\" text-anchor=\"middle\">Correo</text><text x=\"300\" y=\"45\" text-anchor=\"middle\">envía y espera</text><text x=\"10\" y=\"150\" text-anchor=\"start\" font-weight=\"bold\">Con mensaje</text><rect x=\"10\" y=\"165\" width=\"160\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"187.5\" text-anchor=\"middle\">Tienda</text><text x=\"90\" y=\"209.5\" text-anchor=\"middle\">(productor)</text><path d=\"M170 192H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d1)\"></path><rect x=\"220\" y=\"165\" width=\"160\" height=\"55\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"187.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">cola del</text><text x=\"300\" y=\"209.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">broker</text><path d=\"M380 192H426\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d1)\"></path><rect x=\"430\" y=\"165\" width=\"160\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"510\" y=\"187.5\" text-anchor=\"middle\">Correo</text><text x=\"510\" y=\"209.5\" text-anchor=\"middle\">(consumidor)</text><text x=\"95\" y=\"245\" text-anchor=\"middle\">sigue ya</text><text x=\"495\" y=\"245\" text-anchor=\"middle\">cuando puede</text></g></svg><figcaption>Con llamada directa, quien compra espera. Con mensaje, deja el recado y sigue.</figcaption></figure><ul><li><strong>Publicar</strong> (publish): avisar de algo que pasó; lo reciben todos los interesados.</li><li><strong>Enviar</strong> (send): pedir algo a una cola concreta.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Publicar: un aviso llega a las colas de correo y de facturación. Enviar: una orden llega a una sola cola.\"><defs><marker id=\"f4-l5-d2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"45\" width=\"190\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"105\" y=\"70\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Publicar</text><text x=\"105\" y=\"92\" text-anchor=\"middle\" fill=\"var(--on-accent)\">PedidoCreado</text><path d=\"M200 62L386 40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d2)\"></path><path d=\"M200 90L386 115\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d2)\"></path><rect x=\"390\" y=\"10\" width=\"200\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"490\" y=\"43.5\" text-anchor=\"middle\">cola de correo</text><rect x=\"390\" y=\"90\" width=\"200\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"490\" y=\"123.5\" text-anchor=\"middle\">cola de facturas</text><rect x=\"10\" y=\"185\" width=\"190\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"105\" y=\"210\" text-anchor=\"middle\">Enviar</text><text x=\"105\" y=\"232\" text-anchor=\"middle\">CobrarPedido</text><path d=\"M200 215H386\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d2)\"></path><rect x=\"390\" y=\"188\" width=\"200\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"490\" y=\"221.5\" text-anchor=\"middle\">cola de cobros</text></g></svg><figcaption>Publicar reparte una copia a cada interesado; enviar va a un solo destino.</figcaption></figure><h3>RabbitMQ o Azure Service Bus</h3><table><thead><tr><th scope=\"col\">Opción</th><th scope=\"col\">Qué es</th><th scope=\"col\">Elígela si</th></tr></thead><tbody><tr><th scope=\"row\">RabbitMQ</th><td>Un programa de código abierto que instalas tú (también hay servicios que lo alojan).</td><td>Quieres funcionar en cualquier sitio y puedes administrarlo.</td></tr><tr><th scope=\"row\">Azure Service Bus</th><td>Un broker que Microsoft administra en su nube. Se paga por uso o por plan.</td><td>Ya usas Azure y no quieres mantener un servidor.</td></tr></tbody></table><p><strong>MassTransit</strong> es una librería de .NET que te deja usar cualquiera de los dos casi con el mismo código.</p><p>Ojo con la licencia: desde la versión 9, MassTransit es de pago. La versión 8 es gratuita, pero su soporte termina el 31 de diciembre de 2026. El ejemplo usa la 8: <code>dotnet add package MassTransit --version \"8.*\"</code>, más <code>Microsoft.Extensions.DependencyInjection</code>. Antes de usarlo en un proyecto real, revisa qué versión y qué soporte necesitas.</p><p>El camino por el que viajan los mensajes se llama <strong>transporte</strong>. El ejemplo usa un transporte en memoria: sirve para aprender y probar, pero los mensajes se pierden al cerrar. Un <code>namespace</code> es un \"apellido\" que agrupa clases; MassTransit lo usa para nombrar el mensaje.</p><p>Para producción cambias solo el transporte:</p><pre tabindex=\"0\"><code>// RabbitMQ (paquete MassTransit.RabbitMQ)\nx.UsingRabbitMq((contexto, cfg) =&gt;\n{\n    cfg.Host(&quot;localhost&quot;, &quot;/&quot;, h =&gt;\n    {\n        h.Username(&quot;guest&quot;); // solo para tu computadora\n        h.Password(&quot;guest&quot;);\n    });\n    cfg.ConfigureEndpoints(contexto);\n});</code></pre><pre tabindex=\"0\"><code>// Azure Service Bus (paquete MassTransit.Azure.ServiceBus.Core)\nx.UsingAzureServiceBus((contexto, cfg) =&gt;\n{\n    cfg.Host(cadenaDeConexion); // viene de la configuración, no del código\n    cfg.ConfigureEndpoints(contexto);\n});</code></pre><h3>Parte 2: Outbox y consistencia eventual</h3><p>Guardas un pedido en la base de datos y luego publicas el mensaje. Si el programa se apaga entre los dos pasos, el pedido existe pero nadie se entera. A esto se le llama el problema de la doble escritura.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"Sin outbox: se guarda el pedido, el programa se apaga y el aviso se pierde. Con outbox: pedido y aviso se guardan juntos y se envía al volver.\"><defs><marker id=\"f4-l5-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><text x=\"10\" y=\"25\" text-anchor=\"start\" font-weight=\"bold\">Sin Outbox</text><rect x=\"10\" y=\"40\" width=\"180\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"100\" y=\"73.5\" text-anchor=\"middle\">guarda pedido</text><path d=\"M190 67H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d3)\"></path><rect x=\"220\" y=\"40\" width=\"160\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"300\" y=\"73.5\" text-anchor=\"middle\">se apaga</text><path d=\"M380 67H406\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d3)\"></path><rect x=\"410\" y=\"40\" width=\"180\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"500\" y=\"73.5\" text-anchor=\"middle\">aviso perdido</text><text x=\"10\" y=\"145\" text-anchor=\"start\" font-weight=\"bold\">Con Outbox</text><rect x=\"10\" y=\"160\" width=\"180\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"100\" y=\"187.5\" text-anchor=\"middle\">guarda pedido</text><text x=\"100\" y=\"209.5\" text-anchor=\"middle\">y aviso juntos</text><path d=\"M190 192H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d3)\"></path><rect x=\"220\" y=\"160\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"300\" y=\"198.5\" text-anchor=\"middle\">se apaga</text><path d=\"M380 192H406\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d3)\"></path><rect x=\"410\" y=\"160\" width=\"180\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"500\" y=\"187.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">al volver,</text><text x=\"500\" y=\"209.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">envía el aviso</text></g></svg><figcaption>Mira dónde se corta: el mensaje nunca sale. Con Outbox queda guardado.</figcaption></figure><p>El patrón <strong>Outbox</strong> (\"bandeja de salida\") guarda el mensaje en una tabla de la misma base de datos, en la misma <strong>transacción</strong> (todo o nada). Otro proceso lee esa tabla y lo envía al broker, reintentando si falla.</p><p>Con MassTransit y Entity Framework Core (la herramienta de .NET para bases de datos):</p><pre tabindex=\"0\"><code>// Paquete MassTransit.EntityFrameworkCore. Dentro de AddMassTransit:\nx.AddEntityFrameworkOutbox&lt;TiendaDb&gt;(o =&gt;\n{\n    o.UseSqlServer();\n    o.UseBusOutbox(); // Publish no envía todavía: anota en la base de datos\n});\n\n// En TiendaDb, dentro de OnModelCreating, las tablas que necesita:\nmodelBuilder.AddInboxStateEntity();\nmodelBuilder.AddOutboxMessageEntity();\nmodelBuilder.AddOutboxStateEntity();\n\n// En tu caso de uso, con TiendaDb e IPublishEndpoint inyectados:\ndb.Pedidos.Add(pedido);\nawait publicador.Publish(new PedidoCreado(pedido.Numero), ct);\nawait db.SaveChangesAsync(ct); // pedido y mensaje: los dos o ninguno</code></pre><p>Como los demás programas se enteran después, hay <strong>consistencia eventual</strong>: durante un momento el pedido existe y la factura todavía no.</p><p><strong>A favor:</strong> los programas no dependen de que el otro esté encendido y aguantan momentos de mucho trabajo. <strong>En contra:</strong> más piezas, retrasos, repetidos y errores más difíciles de seguir. <strong>Criterio:</strong> usa mensajes para lo que puede esperar; usa una llamada directa si necesitas la respuesta ahora mismo.</p><p>Si un consumidor falla una y otra vez, el mensaje termina en una cola de errores. Alguien debe vigilarla.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 220\" role=\"img\" aria-label=\"El consumidor recibe el mensaje. Si va bien termina. Si falla se reintenta, y si sigue fallando va a la cola de errores.\"><defs><marker id=\"f4-l5-d4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"30\" width=\"130\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"75\" y=\"66\" text-anchor=\"middle\">Mensaje</text><path d=\"M140 60H186\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d4)\"></path><rect x=\"190\" y=\"30\" width=\"170\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"275\" y=\"66\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Consumidor</text><path d=\"M360 60H436\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d4)\"></path><text x=\"398\" y=\"45\" text-anchor=\"middle\">bien</text><rect x=\"440\" y=\"30\" width=\"150\" height=\"60\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"515\" y=\"66\" text-anchor=\"middle\">Terminado</text><path d=\"M275 90V146\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l5-d4)\"></path><text x=\"285\" y=\"123\" text-anchor=\"start\">falla siempre</text><rect x=\"160\" y=\"150\" width=\"230\" height=\"60\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"275\" y=\"175\" text-anchor=\"middle\">cola de errores</text><text x=\"275\" y=\"197\" text-anchor=\"middle\">(alguien revisa)</text></g></svg><figcaption>Un mensaje que falla se reintenta; si sigue fallando, se aparta.</figcaption></figure>",
+   "analogy": "Una llamada telefónica exige que la otra persona conteste en ese momento. Una carta se deja en el buzón: el cartero la entrega cuando puede y tú sigues con tu día. La mensajería es el buzón de tus programas.",
+   "definition": "La mensajería permite que un programa deje un mensaje en un intermediario (broker) para que otro lo procese después, sin que los dos tengan que estar disponibles a la vez.",
+   "code": "using MassTransit;\nusing Microsoft.Extensions.DependencyInjection;\nusing Tienda;\nawait using var servicios = new ServiceCollection()\n    .AddMassTransit(x =>\n    {\n        x.AddConsumer<AvisarCliente>();\n        // En memoria, para practicar sin instalar un intermediario\n        x.UsingInMemory((contexto, cfg) => cfg.ConfigureEndpoints(contexto));\n    })\n    .BuildServiceProvider();\nvar bus = servicios.GetRequiredService<IBusControl>();\nawait bus.StartAsync();\nawait bus.Publish(new PedidoCreado(42)); // no espera al que lo recibe\nawait Task.Delay(1000);                  // damos tiempo a que llegue\nawait bus.StopAsync();\nnamespace Tienda\n{\n    public record PedidoCreado(int Numero); // el mensaje\n    public class AvisarCliente : IConsumer<PedidoCreado>\n    {\n        public Task Consume(ConsumeContext<PedidoCreado> contexto) =>\n            Console.Out.WriteLineAsync(\"Aviso del pedido \" + contexto.Message.Numero);\n    }\n}",
+   "output": "Aviso del pedido 42",
+   "warning": "Un mismo mensaje puede llegar más de una vez, por ejemplo tras un fallo y un reintento. Haz que tu consumidor sea idempotente: procesar dos veces debe dar el mismo resultado que una, sin cobrar dos veces.",
+   "diagram": "<svg viewBox=\"0 0 600 270\" role=\"img\" aria-label=\"Patrón Outbox. La aplicación guarda el pedido y el mensaje juntos en la base de datos. Un proceso de envío lee el mensaje y lo lleva al broker. El broker lo entrega a dos consumidores: correo y facturación.\"><defs><marker id=\"f4-l5-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"10\" y=\"30\" width=\"150\" height=\"60\" rx=\"8\"></rect><rect x=\"10\" y=\"160\" width=\"210\" height=\"90\" rx=\"8\" fill=\"var(--surface)\"></rect><rect x=\"260\" y=\"160\" width=\"110\" height=\"90\" rx=\"8\"></rect><rect x=\"440\" y=\"30\" width=\"150\" height=\"60\" rx=\"8\"></rect><rect x=\"440\" y=\"175\" width=\"150\" height=\"60\" rx=\"8\"></rect></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#f4-l5-flecha)\"><path d=\"M85 90V156\"></path><path d=\"M220 205H256\"></path><path d=\"M370 185L436 80\"></path><path d=\"M370 205H436\"></path></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"85\" y=\"66\">Aplicación</text><text x=\"115\" y=\"186\" font-weight=\"bold\">Base de datos</text><text x=\"115\" y=\"212\">pedido + mensaje</text><text x=\"115\" y=\"236\">(outbox)</text><text x=\"315\" y=\"212\">Broker</text><text x=\"515\" y=\"66\">Correo</text><text x=\"515\" y=\"211\">Facturación</text><text x=\"155\" y=\"126\">1. guarda junto</text><text x=\"238\" y=\"150\">2. envía</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Tras un reinicio del servicio de cobros, algunos clientes recibieron dos cargos. El broker volvió a entregar mensajes cuya confirmación no había llegado.",
+     "q": "¿Qué corrección aplicas?",
+     "options": [
+      "Cambiar de RabbitMQ a Azure Service Bus, que nunca repite ningún mensaje",
+      "Registrar la operación ya cobrada y no repetirla si el mensaje llega otra vez",
+      "Publicar cada mensaje dos veces y quedarse solamente con el que llegue en segundo lugar",
+      "Quitar la cola y confiar en que el consumidor esté siempre encendido"
+     ],
+     "answer": 1,
+     "why": "La entrega repetida es posible con cualquier broker, así que el consumidor debe ser idempotente: reconocer la operación y no cobrar de nuevo."
+    },
+    {
+     "type": "case",
+     "scenario": "Un usuario pulsa \"Iniciar sesión\". Tu API necesita que otro servicio le diga en ese momento si la contraseña es correcta para poder responder.",
+     "q": "¿Cómo comunicas los dos programas?",
+     "options": [
+      "Publicando un mensaje y respondiendo antes de conocer el resultado",
+      "Guardando la petición en un Outbox para validarla unas horas después",
+      "Con una llamada directa, porque la respuesta se necesita ahora mismo",
+      "Con consistencia eventual, permitiendo entrar y comprobando después"
+     ],
+     "answer": 2,
+     "why": "La mensajería es para lo que puede esperar. Aquí no se puede continuar sin la respuesta, y dejar entrar antes de comprobar sería inseguro."
+    },
+    {
+     "type": "choice",
+     "q": "Está configurado el Outbox de bus de MassTransit. ¿Qué ocurre con el mensaje de este código?",
+     "code": "db.Pedidos.Add(pedido);\nawait db.SaveChangesAsync(ct);\nawait publicador.Publish(new PedidoCreado(pedido.Numero), ct);\n// aquí termina el caso de uso",
+     "options": [
+      "Se envía al instante, porque el Outbox solo afecta a lo anterior al guardado",
+      "Se envía dos veces, una con el primer guardado y otra al publicar",
+      "Se guarda junto al pedido, porque el primer SaveChanges lo espera",
+      "No llega a enviarse, porque queda pendiente sin un guardado posterior"
+     ],
+     "answer": 3,
+     "why": "Con el Outbox, Publish solo anota el mensaje en el DbContext. Hay que publicar antes de SaveChanges para que pedido y mensaje entren juntos."
+    },
+    {
+     "type": "choice",
+     "q": "¿Qué puede salir mal con este código si no hay Outbox?",
+     "code": "await db.SaveChangesAsync(ct);      // guarda el pedido\nawait publicador.Publish(evento, ct); // avisa a los demás",
+     "options": [
+      "Si el programa cae entre ambas líneas, hay pedido pero nadie recibe el aviso",
+      "El aviso llega antes de que exista el pedido, porque Publish se ejecuta primero",
+      "El pedido se borra solo si Publish falla, porque ambas comparten transacción",
+      "No hay ningún riesgo, porque await garantiza que las dos líneas se completen"
+     ],
+     "answer": 0,
+     "why": "Son dos escrituras independientes. await ordena la espera, pero no convierte dos operaciones en una: ese es el problema de la doble escritura."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todos los efectos que debes esperar al pasar de llamadas directas a mensajería.",
+     "options": [
+      "Los datos de otros servicios pueden tardar un poco en actualizarse",
+      "Un mensaje podría entregarse más de una vez",
+      "El productor conoce al instante el resultado de cada consumidor",
+      "Un consumidor apagado puede procesar lo pendiente al volver",
+      "Los errores dejan de existir porque el broker lo reintenta todo"
+     ],
+     "answers": [
+      0,
+      1,
+      3
+     ],
+     "why": "Se gana independencia y se asumen retrasos y repetidos. El productor no espera resultados, y lo que falla siempre acaba en una cola de errores."
+    },
+    {
+     "type": "truefalse",
+     "q": "Con el patrón Outbox el consumidor ya no necesita protegerse de mensajes repetidos.",
+     "answer": false,
+     "reasons": [
+      "El Outbox impide que el mensaje salga mientras el consumidor está encendido",
+      "El envío puede reintentarse y el mismo mensaje puede llegar otra vez",
+      "El Outbox solo funciona en memoria y pierde todo al reiniciar"
+     ],
+     "reason": 1,
+     "why": "El Outbox asegura que el mensaje no se pierda, no que llegue una sola vez desde el punto de vista del consumidor."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Ordena el recorrido de un aviso con el patrón Outbox.",
+    "lines": [
+     "El caso de uso prepara el pedido y publica el aviso",
+     "Una sola transacción guarda el pedido y el aviso en la base de datos",
+     "El proceso de envío lee el aviso pendiente de la tabla",
+     "El broker recibe el aviso y lo deja en la cola",
+     "El consumidor toma el aviso y envía el correo"
+    ],
+    "why": "El aviso primero queda guardado junto al pedido; solo después puede leerse, llegar al broker y ser consumido."
+   }
+  },
+  {
+   "number": 6,
+   "key": "fase-4/leccion-6",
+   "title": "Microservicios vs monolito modular: API Gateway (YARP), Polly (retry, circuit breaker, timeout)",
+   "short": "Microservicios",
+   "icon": "grid",
+   "objectives": [
+    "Comparar un monolito modular con microservicios y elegir con criterio.",
+    "Entender qué hace un API Gateway y configurarlo con YARP.",
+    "Protegerte de fallos con Polly: retry, circuit breaker y timeout."
+   ],
+   "explanation": "<h3>Parte 1: monolito modular o microservicios</h3><p>Un <strong>monolito</strong> es una aplicación que se publica como un solo programa. Si por dentro está dividida en <strong>módulos</strong> (partes con fronteras claras, como Pedidos y Pagos), es un <strong>monolito modular</strong>.</p><p>Con <strong>microservicios</strong>, cada parte es un programa aparte, con sus propios datos, que se publica por separado y habla con las demás por la red.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Monolito modular: un programa con módulos Pedidos, Pagos y Usuarios. Microservicios: tres programas separados unidos por la red.\"><g fill=\"currentColor\" font-size=\"17\"><text x=\"140\" y=\"25\" text-anchor=\"middle\" font-weight=\"bold\">Monolito modular</text><text x=\"450\" y=\"25\" text-anchor=\"middle\" font-weight=\"bold\">Microservicios</text><path d=\"M20 40H260V240H20Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"></path><rect x=\"50\" y=\"55\" width=\"180\" height=\"45\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"140\" y=\"83.5\" text-anchor=\"middle\">Pedidos</text><rect x=\"50\" y=\"118\" width=\"180\" height=\"45\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"140\" y=\"146.5\" text-anchor=\"middle\">Pagos</text><rect x=\"50\" y=\"181\" width=\"180\" height=\"45\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"140\" y=\"209.5\" text-anchor=\"middle\">Usuarios</text><rect x=\"330\" y=\"45\" width=\"140\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"400\" y=\"78.5\" text-anchor=\"middle\">Pedidos</text><rect x=\"450\" y=\"125\" width=\"140\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"520\" y=\"158.5\" text-anchor=\"middle\">Pagos</text><rect x=\"330\" y=\"190\" width=\"140\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"400\" y=\"223.5\" text-anchor=\"middle\">Usuarios</text><path d=\"M470 75L520 121\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></path><path d=\"M520 180L470 215\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></path><path d=\"M390 100V190\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></path><text x=\"438\" y=\"150\" text-anchor=\"end\">red</text></g></svg><figcaption>A la izquierda se llaman dentro de un programa; a la derecha, por la red.</figcaption></figure><table><thead><tr><th scope=\"col\"> </th><th scope=\"col\">Monolito modular</th><th scope=\"col\">Microservicios</th></tr></thead><tbody><tr><th scope=\"row\">A favor</th><td>Simple de probar, publicar y depurar (buscar errores).</td><td>Cada equipo publica solo y cada parte crece por separado.</td></tr><tr><th scope=\"row\">En contra</th><td>Se publica todo junto; un fallo grave afecta a todo.</td><td>La red falla, hay datos repartidos y más que vigilar.</td></tr></tbody></table><p><strong>Criterio:</strong> empieza con un monolito modular. Pasa a microservicios cuando varios equipos se estorben o una parte necesite crecer o publicarse de forma muy distinta.</p><h3>API Gateway con YARP</h3><p>Un <strong>API Gateway</strong> (puerta de enlace) es la entrada única: recibe las peticiones y las reenvía al servicio que corresponde. Puede además comprobar quién eres o limitar el número de peticiones.</p><p><strong>YARP</strong> es una librería de Microsoft para construir uno en .NET:</p><pre tabindex=\"0\"><code>// Program.cs del API Gateway (paquete Yarp.ReverseProxy)\nvar builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddReverseProxy()\n    .LoadFromConfig(builder.Configuration.GetSection(&quot;ReverseProxy&quot;));\nvar app = builder.Build();\napp.MapReverseProxy();\napp.Run();</code></pre><p>Las rutas se escriben en <code>appsettings.json</code>, el archivo de ajustes. Está en formato <strong>JSON</strong>, una forma de escribir datos como texto. Un <strong>cluster</strong> es el grupo de direcciones que atienden un servicio:</p><pre tabindex=\"0\"><code>{\n  &quot;ReverseProxy&quot;: {\n    &quot;Routes&quot;: {\n      &quot;pedidos&quot;: {\n        &quot;ClusterId&quot;: &quot;servicio-pedidos&quot;,\n        &quot;Match&quot;: { &quot;Path&quot;: &quot;/pedidos/{**resto}&quot; }\n      }\n    },\n    &quot;Clusters&quot;: {\n      &quot;servicio-pedidos&quot;: {\n        &quot;Destinations&quot;: { &quot;uno&quot;: { &quot;Address&quot;: &quot;http://localhost:5001/&quot; } }\n      }\n    }\n  }\n}</code></pre><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"Una petición a /pedidos/7 llega al gateway y este la reenvía al servicio de pedidos en el puerto 5001.\"><defs><marker id=\"f4-l6-d2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"60\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"87.5\" text-anchor=\"middle\">Cliente pide</text><text x=\"90\" y=\"109.5\" text-anchor=\"middle\">/pedidos/7</text><path d=\"M170 92H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d2)\"></path><rect x=\"220\" y=\"60\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"87.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Gateway</text><text x=\"300\" y=\"109.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">¿/pedidos/...?</text><path d=\"M380 92H426\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d2)\"></path><rect x=\"430\" y=\"60\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"510\" y=\"87.5\" text-anchor=\"middle\">Pedidos</text><text x=\"510\" y=\"109.5\" text-anchor=\"middle\">puerto 5001</text><text x=\"300\" y=\"165\" text-anchor=\"middle\">ruta → cluster → dirección</text></g></svg><figcaption>La dirección que pides decide a qué servicio va.</figcaption></figure><p>Con esto, pedir <code>/pedidos/7</code> al gateway lo reenvía a <code>http://localhost:5001/pedidos/7</code> (<code>localhost</code> significa \"tu propia computadora\"). El gateway también es un punto crítico: si se cae, no entra nadie.</p><h3>Parte 2: resistir fallos con Polly</h3><p><strong>Resiliencia</strong> es seguir funcionando razonablemente cuando algo falla. <strong>Polly</strong> es la librería de .NET para eso. El ejemplo usa su versión 8 (<code>dotnet add package Polly.Core</code>).</p><ul><li><strong>Retry</strong> (reintento): vuelve a probar, esperando cada vez más. Sirve para fallos breves.</li><li><strong>Circuit breaker</strong> (cortacircuitos): si muchas llamadas fallan, \"abre\" y rechaza de inmediato durante un rato. Luego deja pasar una prueba; si va bien, se cierra.</li><li><strong>Timeout</strong> (tiempo límite): deja de esperar una respuesta que tarda demasiado. La tarea debe respetar el aviso de cancelación <code>ct</code>.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 180\" role=\"img\" aria-label=\"Línea de tiempo: intento 1 falla, espera 100 milisegundos, intento 2 falla, espera 200, intento 3 funciona.\"><defs><marker id=\"f4-l6-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"45\" width=\"120\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"70\" y=\"72.5\" text-anchor=\"middle\">Intento 1</text><text x=\"70\" y=\"94.5\" text-anchor=\"middle\">falla</text><path d=\"M130 77H226\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d3)\"></path><text x=\"178\" y=\"62\" text-anchor=\"middle\">100 ms</text><rect x=\"230\" y=\"45\" width=\"120\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"290\" y=\"72.5\" text-anchor=\"middle\">Intento 2</text><text x=\"290\" y=\"94.5\" text-anchor=\"middle\">falla</text><path d=\"M350 77H466\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d3)\"></path><text x=\"408\" y=\"62\" text-anchor=\"middle\">200 ms</text><rect x=\"470\" y=\"45\" width=\"120\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"530\" y=\"72.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Intento 3</text><text x=\"530\" y=\"94.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">funciona</text><path d=\"M10 145H586\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d3)\"></path><text x=\"300\" y=\"170\" text-anchor=\"middle\">tiempo</text></g></svg><figcaption>Cada espera es el doble de la anterior antes de volver a probar.</figcaption></figure><p>El orden importa: lo que añades primero envuelve a lo demás. Aquí cada intento tiene su propio límite de 2 segundos. En el ejemplo el cortacircuitos no llega a abrirse, porque exige al menos 10 llamadas en 30 segundos antes de decidir.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Cerrado deja pasar. Si fallan muchas pasa a abierto, que rechaza. Tras una espera pasa a medio abierto y prueba: si va bien se cierra y si falla se abre.\"><defs><marker id=\"f4-l6-d4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"30\" width=\"170\" height=\"70\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"95\" y=\"60\" text-anchor=\"middle\" font-weight=\"bold\">Cerrado</text><text x=\"95\" y=\"82\" text-anchor=\"middle\">deja pasar</text><path d=\"M180 50H416\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d4)\"></path><text x=\"298\" y=\"36\" text-anchor=\"middle\">muchos fallos</text><rect x=\"420\" y=\"30\" width=\"170\" height=\"70\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"505\" y=\"60\" text-anchor=\"middle\" font-weight=\"bold\" fill=\"var(--on-accent)\">Abierto</text><text x=\"505\" y=\"82\" text-anchor=\"middle\" fill=\"var(--on-accent)\">rechaza ya</text><path d=\"M505 100V176\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d4)\"></path><text x=\"495\" y=\"145\" text-anchor=\"end\">espera 15 s</text><rect x=\"420\" y=\"180\" width=\"170\" height=\"70\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"505\" y=\"210\" text-anchor=\"middle\" font-weight=\"bold\">Medio abierto</text><text x=\"505\" y=\"232\" text-anchor=\"middle\">prueba</text><path d=\"M420 215H95V104\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d4)\"></path><text x=\"250\" y=\"205\" text-anchor=\"middle\">va bien: cierra</text><text x=\"564\" y=\"145\" text-anchor=\"middle\">falla</text><path d=\"M530 180V104\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l6-d4)\"></path></g></svg><figcaption>El cortacircuitos tiene tres estados. Sigue las flechas.</figcaption></figure><p>Crea la política una vez y reutilízala: el cortacircuitos necesita recordar los fallos anteriores. Para llamadas web hay una opción ya preparada:</p><pre tabindex=\"0\"><code>// Paquete Microsoft.Extensions.Http.Resilience (usa Polly por dentro)\nbuilder.Services.AddHttpClient(&quot;pagos&quot;)\n    .AddStandardResilienceHandler(); // timeout, retry y circuit breaker listos</code></pre><p>Esa opción también reintenta las peticiones que cambian datos, salvo que la configures. Revísalo antes de usarla con pagos.</p>",
+   "analogy": "Un monolito modular es una tienda grande con secciones bien separadas. Los microservicios son varias tiendas pequeñas en calles distintas. El API Gateway es la recepción que te indica a cuál ir. Si una tienda no contesta, vuelves a llamar un par de veces; si sigue igual, dejas de insistir un rato.",
+   "definition": "Un monolito modular es un solo programa dividido en módulos; los microservicios son programas independientes que se comunican por la red y necesitan protegerse de sus fallos.",
+   "code": "using Polly;\nusing Polly.CircuitBreaker;\nusing Polly.Retry;\nvar intentos = 0;\nvar politica = new ResiliencePipelineBuilder()\n    .AddRetry(new RetryStrategyOptions      // retry: vuelve a intentar\n    {\n        MaxRetryAttempts = 3,\n        Delay = TimeSpan.FromMilliseconds(100),\n        BackoffType = DelayBackoffType.Exponential // 100, 200, 400 ms\n    })\n    .AddCircuitBreaker(new CircuitBreakerStrategyOptions\n    {\n        FailureRatio = 0.5, MinimumThroughput = 10, // corta si falla la mitad\n        BreakDuration = TimeSpan.FromSeconds(15)\n    })\n    .AddTimeout(TimeSpan.FromSeconds(2))    // límite para cada intento\n    .Build();\nvar respuesta = await politica.ExecuteAsync(async ct =>\n{\n    Console.WriteLine(\"Intento \" + ++intentos);\n    await Task.Delay(10, ct); // finge una llamada por la red\n    return intentos < 3 ? throw new HttpRequestException(\"Caído\") : \"Pago aceptado\";\n});\nConsole.WriteLine(respuesta);",
+   "output": "Intento 1\nIntento 2\nIntento 3\nPago aceptado",
+   "warning": "No reintentes a ciegas operaciones que cambian cosas, como cobrar. Si el primer intento sí llegó pero la respuesta se perdió, cobrarás dos veces. Reintenta solo lo idempotente (repetirlo no cambia el resultado) o usa una clave que identifique la operación.",
+   "diagram": "<svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"El cliente llama al API Gateway. El gateway reenvía al servicio de pedidos o al de pagos. Cada servicio tiene su propia base de datos.\"><defs><marker id=\"f4-l6-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"8\" y=\"95\" width=\"100\" height=\"60\" rx=\"8\"></rect><rect x=\"150\" y=\"95\" width=\"130\" height=\"60\" rx=\"8\" fill=\"var(--surface)\"></rect><rect x=\"330\" y=\"30\" width=\"110\" height=\"60\" rx=\"8\"></rect><rect x=\"330\" y=\"160\" width=\"110\" height=\"60\" rx=\"8\"></rect><rect x=\"480\" y=\"30\" width=\"112\" height=\"60\" rx=\"8\" fill=\"var(--surface)\"></rect><rect x=\"480\" y=\"160\" width=\"112\" height=\"60\" rx=\"8\" fill=\"var(--surface)\"></rect></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#f4-l6-flecha)\"><path d=\"M108 125H146\"></path><path d=\"M280 112L326 68\"></path><path d=\"M280 138L326 182\"></path><path d=\"M440 60H476\"></path><path d=\"M440 190H476\"></path></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"58\" y=\"131\">Cliente</text><text x=\"215\" y=\"121\" font-weight=\"bold\">Gateway</text><text x=\"215\" y=\"143\">(YARP)</text><text x=\"385\" y=\"66\">Pedidos</text><text x=\"385\" y=\"196\">Pagos</text><text x=\"536\" y=\"66\">Sus datos</text><text x=\"536\" y=\"196\">Sus datos</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Dos personas lanzarán en tres meses un sistema de reservas. No saben aún qué partes crecerán. Proponen ocho microservicios porque es lo moderno.",
+     "q": "¿Qué recomiendas?",
+     "options": [
+      "Ocho microservicios, porque separar después un programa es imposible",
+      "Dos microservicios por persona, para repartir bien el trabajo de red",
+      "Un monolito modular, extrayendo servicios cuando aparezca una necesidad",
+      "Un monolito sin módulos, porque las fronteras solo sirven entre servicios"
+     ],
+     "answer": 2,
+     "why": "Un equipo pequeño no puede pagar la red, los datos repartidos y la vigilancia. Los módulos bien separados dejan abierta la puerta a extraerlos."
+    },
+    {
+     "type": "case",
+     "scenario": "Tu servicio cobra con un proveedor externo. A veces la respuesta se pierde aunque el cobro sí se hizo. Alguien propone añadir tres reintentos automáticos.",
+     "q": "¿Qué haces antes de activarlos?",
+     "options": [
+      "Asegurar que cada cobro lleve una clave que el proveedor reconozca si se repite",
+      "Subir bastante el número de reintentos, para que alguno de ellos reciba por fin la respuesta",
+      "Quitar el timeout, para que la primera llamada espere todo lo necesario",
+      "Poner un API Gateway delante, porque este evita los cobros duplicados"
+     ],
+     "answer": 0,
+     "why": "Reintentar algo que cambia datos duplica el efecto salvo que la operación sea idempotente. Esperar más o añadir un gateway no lo resuelve."
+    },
+    {
+     "type": "choice",
+     "q": "El proveedor tarda 3 segundos en cada intento. ¿Qué efecto tiene este orden?",
+     "code": "new ResiliencePipelineBuilder()\n    .AddTimeout(TimeSpan.FromSeconds(2))\n    .AddRetry(new RetryStrategyOptions { MaxRetryAttempts = 3 })\n    .Build();",
+     "options": [
+      "Cada uno de los cuatro intentos tiene sus propios 2 segundos de margen para responder",
+      "El límite de 2 segundos envuelve a todos los intentos juntos, no a cada uno",
+      "El retry anula al timeout y se espera a que responda el primer intento",
+      "El timeout solo se aplica al último intento, cuando ya no quedan más"
+     ],
+     "answer": 1,
+     "why": "Lo que se añade primero envuelve a lo demás. Aquí todo, reintentos incluidos, comparte un único límite. Para un límite por intento, el timeout va después del retry."
+    },
+    {
+     "type": "choice",
+     "q": "El gateway usa esta única ruta. ¿Qué pasa con una petición GET /pagos/7?",
+     "code": "\"Routes\": {\n  \"pedidos\": {\n    \"ClusterId\": \"servicio-pedidos\",\n    \"Match\": { \"Path\": \"/pedidos/{**resto}\" }\n  }\n}",
+     "options": [
+      "Se reenvía a servicio-pedidos, porque es el único cluster que existe",
+      "Se reenvía a servicio-pedidos cambiando antes /pagos por /pedidos",
+      "El gateway crea un cluster de pagos a partir del nombre de la dirección",
+      "No coincide con la ruta, así que el gateway no la reenvía a ese servicio"
+     ],
+     "answer": 3,
+     "why": "Cada ruta solo atiende lo que encaja con su Path. Para los pagos falta otra ruta y su cluster."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todas las afirmaciones correctas sobre un circuit breaker.",
+     "options": [
+      "Mientras está abierto rechaza las llamadas sin contactar al servicio",
+      "Tras la pausa deja pasar una prueba para ver si el servicio volvió",
+      "Repite la llamada fallida hasta que el servicio responda",
+      "Conviene crear uno nuevo en cada petición para empezar limpio",
+      "Necesita recordar fallos anteriores, por eso se reutiliza"
+     ],
+     "answers": [
+      0,
+      1,
+      4
+     ],
+     "why": "Repetir es tarea del retry. Un cortacircuitos nuevo en cada petición no recuerda nada y nunca llegaría a abrirse."
+    },
+    {
+     "type": "truefalse",
+     "q": "Dividir un monolito en microservicios hace que el sistema falle menos por sí solo.",
+     "answer": false,
+     "reasons": [
+      "Aparecen llamadas por red que pueden fallar y hay que protegerlas",
+      "Los microservicios no permiten usar reintentos ni tiempos límite",
+      "Un fallo en un microservicio siempre apaga a todos los demás"
+     ],
+     "reason": 0,
+     "why": "Separar puede aislar fallos si se diseña para ello, pero añade la red como nueva fuente de problemas."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "Con Polly 8, ¿qué escribe este programa? Escribe la salida exacta.",
+    "code": "using Polly;\nusing Polly.Retry;\n\nvar politica = new ResiliencePipelineBuilder()\n    .AddRetry(new RetryStrategyOptions\n    {\n        MaxRetryAttempts = 2,\n        Delay = TimeSpan.FromMilliseconds(10)\n    })\n    .Build();\nvar n = 0;\ntry\n{\n    politica.Execute(() =>\n    {\n        Console.WriteLine(\"Intento \" + ++n);\n        throw new HttpRequestException();\n    });\n}\ncatch (HttpRequestException)\n{\n    Console.WriteLine(\"Fallo tras \" + n);\n}",
+    "answer": "Intento 1\nIntento 2\nIntento 3\nFallo tras 3",
+    "why": "MaxRetryAttempts cuenta los reintentos, no la llamada inicial: 1 + 2 = 3. Cuando se agotan, la excepción llega al código que llamó."
+   }
+  },
+  {
+   "number": 7,
+   "key": "fase-4/leccion-7",
+   "title": "Background jobs: BackgroundService, Hangfire o Quartz",
+   "short": "Tareas en segundo plano",
+   "icon": "clock",
+   "objectives": [
+    "Entender para qué sirve un trabajo en segundo plano.",
+    "Escribir uno sencillo con BackgroundService.",
+    "Saber cuándo conviene Hangfire o Quartz."
+   ],
+   "explanation": "<h3>Qué es</h3><p>Cuando alguien usa tu web, envía una <strong>petición</strong> y espera la respuesta. Si dentro de ella generas un informe de un minuto, la persona espera un minuto.</p><p>Un <strong>background job</strong> (trabajo en segundo plano) hace ese trabajo aparte: enviar correos, generar informes, borrar archivos viejos.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Sin segundo plano la persona espera todo el informe. Con segundo plano recibe respuesta enseguida y el informe se hace después.\"><defs><marker id=\"f4-l7-d1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><text x=\"10\" y=\"25\" text-anchor=\"start\" font-weight=\"bold\">Todo en la petición</text><rect x=\"10\" y=\"40\" width=\"120\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"70\" y=\"73.5\" text-anchor=\"middle\">pide</text><rect x=\"130\" y=\"40\" width=\"340\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"300\" y=\"73.5\" text-anchor=\"middle\">genera informe (1 min)</text><rect x=\"470\" y=\"40\" width=\"120\" height=\"55\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"530\" y=\"73.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">respuesta</text><text x=\"10\" y=\"145\" text-anchor=\"start\" font-weight=\"bold\">En segundo plano</text><rect x=\"10\" y=\"160\" width=\"120\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"70\" y=\"193.5\" text-anchor=\"middle\">pide</text><rect x=\"130\" y=\"160\" width=\"120\" height=\"55\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"190\" y=\"193.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">respuesta</text><path d=\"M70 215V235H276\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l7-d1)\"></path><rect x=\"280\" y=\"208\" width=\"310\" height=\"50\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"435\" y=\"239\" text-anchor=\"middle\">informe, aparte</text></g></svg><figcaption>Mira cuánto espera la persona en cada caso.</figcaption></figure><h3>Parte 1: BackgroundService</h3><p><strong>BackgroundService</strong> es una clase incluida en .NET. Heredas de ella (tomas sus capacidades) y escribes el trabajo en <code>ExecuteAsync</code>. La aplicación la arranca y le avisa cuando debe parar mediante un <code>CancellationToken</code> (señal de cancelación).</p><p>El ejemplo necesita el paquete <code>Microsoft.Extensions.Hosting</code>. En una aplicación web ya viene incluido.</p><p>Si tu tarea usa la base de datos, hay un detalle. En .NET, el objeto que habla con la base de datos se llama <code>DbContext</code> y está pensado para vivir poco. Por eso se crea un <strong>ámbito</strong> (scope): un espacio temporal cuyos objetos se desechan al cerrarlo.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"El servicio vive siempre. En cada vuelta crea un ámbito con un DbContext nuevo y lo desecha al terminar.\"><g fill=\"currentColor\" font-size=\"17\"><path d=\"M10 10H590V200H10Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"></path><text x=\"300\" y=\"40\" text-anchor=\"middle\" font-weight=\"bold\">BackgroundService (vive siempre)</text><rect x=\"30\" y=\"65\" width=\"160\" height=\"115\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"110\" y=\"106.5\" text-anchor=\"middle\">Vuelta 1</text><text x=\"110\" y=\"128.5\" text-anchor=\"middle\">DbContext nuevo</text><text x=\"110\" y=\"150.5\" text-anchor=\"middle\">y se desecha</text><rect x=\"220\" y=\"65\" width=\"160\" height=\"115\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"106.5\" text-anchor=\"middle\">Vuelta 2</text><text x=\"300\" y=\"128.5\" text-anchor=\"middle\">DbContext nuevo</text><text x=\"300\" y=\"150.5\" text-anchor=\"middle\">y se desecha</text><rect x=\"410\" y=\"65\" width=\"160\" height=\"115\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"490\" y=\"106.5\" text-anchor=\"middle\">Vuelta 3</text><text x=\"490\" y=\"128.5\" text-anchor=\"middle\">DbContext nuevo</text><text x=\"490\" y=\"150.5\" text-anchor=\"middle\">y se desecha</text></g></svg><figcaption>Cada vuelta abre un ámbito, trabaja y lo cierra.</figcaption></figure><pre tabindex=\"0\"><code>// Un BackgroundService vive tanto como la aplicación.\n// Para usar algo &quot;por petición&quot; (como DbContext), crea un ámbito:\npublic class Limpieza(IServiceScopeFactory fabrica) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken detener)\n    {\n        using var reloj = new PeriodicTimer(TimeSpan.FromHours(1));\n        while (await reloj.WaitForNextTickAsync(detener))\n        {\n            using var ambito = fabrica.CreateScope();\n            var db = ambito.ServiceProvider.GetRequiredService&lt;TiendaDb&gt;();\n            // ... usar db\n        }\n    }\n}</code></pre><h3>Parte 2: Hangfire y Quartz</h3><p>Un BackgroundService no guarda trabajos pendientes. Para eso hay librerías.</p><p><strong>Hangfire</strong> guarda cada trabajo en una base de datos (así no se pierde; eso se llama persistencia), lo reintenta si falla y ofrece un panel web:</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 220\" role=\"img\" aria-label=\"El trabajo se guarda en la base de datos, se ejecuta, y si falla vuelve a la espera para reintentarse. Si sale bien queda hecho.\"><defs><marker id=\"f4-l7-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"40\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"67.5\" text-anchor=\"middle\">Guardado en</text><text x=\"90\" y=\"89.5\" text-anchor=\"middle\">la base</text><path d=\"M170 72H216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l7-d3)\"></path><rect x=\"220\" y=\"40\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"78.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Ejecutando</text><path d=\"M380 72H436\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l7-d3)\"></path><rect x=\"440\" y=\"40\" width=\"150\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"515\" y=\"78.5\" text-anchor=\"middle\">Hecho</text><text x=\"408\" y=\"55\" text-anchor=\"middle\">bien</text><path d=\"M300 105V170H90V109\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l7-d3)\"></path><text x=\"200\" y=\"195\" text-anchor=\"middle\">falla: se reintenta</text></g></svg><figcaption>El trabajo queda anotado hasta que sale bien o se agotan los intentos.</figcaption></figure><pre tabindex=\"0\"><code>// Paquetes Hangfire.AspNetCore y Hangfire.SqlServer\nbuilder.Services.AddHangfire(cfg =&gt; cfg.UseSqlServerStorage(cadenaDeConexion));\nbuilder.Services.AddHangfireServer(); // el que ejecuta los trabajos\nvar app = builder.Build();\napp.UseHangfireDashboard(&quot;/hangfire&quot;); // panel web para vigilarlos\n\n// Lo antes posible\napp.MapPost(&quot;/pagar&quot;, (IBackgroundJobClient jobs) =&gt;\n    jobs.Enqueue&lt;Correo&gt;(c =&gt; c.EnviarRecibo(42)));\n\n// Cada día a las 02:00 (UTC, la hora universal de referencia)\nvar periodicos = app.Services.GetRequiredService&lt;IRecurringJobManager&gt;();\nperiodicos.AddOrUpdate&lt;Informes&gt;(&quot;informe-diario&quot;, i =&gt; i.Generar(), Cron.Daily(2));</code></pre><p><strong>Cron</strong> es una forma corta de escribir horarios. El panel de Hangfire, por defecto, solo se abre desde la misma computadora. Si lo publicas, protégelo con autorización.</p><p><strong>Quartz</strong> (Quartz.NET) se centra en horarios detallados, como \"el último viernes de cada mes\":</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"La expresión 0 0 2 asterisco asterisco interrogación significa segundo 0, minuto 0, hora 2, cualquier día del mes, cualquier mes y sin fijar el día de la semana.\"><g fill=\"currentColor\" font-size=\"17\"><rect x=\"12\" y=\"20\" width=\"88\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"56\" y=\"53.5\" text-anchor=\"middle\">0</text><rect x=\"109\" y=\"20\" width=\"88\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"153\" y=\"53.5\" text-anchor=\"middle\">0</text><rect x=\"206\" y=\"20\" width=\"88\" height=\"55\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"250\" y=\"53.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">2</text><rect x=\"303\" y=\"20\" width=\"88\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"347\" y=\"53.5\" text-anchor=\"middle\">*</text><rect x=\"400\" y=\"20\" width=\"88\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"444\" y=\"53.5\" text-anchor=\"middle\">*</text><rect x=\"497\" y=\"20\" width=\"88\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"541\" y=\"53.5\" text-anchor=\"middle\">?</text><text x=\"56\" y=\"105\" text-anchor=\"middle\">segundo</text><text x=\"153\" y=\"105\" text-anchor=\"middle\">minuto</text><text x=\"250\" y=\"105\" text-anchor=\"middle\">hora</text><text x=\"347\" y=\"105\" text-anchor=\"middle\">día</text><text x=\"444\" y=\"105\" text-anchor=\"middle\">mes</text><text x=\"541\" y=\"105\" text-anchor=\"middle\">día sem.</text><text x=\"300\" y=\"155\" text-anchor=\"middle\">Resultado: todos los días a las 02:00</text></g></svg><figcaption>En la expresión de Quartz, cada posición es una parte del horario.</figcaption></figure><pre tabindex=\"0\"><code>// Paquete Quartz.Extensions.Hosting\nbuilder.Services.AddQuartz(q =&gt;\n{\n    var clave = new JobKey(&quot;informe-diario&quot;);\n    q.AddJob&lt;InformeDiario&gt;(o =&gt; o.WithIdentity(clave));\n    q.AddTrigger(o =&gt; o.ForJob(clave)\n        .WithCronSchedule(&quot;0 0 2 * * ?&quot;)); // segundos, minutos, hora...\n});\nbuilder.Services.AddQuartzHostedService(o =&gt; o.WaitForJobsToComplete = true);\n\npublic class InformeDiario : IJob\n{\n    public Task Execute(IJobExecutionContext contexto)\n    {\n        Console.WriteLine(&quot;Generando informe&quot;);\n        return Task.CompletedTask;\n    }\n}</code></pre><p>Por defecto Quartz guarda en memoria; para conservar los trabajos hay que configurar su almacenamiento en base de datos.</p><h3>Cómo elegir</h3><table><thead><tr><th scope=\"col\">Opción</th><th scope=\"col\">A favor</th><th scope=\"col\">En contra</th><th scope=\"col\">Úsala para</th></tr></thead><tbody><tr><th scope=\"row\">BackgroundService</th><td>Sin instalar nada en una web.</td><td>Reintentos e historial a tu cargo.</td><td>Tareas simples y repetidas.</td></tr><tr><th scope=\"row\">Hangfire</th><td>Persistencia, reintentos y panel.</td><td>Necesita almacenamiento; revisa su licencia para funciones de pago.</td><td>Trabajos que no deben perderse.</td></tr><tr><th scope=\"row\">Quartz</th><td>Horarios muy flexibles.</td><td>Más configuración; sin panel propio.</td><td>Calendarios complejos.</td></tr></tbody></table><p>En todos, escribe el trabajo de forma que repetirlo no cause daño. Y si ejecutas varias copias de tu aplicación, cada BackgroundService correrá en todas.</p>",
+   "analogy": "En una panadería te cobran y te entregan el pan al momento. El inventario se cuenta después, cuando no hay fila. El trabajo en segundo plano es ese conteo: se hace sin dejar al cliente esperando.",
+   "definition": "Un background job es una tarea que se ejecuta fuera de la petición del usuario, ya sea lo antes posible, más tarde o de forma repetida.",
+   "code": "using Microsoft.Extensions.DependencyInjection;\nusing Microsoft.Extensions.Hosting;\nusing Microsoft.Extensions.Logging;\nvar builder = Host.CreateApplicationBuilder(args);\nbuilder.Logging.ClearProviders(); // oculta los mensajes de arranque\nbuilder.Services.AddHostedService<Recordatorios>();\nawait builder.Build().RunAsync();\npublic class Recordatorios(IHostApplicationLifetime app) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken detener)\n    {\n        using var reloj = new PeriodicTimer(TimeSpan.FromSeconds(1));\n        var vuelta = 0;\n        while (await reloj.WaitForNextTickAsync(detener)) // espera sin bloquear\n        {\n            Console.WriteLine(\"Revisando pagos pendientes, vuelta \" + ++vuelta);\n            if (vuelta == 3)\n            {\n                app.StopApplication(); // solo para que el ejemplo termine\n                break;\n            }\n        }\n    }\n}",
+   "output": "Revisando pagos pendientes, vuelta 1\nRevisando pagos pendientes, vuelta 2\nRevisando pagos pendientes, vuelta 3",
+   "warning": "Desde .NET 6, si una excepción (un error) se escapa de ExecuteAsync, por defecto se detiene toda la aplicación. Pon try/catch dentro del bucle, anota el error y continúa con la siguiente vuelta.",
+   "diagram": "<svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"El usuario hace una petición. La aplicación responde enseguida y anota un trabajo en un almacén. Un ejecutor lo toma después y, si falla, lo reintenta.\"><defs><marker id=\"f4-l7-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"10\" y=\"40\" width=\"100\" height=\"60\" rx=\"8\"></rect><rect x=\"170\" y=\"40\" width=\"120\" height=\"60\" rx=\"8\"></rect><rect x=\"340\" y=\"40\" width=\"100\" height=\"60\" rx=\"8\" fill=\"var(--surface)\"></rect><rect x=\"490\" y=\"40\" width=\"100\" height=\"60\" rx=\"8\"></rect></g><g stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#f4-l7-flecha)\"><path d=\"M110 56H166\"></path><path d=\"M170 84H114\"></path><path d=\"M290 70H336\"></path><path d=\"M440 70H486\"></path><path d=\"M540 100V145H390V104\"></path></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"60\" y=\"76\">Usuario</text><text x=\"230\" y=\"76\">Aplicación</text><text x=\"390\" y=\"76\">Almacén</text><text x=\"540\" y=\"76\">Ejecutor</text><text x=\"138\" y=\"125\">responde ya</text><text x=\"465\" y=\"170\">reintenta si falla</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Al registrarse, tu web envía un correo dentro de la misma petición. El proveedor de correo a veces tarda 30 segundos o falla, y los correos no deben perderse aunque reinicies la aplicación.",
+     "q": "¿Qué solución eliges?",
+     "options": [
+      "Lanzar una Task sin esperarla y dejar que termine cuando pueda",
+      "Encolar el envío en Hangfire, que lo guarda y lo reintenta si falla",
+      "Meter los correos en una lista en memoria que lea un BackgroundService",
+      "Subir el tiempo límite de la petición para que el usuario espere más"
+     ],
+     "answer": 1,
+     "why": "Hace falta responder rápido y además persistir el trabajo. Una Task suelta o una lista en memoria se pierden al reiniciar."
+    },
+    {
+     "type": "case",
+     "scenario": "Un BackgroundService envía cada noche los recordatorios de pago. Desde que la aplicación corre en tres servidores, cada cliente recibe tres correos.",
+     "q": "¿Cuál es la explicación y el arreglo?",
+     "options": [
+      "El reloj falla en la nube; hay que usar Task.Delay en lugar de PeriodicTimer",
+      "El correo se reintenta solo; hay que quitar el try/catch de cada vuelta",
+      "Cada servidor ejecuta su copia; hay que coordinar el trabajo con un almacén común",
+      "Falta crear un ámbito; con CreateScope los tres servidores se ponen de acuerdo entre sí"
+     ],
+     "answer": 2,
+     "why": "Cada instancia arranca su propio BackgroundService. Un programador de trabajos con almacenamiento compartido, o un registro de lo ya enviado, evita repetirlo."
+    },
+    {
+     "type": "choice",
+     "q": "Con la configuración por defecto, ¿qué pasa si la primera llamada a Procesar lanza una excepción?",
+     "code": "protected override async Task ExecuteAsync(CancellationToken detener)\n{\n    using var reloj = new PeriodicTimer(TimeSpan.FromMinutes(1));\n    while (await reloj.WaitForNextTickAsync(detener))\n    {\n        await Procesar(detener);\n    }\n}",
+     "options": [
+      "Se salta esa vuelta y el reloj vuelve a llamar al minuto siguiente",
+      "La excepción se ignora porque ocurre fuera de una petición web",
+      "Se reintenta de inmediato hasta que Procesar termine sin errores",
+      "La excepción sale de ExecuteAsync y se detiene toda la aplicación"
+     ],
+     "answer": 3,
+     "why": "No hay try/catch dentro del bucle. Desde .NET 6 un error que escapa del servicio detiene la aplicación por defecto."
+    },
+    {
+     "type": "choice",
+     "q": "Tu negocio está en una zona con 4 horas menos que UTC. ¿A qué hora local corre este trabajo de Hangfire?",
+     "code": "periodicos.AddOrUpdate<Informes>(\"cierre\", i => i.Generar(), Cron.Daily(2));",
+     "options": [
+      "A las 22:00 del día anterior, porque las 02:00 se toman en UTC",
+      "A las 02:00 locales, porque Hangfire usa la zona de cada usuario",
+      "A las 06:00 locales, porque se suman las cuatro horas de diferencia",
+      "Cada dos horas, porque el número indica el intervalo de repetición"
+     ],
+     "answer": 0,
+     "why": "Si no indicas zona horaria, la hora se interpreta en UTC. Las 02:00 UTC son las 22:00 en una zona cuatro horas por detrás."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todos los defectos o riesgos reales de este servicio registrado con AddHostedService.",
+     "code": "public class Limpieza(TiendaDb db) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken detener)\n    {\n        while (true)\n        {\n            await db.Borrar();\n            await Task.Delay(TimeSpan.FromHours(1));\n        }\n    }\n}",
+     "options": [
+      "Retiene un DbContext, de vida corta, dentro de un servicio de vida larga",
+      "No atiende la señal de parada al repetir ni al esperar",
+      "Task.Delay bloquea un hilo durante una hora completa",
+      "Un error al borrar puede detener la aplicación entera",
+      "Un BackgroundService no puede usar await dentro de un bucle"
+     ],
+     "answers": [
+      0,
+      1,
+      3
+     ],
+     "why": "Falta crear un ámbito, pasar el CancellationToken y capturar errores. Task.Delay con await espera sin bloquear hilos."
+    },
+    {
+     "type": "truefalse",
+     "q": "Como Hangfire reintenta los trabajos fallidos, conviene escribirlos para que repetirlos no cause daño.",
+     "answer": true,
+     "reasons": [
+      "Porque Hangfire ejecuta siempre cada trabajo dos veces para comprobarlo",
+      "Porque un trabajo puede haber hecho parte de su efecto antes de fallar",
+      "Porque los trabajos repetidos se borran de la base antes de ejecutarse"
+     ],
+     "reason": 1,
+     "why": "Si envía el correo y luego falla al anotar el envío, el reintento lo mandaría otra vez. La idempotencia protege ese caso."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Escribe la salida exacta.",
+    "code": "using var reloj = new PeriodicTimer(TimeSpan.FromMilliseconds(20));\nvar vuelta = 0;\nwhile (await reloj.WaitForNextTickAsync())\n{\n    vuelta++;\n    try\n    {\n        if (vuelta == 2) throw new InvalidOperationException();\n        Console.WriteLine(\"hecho \" + vuelta);\n    }\n    catch (InvalidOperationException)\n    {\n        Console.WriteLine(\"error \" + vuelta);\n    }\n    if (vuelta == 3) break;\n}\nConsole.WriteLine(\"fin\");",
+    "answer": "hecho 1\nerror 2\nhecho 3\nfin",
+    "why": "El try/catch está dentro del bucle, así que el error de la segunda vuelta no detiene las siguientes."
+   }
+  },
+  {
+   "number": 8,
+   "key": "fase-4/leccion-8",
+   "title": "Tiempo real: SignalR",
+   "short": "Tiempo real",
+   "icon": "signal",
+   "objectives": [
+    "Explicar la diferencia entre preguntar cada rato y recibir un aviso al instante.",
+    "Crear un hub de SignalR y enviar mensajes a un grupo.",
+    "Conocer qué hacer cuando la conexión se corta y cuando hay varios servidores."
+   ],
+   "explanation": "<h3>El problema</h3><p>En la web normal, el <strong>cliente</strong> (tu navegador) pregunta y el <strong>servidor</strong> (el programa que atiende) responde. El servidor no habla primero.</p><p>Para un chat o el estado de un envío, podrías preguntar cada dos segundos (se llama <strong>polling</strong>). Casi siempre la respuesta es \"nada nuevo\".</p><p><strong>Tiempo real</strong> significa que el aviso llega casi al instante.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Con polling el navegador pregunta tres veces y solo la última trae novedad. Con SignalR la conexión queda abierta y el servidor avisa una vez.\"><defs><marker id=\"f4-l8-d1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><text x=\"10\" y=\"25\" text-anchor=\"start\" font-weight=\"bold\">Polling: preguntar</text><rect x=\"10\" y=\"40\" width=\"180\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"100\" y=\"73.5\" text-anchor=\"middle\">¿algo? no</text><rect x=\"210\" y=\"40\" width=\"180\" height=\"55\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"300\" y=\"73.5\" text-anchor=\"middle\">¿algo? no</text><rect x=\"410\" y=\"40\" width=\"180\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"500\" y=\"73.5\" text-anchor=\"middle\">¿algo? ¡sí!</text><text x=\"10\" y=\"150\" text-anchor=\"start\" font-weight=\"bold\">SignalR: esperar el aviso</text><rect x=\"10\" y=\"170\" width=\"130\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"75\" y=\"208.5\" text-anchor=\"middle\">conectar</text><path d=\"M140 202H430\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></path><text x=\"285\" y=\"190\" text-anchor=\"middle\">conexión abierta</text><path d=\"M430 202H456\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d1)\"></path><rect x=\"460\" y=\"170\" width=\"130\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"525\" y=\"197.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">aviso:</text><text x=\"525\" y=\"219.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Enviado</text></g></svg><figcaption>Arriba hay muchas preguntas inútiles; abajo, un solo aviso.</figcaption></figure><h3>Cómo lo hace SignalR</h3><p>SignalR usa <strong>WebSockets</strong> cuando se puede: una conexión que queda abierta y permite hablar en ambos sentidos. Si no está disponible, usa otras técnicas automáticamente: <strong>Server-Sent Events</strong> (el servidor va enviando avisos por una respuesta que no se cierra) o <strong>long polling</strong> (el cliente pregunta y el servidor tarda en contestar hasta que hay novedades).</p><ul><li><strong>Hub</strong> (centro de conexiones): la clase del servidor que los clientes llaman.</li><li><strong>ConnectionId</strong>: el identificador de cada conexión.</li><li><strong>Grupo</strong>: varias conexiones que reciben lo mismo.</li><li><strong>IHubContext</strong>: permite enviar mensajes desde fuera del hub, por ejemplo tras guardar un cambio.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"El navegador llama a Seguir 7 y entra al grupo pedido-7. Más tarde la API usa IHubContext para avisar a ese grupo.\"><defs><marker id=\"f4-l8-d2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"40\" width=\"160\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"90\" y=\"78.5\" text-anchor=\"middle\">Navegador</text><path d=\"M170 72H406\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d2)\"></path><text x=\"290\" y=\"58\" text-anchor=\"middle\">1. Seguir(7)</text><rect x=\"410\" y=\"40\" width=\"180\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"500\" y=\"67.5\" text-anchor=\"middle\">Hub: entra en</text><text x=\"500\" y=\"89.5\" text-anchor=\"middle\">pedido-7</text><rect x=\"410\" y=\"180\" width=\"180\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"500\" y=\"207.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">API usa</text><text x=\"500\" y=\"229.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">IHubContext</text><text x=\"400\" y=\"217\" text-anchor=\"end\">2. se envía</text><path d=\"M500 180V150H90V109\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d2)\"></path><text x=\"290\" y=\"140\" text-anchor=\"middle\">3. EstadoCambiado</text></g></svg><figcaption>Sigue los números: primero se une al grupo y después llega el aviso.</figcaption></figure><p><code>Clients.All</code> envía a todos, <code>Clients.Caller</code> (dentro del hub) a quien llamó, <code>Clients.Group</code> a un grupo y <code>Clients.User</code> a un usuario que inició sesión.</p><h3>La parte del navegador</h3><p>Este archivo usa HTML y JavaScript, los lenguajes de las páginas web:</p><pre tabindex=\"0\"><code>&lt;!-- wwwroot/index.html --&gt;\n&lt;p id=&quot;estado&quot;&gt;Pendiente&lt;/p&gt;\n&lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js&quot;&gt;&lt;\\/script&gt;\n&lt;script&gt;\n  const conexion = new signalR.HubConnectionBuilder()\n    .withUrl(&#39;/hubs/pedidos&#39;)\n    .withAutomaticReconnect() // reintenta si se corta\n    .build();\n\n  conexion.on(&#39;EstadoCambiado&#39;, (estado) =&gt; {\n    document.querySelector(&#39;#estado&#39;).textContent = estado;\n  });\n\n  // Al reconectar hay que volver a unirse al grupo\n  conexion.onreconnected(() =&gt; conexion.invoke(&#39;Seguir&#39;, 7));\n\n  conexion.start().then(() =&gt; conexion.invoke(&#39;Seguir&#39;, 7));\n&lt;\\/script&gt;</code></pre><h3>Probarlo</h3><p>Crea el proyecto con <code>dotnet new web</code>, copia el ejemplo en <code>Program.cs</code> y la página en <code>wwwroot/index.html</code>. Ejecuta con <code>dotnet run --urls http://localhost:5000</code> y abre esa dirección. En otra terminal (la ventana donde escribes comandos), usa <code>curl</code>, un programa que hace peticiones. <code>POST</code> es el tipo de petición que pide hacer un cambio:</p><pre tabindex=\"0\"><code>curl.exe -X POST http://localhost:5000/pedidos/7/enviar</code></pre><p>El texto de la página cambia de \"Pendiente\" a \"Enviado\" sin recargar.</p><h3>Cortes y varios servidores</h3><p>SignalR no guarda los mensajes. Guarda el estado en tu base de datos y, al reconectar, vuelve a consultarlo. Los grupos tampoco sobreviven a una reconexión: hay que unirse de nuevo.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"La conexión se corta, se reconecta, se vuelve a unir al grupo y se consulta el estado actual.\"><defs><marker id=\"f4-l8-d3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"10\" y=\"55\" width=\"120\" height=\"65\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\" stroke-dasharray=\"7 6\"></rect><text x=\"70\" y=\"93.5\" text-anchor=\"middle\">Se corta</text><path d=\"M130 87H156\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d3)\"></path><rect x=\"160\" y=\"55\" width=\"130\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"225\" y=\"82.5\" text-anchor=\"middle\">Vuelve a</text><text x=\"225\" y=\"104.5\" text-anchor=\"middle\">conectar</text><path d=\"M290 87H316\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d3)\"></path><rect x=\"320\" y=\"55\" width=\"120\" height=\"65\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"380\" y=\"82.5\" text-anchor=\"middle\">Seguir(7)</text><text x=\"380\" y=\"104.5\" text-anchor=\"middle\">otra vez</text><path d=\"M440 87H466\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d3)\"></path><rect x=\"470\" y=\"55\" width=\"120\" height=\"65\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"530\" y=\"82.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Consultar</text><text x=\"530\" y=\"104.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">estado</text><text x=\"300\" y=\"165\" text-anchor=\"middle\">lo que pasó durante el corte no se repite</text></g></svg><figcaption>Volver a conectarse no basta: hay que unirse otra vez y pedir el estado.</figcaption></figure><p>Con varios servidores, cada uno solo conoce sus propias conexiones. Se usa un <strong>backplane</strong> (un puente común, por ejemplo Redis, una base de datos en memoria) o Azure SignalR Service, un servicio en la nube de Microsoft.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Dos servidores, cada uno con sus navegadores, unidos por un backplane que reparte los mensajes entre ellos.\"><defs><marker id=\"f4-l8-d4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"></path></marker></defs><g fill=\"currentColor\" font-size=\"17\"><rect x=\"200\" y=\"10\" width=\"200\" height=\"60\" rx=\"10\" fill=\"var(--accent)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"300\" y=\"35\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Backplane</text><text x=\"300\" y=\"57\" text-anchor=\"middle\" fill=\"var(--on-accent)\">(el puente)</text><path d=\"M240 70L150 116\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d4)\"></path><path d=\"M360 70L450 116\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" marker-end=\"url(#f4-l8-d4)\"></path><rect x=\"40\" y=\"120\" width=\"200\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"140\" y=\"153.5\" text-anchor=\"middle\">Servidor A</text><rect x=\"360\" y=\"120\" width=\"200\" height=\"55\" rx=\"10\" fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"460\" y=\"153.5\" text-anchor=\"middle\">Servidor B</text><path d=\"M140 175V205\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"></path><path d=\"M460 175V205\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"></path><rect x=\"40\" y=\"205\" width=\"200\" height=\"45\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"140\" y=\"233.5\" text-anchor=\"middle\">Navegador 1</text><rect x=\"360\" y=\"205\" width=\"200\" height=\"45\" rx=\"10\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"2\"></rect><text x=\"460\" y=\"233.5\" text-anchor=\"middle\">Navegador 2</text></g></svg><figcaption>El puente lleva el aviso al servidor que tiene tu conexión.</figcaption></figure><p><strong>A favor:</strong> avisos inmediatos. <strong>En contra:</strong> conexiones abiertas que consumen recursos y complican el crecimiento. <strong>Criterio:</strong> úsalo si el retraso molesta (chat, seguimiento en vivo). Si basta con actualizar al recargar o cada varios minutos, no lo necesitas.</p>",
+   "analogy": "Preguntar cada minuto si llegó tu paquete es cansado. Con SignalR, la tienda te llama en cuanto llega. La llamada queda abierta y puede hablar cualquiera de los dos.",
+   "definition": "SignalR es una librería de ASP.NET Core que mantiene conexiones abiertas para que el servidor envíe mensajes a los clientes en el momento en que ocurren.",
+   "code": "using Microsoft.AspNetCore.SignalR;\nvar builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddSignalR();\nvar app = builder.Build();\napp.UseDefaultFiles(); // sirve wwwroot/index.html\napp.UseStaticFiles();\napp.MapHub<PedidosHub>(\"/hubs/pedidos\"); // dirección del hub\n// Otra parte del programa avisa a quienes siguen un pedido\napp.MapPost(\"/pedidos/{id:int}/enviar\", async (int id, IHubContext<PedidosHub> hub) =>\n{\n    await hub.Clients.Group(\"pedido-\" + id).SendAsync(\"EstadoCambiado\", \"Enviado\");\n    return Results.Ok();\n});\napp.Run();\n\npublic class PedidosHub : Hub\n{\n    // El navegador llama a este método para seguir un pedido\n    public Task Seguir(int id) =>\n        Groups.AddToGroupAsync(Context.ConnectionId, \"pedido-\" + id);\n}",
+   "output": "",
+   "warning": "No dejes que cualquiera se una a cualquier grupo. En el ejemplo, alguien podría seguir un pedido ajeno. Exige inicio de sesión con [Authorize] y comprueba dentro de Seguir que el pedido pertenece a esa persona.",
+   "diagram": "<svg viewBox=\"0 0 600 240\" role=\"img\" aria-label=\"El servidor con el hub mantiene conexiones abiertas con tres navegadores. Dos están en el grupo del pedido 7 y reciben el aviso; el tercero no.\"><g fill=\"var(--soft)\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"20\" y=\"90\" width=\"180\" height=\"60\" rx=\"8\"></rect><rect x=\"380\" y=\"10\" width=\"200\" height=\"60\" rx=\"8\"></rect><rect x=\"380\" y=\"90\" width=\"200\" height=\"60\" rx=\"8\"></rect><rect x=\"380\" y=\"170\" width=\"200\" height=\"60\" rx=\"8\" fill=\"var(--surface)\"></rect></g><g stroke=\"currentColor\" stroke-width=\"3\" fill=\"none\"><path d=\"M200 105L380 40\"></path><path d=\"M200 120H380\"></path><path d=\"M200 135L380 200\" stroke-dasharray=\"7 7\" stroke-width=\"2\"></path></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"110\" y=\"126\" font-weight=\"bold\">Servidor (hub)</text><text x=\"480\" y=\"36\">Navegador 1</text><text x=\"480\" y=\"58\">grupo pedido-7</text><text x=\"480\" y=\"116\">Navegador 2</text><text x=\"480\" y=\"138\">grupo pedido-7</text><text x=\"480\" y=\"196\">Navegador 3</text><text x=\"480\" y=\"218\">no recibe el aviso</text><text x=\"270\" y=\"55\">aviso</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Los usuarios de un seguimiento de envíos se quejan: tras perder la señal un momento, la página se reconecta pero ya no recibe más cambios. El código usa grupos.",
+     "q": "¿Qué falta?",
+     "options": [
+      "Volver a unirse al grupo al reconectar y consultar el estado actual",
+      "Enviar cada cambio dos veces para que al menos uno llegue a tiempo",
+      "Usar Clients.All, porque los demás destinos no admiten reconexión",
+      "Desactivar la reconexión automática para conservar la conexión vieja"
+     ],
+     "answer": 0,
+     "why": "La conexión nueva no pertenece a los grupos de la anterior, y lo enviado durante el corte no se guardó. Hay que unirse y leer el estado."
+    },
+    {
+     "type": "case",
+     "scenario": "Tu aplicación funcionaba bien con un servidor. Al añadir un segundo, algunos usuarios de un mismo grupo reciben los avisos y otros no.",
+     "q": "¿Qué solución aplicas?",
+     "options": [
+      "Cambiar WebSockets por polling para que los dos servidores puedan compartir sus grupos",
+      "Añadir un backplane o Azure SignalR Service para repartir entre servidores",
+      "Crear un grupo distinto en cada petición para refrescar las conexiones",
+      "Marcar el hub como Singleton en cada servidor para que sea uno solo"
+     ],
+     "answer": 1,
+     "why": "Cada servidor solo conoce sus conexiones. Hace falta un puente común. Un Singleton es único dentro de un proceso, no entre servidores."
+    },
+    {
+     "type": "choice",
+     "q": "¿Qué problema de seguridad tiene este hub?",
+     "code": "public class PedidosHub : Hub\n{\n    public Task Seguir(int id) =>\n        Groups.AddToGroupAsync(Context.ConnectionId, \"pedido-\" + id);\n}",
+     "options": [
+      "El nombre del grupo es texto, así que los mensajes viajan sin cifrar",
+      "ConnectionId es la contraseña del usuario y queda expuesta en el grupo",
+      "Cualquiera puede pedir un id ajeno y recibir los avisos de ese pedido",
+      "Cada llamada a Seguir expulsa a las demás conexiones de ese grupo"
+     ],
+     "answer": 2,
+     "why": "El cliente elige el número y nadie comprueba que sea suyo. Hay que exigir inicio de sesión y verificar la propiedad dentro de Seguir."
+    },
+    {
+     "type": "choice",
+     "q": "Tras guardar un cambio en esta ruta, ¿quién recibe el aviso?",
+     "code": "app.MapPost(\"/pedidos/{id:int}/enviar\", async (int id, IHubContext<PedidosHub> hub) =>\n{\n    await hub.Clients.Group(\"pedido-\" + id).SendAsync(\"EstadoCambiado\", \"Enviado\");\n    return Results.Ok();\n});",
+     "options": [
+      "Solo el navegador que hizo la petición POST a esta dirección",
+      "Todos los navegadores conectados al hub, sigan o no ese pedido",
+      "Las conexiones que estén o lleguen más tarde al grupo de ese pedido",
+      "Las conexiones que en ese momento están en el grupo de ese pedido"
+     ],
+     "answer": 3,
+     "why": "Group envía a quienes pertenecen al grupo en ese instante. SignalR no guarda mensajes para quien llegue después."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todos los casos en los que SignalR aporta una ventaja clara.",
+     "options": [
+      "Un chat de soporte entre cliente y agente",
+      "Un informe que se consulta una vez al mes",
+      "Un mapa con la posición en vivo de un repartidor",
+      "Una página de condiciones legales del sitio",
+      "Un tablero que cambia cuando otros usuarios editan"
+     ],
+     "answers": [
+      0,
+      2,
+      4
+     ],
+     "why": "Las conexiones abiertas consumen recursos y solo compensan cuando el retraso molesta. Para contenido que casi no cambia basta con cargar la página."
+    },
+    {
+     "type": "truefalse",
+     "q": "Aunque uses SignalR, necesitas guardar el estado de un pedido en otro sitio.",
+     "answer": true,
+     "reasons": [
+      "Porque SignalR solo permite enviar números y no puede describir un estado",
+      "Porque SignalR borra lo guardado cada vez que usa una técnica distinta de WebSockets",
+      "Porque SignalR transmite avisos y quien no estaba conectado no los recupera"
+     ],
+     "reason": 2,
+     "why": "SignalR es un canal de avisos. La verdad del estado debe estar guardada y consultarse al conectar."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Ordena lo que ocurre para que un navegador vea en vivo que su pedido fue enviado.",
+    "lines": [
+     "El navegador inicia la conexión con el hub",
+     "El navegador llama a Seguir con el número del pedido",
+     "El hub añade esa conexión al grupo del pedido",
+     "La API marca el pedido como enviado y avisa al grupo",
+     "El navegador ejecuta su función de EstadoCambiado y actualiza el texto"
+    ],
+    "why": "Sin conexión no se puede llamar al hub, sin estar en el grupo no llega el aviso y la página solo cambia cuando lo recibe."
+   }
+  }
+ ],
+ "exam": [
+  {
+   "type": "case",
+   "scenario": "Un caso de uso de Application debe avisar a facturación cuando se confirma un pedido. El equipo quiere que Application siga sin conocer RabbitMQ.",
+   "q": "¿Qué diseño cumple eso?",
+   "options": [
+    "Crear la conexión a RabbitMQ dentro de la entidad Pedido en Domain",
+    "Declarar un puerto para publicar y hacer su adaptador en Infrastructure",
+    "Referenciar Infrastructure desde Application y usar su clase concreta",
+    "Publicar desde el navegador cuando reciba la respuesta de la API"
+   ],
+   "answer": 1,
+   "why": "La mensajería es un detalle técnico: el centro declara lo que necesita y un adaptador lo cumple con RabbitMQ."
+  },
+  {
+   "type": "case",
+   "scenario": "Un pedido confirmado debe generar una factura en otro servicio. Alguna vez el servidor se reinició justo tras guardar y la factura nunca se creó.",
+   "q": "¿Qué combinación corrige el problema sin crear facturas dobles?",
+   "options": [
+    "Un circuit breaker al publicar y un Singleton que recuerde los pedidos",
+    "Publicar el evento antes de guardar el pedido y desactivar los reintentos del consumidor",
+    "Outbox para el evento y un consumidor que reconozca pedidos ya facturados",
+    "SignalR para avisar a facturación y un repositorio en memoria allí"
+   ],
+   "answer": 2,
+   "why": "El Outbox evita perder el aviso y la idempotencia evita que un reenvío duplique la factura. Publicar antes puede anunciar un pedido que luego no se guarda."
+  },
+  {
+   "type": "case",
+   "scenario": "El servicio de catálogo llama al de precios. Precios a veces tarda 20 segundos, las peticiones se acumulan y el catálogo también deja de responder.",
+   "q": "¿Qué medidas aplicas en el catálogo?",
+   "options": [
+    "Reintentos sin límite, para no perder ninguna consulta de precio",
+    "Un value object para el precio, que evita esperas en las llamadas",
+    "Más comandos en MediatR, para que cada llamada vaya por separado",
+    "Timeout por llamada y circuit breaker que corte cuando falle mucho"
+   ],
+   "answer": 3,
+   "why": "Limitar la espera libera recursos y cortar evita insistir contra un servicio caído. Reintentar sin límite empeora la acumulación."
+  },
+  {
+   "type": "case",
+   "scenario": "Un informe mensual tarda diez minutos. El usuario lo pide desde la web, no puede perderse tras un reinicio y quiere saber al instante cuándo está listo.",
+   "q": "¿Qué combinación usas?",
+   "options": [
+    "Un trabajo persistente en Hangfire y un aviso con SignalR al terminar",
+    "Generarlo dentro de la petición y mostrarlo cuando la página responda",
+    "Una Task sin esperar y un navegador que recargue la página sin parar",
+    "Un Decorator sobre el informe y un Singleton que guarde el resultado"
+   ],
+   "answer": 0,
+   "why": "Hangfire conserva y reintenta el trabajo; SignalR avisa sin preguntar. Conviene además guardar el estado por si el usuario no está conectado."
+  },
+  {
+   "type": "case",
+   "scenario": "Quieres medir cuánto tarda cada cálculo de envío. Hay varias clases que cumplen IEnvio y prefieres no modificar ninguna.",
+   "q": "¿Qué patrón usas?",
+   "options": [
+    "Factory, que cambie el código de cada envío al crearlo",
+    "Decorator, que cumpla IEnvio y mida alrededor del envío que envuelve",
+    "Adapter, que convierta IEnvio en una interfaz distinta para poder medir cada cálculo",
+    "Singleton, que reemplace todos los envíos por una sola instancia"
+   ],
+   "answer": 1,
+   "why": "Decorator añade comportamiento manteniendo la interfaz, así funciona con cualquier envío sin tocarlo."
+  },
+  {
+   "type": "choice",
+   "q": "¿Qué parte de este manejador rompe la idea de proteger las reglas dentro del agregado?",
+   "code": "public async Task Handle(Cancelar comando, CancellationToken ct)\n{\n    var pedido = await repositorio.BuscarAsync(comando.Id, ct);\n    pedido!.Estado = \"Cancelado\"; // Estado tiene set público\n    await unidad.GuardarCambiosAsync(ct);\n}",
+   "options": [
+    "Usar un repositorio, porque un comando solo puede usar consultas SQL",
+    "Cambiar el estado desde fuera sin que el Pedido compruebe si puede",
+    "Guardar después del cambio, porque se debe guardar antes de modificar",
+    "Recibir un CancellationToken, porque los comandos no se pueden cancelar"
+   ],
+   "answer": 1,
+   "why": "Debe existir un método como Cancelar en la raíz, que rechace, por ejemplo, un pedido ya entregado."
+  },
+  {
+   "type": "choice",
+   "q": "¿Qué escribe este código?",
+   "code": "var avisos = new List<string>();\nvar a = new Pedido(1);\nvar b = new Pedido(1);\na.Confirmado += () => avisos.Add(\"correo\");\nb.Confirmar();\na.Confirmar();\nConsole.WriteLine(avisos.Count + \" \" + (a == b));\n\npublic class Pedido(int id)\n{\n    public int Id => id;\n    public event Action? Confirmado;\n    public void Confirmar() => Confirmado?.Invoke();\n}",
+   "options": [
+    "2 True",
+    "2 False",
+    "1 True",
+    "1 False"
+   ],
+   "answer": 3,
+   "why": "Solo a tiene un observador, así que hay un aviso. Y aunque compartan Id, son dos objetos de una clase sin comparación propia."
+  },
+  {
+   "type": "choice",
+   "q": "Un módulo de un monolito modular necesita datos de otro. ¿Qué opción mantiene mejor la frontera?",
+   "options": [
+    "Leer y escribir directamente en las tablas internas del otro módulo",
+    "Pedirlos mediante una interfaz pública que ofrece el otro módulo",
+    "Copiar las clases internas del otro módulo y mantenerlas a la vez",
+    "Unir los dos módulos en una sola clase para evitar las llamadas"
+   ],
+   "answer": 1,
+   "why": "Los módulos se hablan por contratos. Entrar en sus tablas o clases internas los ata y hace difícil separarlos después."
+  },
+  {
+   "type": "choice",
+   "q": "Un comando confirma un pedido. ¿Dónde debe vivir la regla \"no se confirma un pedido vacío\"?",
+   "options": [
+    "En el hub de SignalR, que avisa al navegador del resultado",
+    "En el API Gateway, que revisa todas las peticiones antes de pasar",
+    "En el agregado Pedido, que el manejador del comando utiliza",
+    "En el consumidor del mensaje que se publica tras confirmar"
+   ],
+   "answer": 2,
+   "why": "En el agregado la regla se cumple venga de donde venga la orden. En las otras piezas sería tarde o dependería de un camino concreto."
+  },
+  {
+   "type": "multi",
+   "q": "Marca todas las situaciones donde necesitas pensar en idempotencia.",
+   "options": [
+    "Un consumidor de mensajes que descuenta inventario",
+    "Un trabajo de Hangfire que cobra una cuota y puede reintentarse",
+    "Una política de retry sobre una llamada que crea un pago",
+    "La comparación de dos value objects dentro de una prueba",
+    "La declaración de una interfaz en el proyecto Application"
+   ],
+   "answers": [
+    0,
+    1,
+    2
+   ],
+   "why": "Mensajes, trabajos y reintentos pueden ejecutar dos veces algo que cambia datos. Comparar valores o declarar contratos no produce efectos."
+  },
+  {
+   "type": "multi",
+   "q": "Marca todos los costes reales que asumes al adoptar microservicios con mensajería.",
+   "options": [
+    "Fallos de red que hay que tratar",
+    "Datos que tardan en coincidir entre servicios",
+    "Imposibilidad de publicar un servicio sin los demás",
+    "Más piezas que vigilar para seguir un error",
+    "Obligación de usar el mismo proceso para todo"
+   ],
+   "answers": [
+    0,
+    1,
+    3
+   ],
+   "why": "La publicación independiente es precisamente una ventaja. El precio es la red, la consistencia eventual y más vigilancia."
+  },
+  {
+   "type": "multi",
+   "q": "Marca todas las piezas que permiten cambiar o añadir comportamiento sin modificar la clase que lo usa.",
+   "options": [
+    "Un puerto con un adaptador distinto conectado al arrancar",
+    "Un new de una clase concreta dentro del propio método",
+    "Un Strategy recibido a través de su interfaz",
+    "Un switch copiado en cada lugar donde hace falta",
+    "Un Decorator que envuelve al objeto original"
+   ],
+   "answers": [
+    0,
+    2,
+    4
+   ],
+   "why": "Las tres dependen de un contrato y se sustituyen desde fuera. El new y el switch copiado obligan a editar quien los usa."
+  },
+  {
+   "type": "truefalse",
+   "q": "Poner un API Gateway delante de los servicios elimina la necesidad de timeouts entre ellos.",
+   "answer": false,
+   "reasons": [
+    "El gateway prohíbe que cualquier servicio configure tiempos de espera",
+    "Los timeouts solo sirven cuando los servicios comparten la base de datos",
+    "Los servicios siguen llamándose por la red y esas llamadas pueden colgarse"
+   ],
+   "reason": 2,
+   "why": "El gateway organiza la entrada. La resistencia a fallos entre servicios sigue siendo tarea de cada llamada."
+  },
+  {
+   "type": "truefalse",
+   "q": "Las reglas de un agregado pueden probarse sin broker, sin base de datos y sin servidor web.",
+   "answer": true,
+   "reasons": [
+    "Las herramientas de prueba sustituyen solas cualquier dependencia del agregado",
+    "El agregado es código del dominio y no depende de ninguna de esas piezas",
+    "Los agregados solo tienen datos, así que no hay ningún comportamiento que probar"
+   ],
+   "reason": 1,
+   "why": "Separar el dominio de la tecnología permite crear el objeto, llamar sus métodos y revisar el resultado."
+  },
+  {
+   "type": "truefalse",
+   "q": "Un evento de dominio y un mensaje enviado por un broker son siempre lo mismo.",
+   "answer": false,
+   "reasons": [
+    "El evento de dominio se nombra en futuro y el mensaje siempre en pasado",
+    "El evento expresa un hecho del negocio y puede tratarse dentro del mismo programa",
+    "Un mensaje nunca puede originarse a partir de algo que ocurrió en el dominio"
+   ],
+   "reason": 1,
+   "why": "Un evento de dominio es un hecho del modelo. Puede atenderse en el mismo proceso o convertirse en un mensaje para otros servicios."
+  },
+  {
+   "type": "choice",
+   "q": "¿Cuál es el fallo de este consumidor si el broker entrega el mensaje dos veces?",
+   "code": "public async Task Consume(ConsumeContext<PagoAprobado> contexto)\n{\n    var cuenta = await db.Cuentas.FindAsync(contexto.Message.CuentaId);\n    cuenta!.Saldo += contexto.Message.Monto;\n    await db.SaveChangesAsync();\n}",
+   "options": [
+    "La segunda entrega no hace nada, porque FindAsync recuerda el mensaje",
+    "El saldo queda igual, porque SaveChanges descarta cambios repetidos",
+    "La segunda entrega falla, porque un saldo solo se puede leer una vez",
+    "El monto se suma dos veces, porque nada reconoce el pago ya aplicado"
+   ],
+   "answer": 3,
+   "why": "Sumar no es idempotente. Guarda el identificador del pago en la misma transacción y, si ya existe, no vuelvas a sumar."
+  }
+ ]
+}

@@ -1,19 +1,27 @@
 ---
 import '../styles/global.css';
 import Sidebar from '../components/Sidebar.astro';
-import { COURSE_NAME } from '../data/course.js';
+import { content, settings } from '../server/app.js';
 
 // wide: la página controla su propio ancho (portada).
 // bare: sin menú ni pie (playground a pantalla completa).
 const { title, wide = false, bare = false } = Astro.props;
+const courses = content.publishedTree();
+const siteName = settings.get('site.name');
+const courseName = courses[0]?.title ?? siteName;
+// Lo que el navegador necesita para calcular el avance: solo identificadores publicados.
+const curriculum = courses.flatMap((course) => course.modules.map((m) => ({
+  key: m.examKey, hasExam: m.hasExam, lessons: m.lessons.map((l) => ({ id: l.id })),
+})));
 ---
 <!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ? `${title} · ${COURSE_NAME}` : COURSE_NAME}</title>
-    <link rel="icon" href="data:," />
+    <title>{title ? `${title} · ${courseName}` : courseName}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline type="application/json" id="curriculum" set:html={JSON.stringify(curriculum).replaceAll('<', '\\u003c')}></script>
     <script is:inline>
       // Antes de pintar: evita un destello con el tema equivocado.
       try {
@@ -25,11 +33,11 @@ const { title, wide = false, bare = false } = Astro.props;
   <body class:list={{ bare }}>
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <header class="topbar">
-      <a class="brand" href="/" aria-label={COURSE_NAME}>
+      <a class="brand" href="/" aria-label={courseName}>
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16" />
         </svg>
-        <span>Aprende C#</span>
+        <span>{siteName}</span>
       </a>
       <span class="status" data-progress-label>0%</span>
       <progress max="100" value="0" data-progress-bar aria-label="Progreso total del curso"></progress>
@@ -56,6 +64,7 @@ const { title, wide = false, bare = false } = Astro.props;
       <a href="/proyectos">Proyectos</a>
       <a href="/progreso">Mi progreso</a>
       <a href="/verificar">Verificar certificado</a>
+      <a href="/admin" data-admin-link hidden>Administración</a>
     </footer>}
     <script>
       import '../scripts/ui.js';

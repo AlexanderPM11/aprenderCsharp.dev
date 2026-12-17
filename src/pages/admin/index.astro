@@ -1,0 +1,23 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { adminPage, db, content } from '../../server/app.js';
+
+const user = adminPage(Astro);
+if (user instanceof Response) return user;
+
+const count = (sql) => db.prepare(sql).get().n;
+const courses = content.listCourses();
+const sum = (key) => courses.reduce((n, c) => n + c[key], 0);
+const stats = [
+  ['Cuentas', count('SELECT COUNT(*) AS n FROM users')],
+  ['Cuentas activas', count("SELECT COUNT(*) AS n FROM users WHERE status = 'active'")],
+  ['Cursos publicados', `${courses.filter((c) => c.status === 'published').length} de ${courses.length}`],
+  ['Lecciones publicadas', `${sum('published_lessons')} de ${sum('lessons')}`],
+  ['Certificados vigentes', count('SELECT COUNT(*) AS n FROM certificates WHERE revoked_at IS NULL')],
+];
+---
+<AdminLayout title="Inicio" user={user}>
+  <div class="stats">
+    {stats.map(([label, value]) => <p class="stat"><strong>{value}</strong><span>{label}</span></p>)}
+  </div>
+</AdminLayout>

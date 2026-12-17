@@ -1,0 +1,33 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import DataTable from '../../components/admin/DataTable.astro';
+import { adminPage, audit } from '../../server/app.js';
+import { tableQuery } from '../../lib/table.js';
+
+const user = adminPage(Astro, 'audit.view');
+if (user instanceof Response) return user;
+
+const query = tableQuery(Astro.url, { sortable: ['at', 'actor', 'action', 'result'], defaultDir: 'desc', filters: ['action', 'result'] });
+const results = { ok: ['Correcto', 'ok'], denied: ['Denegado', 'bad'], error: ['Error', 'bad'] };
+const { rows, total } = audit.list({ ...query, ...query.filters });
+const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' });
+const columns = [
+  { key: 'at', label: 'Fecha (UTC)', sortable: true }, { key: 'actor', label: 'Quién', sortable: true },
+  { key: 'action', label: 'Acción', sortable: true }, { key: 'target', label: 'Sobre' },
+  { key: 'result', label: 'Resultado', sortable: true }, { key: 'ip', label: 'IP' }, { key: 'detail', label: 'Detalle' },
+];
+const table = rows.map((row) => ({
+  at: date.format(row.at), actor: row.actor_email || '—', action: row.action, target: row.target || '—',
+  result: { badge: results[row.result][0], tone: results[row.result][1] }, ip: row.ip || '—',
+  detail: Object.keys(row.detail).length ? JSON.stringify(row.detail) : '—',
+}));
+---
+<AdminLayout title="Auditoría" user={user}>
+  <p class="muted">Este registro solo crece: no se puede editar ni borrar desde el panel.</p>
+  <p><button type="button" class="secondary" data-action="/api/admin/audit/verify" data-reload="false">Verificar integridad</button></p>
+  <DataTable columns={columns} rows={table} total={total} query={query} search="Buscar por persona, acción, objeto o IP"
+    filters={[
+      { name: 'action', label: 'Acción', options: audit.actions().map((a) => [a, a]) },
+      { name: 'result', label: 'Resultado', options: Object.entries(results).map(([value, [label]]) => [value, label]) },
+    ]} />
+</AdminLayout>

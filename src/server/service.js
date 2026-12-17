@@ -1,24 +1,14 @@
 // Todas las reglas del curso viven aquí, en el servidor. El navegador solo muestra.
-import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
-import { PHASES, LESSONS, PASS_SCORE } from '../data/course.js';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { RULES } from '../lib/rules.js';
+import { ServiceError, fail } from './errors.js';
+import { sha256, hashPassword, samePassword } from './passwords.js';
+import { createContent } from './content.js';
+import { createSettings } from './settings.js';
+
+export { ServiceError, RULES };
 
 const DAY = 86_400_000;
-export const RULES = { quizSize: 5, quizScore: 80, examSize: 10, examScore: PASS_SCORE, exerciseScore: 100 };
-
-export class ServiceError extends Error {
-  constructor(status, message, data = {}) {
-    super(message);
-    this.status = status;
-    this.data = data;
-  }
-}
-const fail = (status, message, data) => { throw new ServiceError(status, message, data); };
-
-const sha256 = (text) => createHash('sha256').update(text).digest('hex');
-const hashPassword = (password, salt = randomBytes(16).toString('hex')) =>
-  `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
-const samePassword = (password, stored) =>
-  timingSafeEqual(Buffer.from(hashPassword(password, stored.split(':')[0])), Buffer.from(stored));
 // Se usa cuando el correo no existe, para tardar lo mismo y no revelar qué cuentas hay.
 const DUMMY = hashPassword(randomBytes(16).toString('hex'));
 
@@ -30,6 +20,8 @@ function shuffled(length) {
   }
   return order;
 }
+
+const choicesOf = (item) => item.options ?? item.reasons ?? item.lines ?? [];
 
 /** Lo que se le muestra al estudiante: nunca la respuesta. */
 function present(item, order) {
@@ -63,34 +55,35 @@ function isCorrect(item, order, answer) {
   }
 }
 
-export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } = {}) {
+export function createService(db, { now = Date.now, cooldownMs = 30_000, content = createContent(db), settings = createSettings(db) } = {}) {
   const one = (sql, ...args) => db.prepare(sql).get(...args);
   const all = (sql, ...args) => db.prepare(sql).all(...args);
   const run = (sql, ...args) => db.prepare(sql).run(...args);
 
-  const publicUser = (row) => (row ? { id: row.id, name: row.name, email: row.email } : null);
+  const publicUser = (row) => (row ? { id: row.id, name: row.name, email: row.email, role: row.role } : null);
 
   function openSession(userId) {
     const token = randomBytes(32).toString('hex');
     run('DELETE FROM sessions WHERE expires_at < ?', now());
-    run('INSERT INTO sessions VALUES (?, ?, ?)', sha256(token), userId, now() + 30 * DAY);
+    run('INSERT INTO sessions VALUES (?, ?, ?)', sha256(token), userId, now() + settings.get('access.sessionDays') * DAY);
     return token;
   }
 
-  const lessonOf = (id) => LESSONS.find((l) => l.id === id) ?? fail(404, 'Esa lección no existe.');
+  const lessonOf = (id) => content.publishedLesson(id) ?? fail(404, 'Esa lección no existe.');
 
   /** Preguntas disponibles para un tipo de evaluación y su destino. */
   function pool(kind, target) {
     if (kind === 'exam') {
-      const phase = PHASES.find((p) => String(p.number) === target) ?? fail(404, 'Ese examen no existe.');
-      return { phase, items: bank[phase.number].exam, size: RULES.examSize, score: RULES.examScore };
+      const exam = content.publishedExam(target);
+      if (!exam?.items.length) fail(404, 'Ese examen no existe.');
+      return { ...exam, size: RULES.examSize, score: RULES.examScore };
     }
     if (kind !== 'quiz' && kind !== 'exercise') fail(404, 'Esa evaluación no existe.');
-    const lesson = lessonOf(target);
-    const entry = bank[lesson.phase].lessons[lesson.number];
+    const items = content.publishedQuestions(target, kind);
+    if (!items?.length) fail(404, 'Esa evaluación no existe.');
     return kind === 'quiz'
-      ? { items: entry.questions, size: RULES.quizSize, score: RULES.quizScore }
-      : { items: [entry.exercise], size: 1, score: RULES.exerciseScore };
+      ? { items, size: RULES.quizSize, score: RULES.quizScore }
+      : { items, size: 1, score: RULES.exerciseScore };
   }
 
   const passedTargets = (userId, kind) =>
@@ -98,10 +91,6 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
 
   const completed = (userId) =>
     all('SELECT lesson_id FROM completions WHERE user_id = ? ORDER BY completed_at', userId).map((r) => r.lesson_id);
-
-  function missingFor(userId, lessonId) {
-    return ['quiz', 'exercise'].filter((kind) => !passedTargets(userId, kind).includes(lessonId));
-  }
 
   function checkCooldown(userId, kind, target) {
     const last = one(
@@ -114,20 +103,38 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
     }
   }
 
-  function issueCertificate(userId) {
-    if (one('SELECT 1 FROM certificates WHERE user_id = ?', userId)) return;
+  /** Emite el certificado del curso si todo lo publicado está aprobado. */
+  function issueCertificate(userId, courseId) {
+    if (one('SELECT 1 FROM certificates WHERE user_id = ? AND course_id = ?', userId, courseId)) return;
+    const course = content.publishedTree().find((c) => c.id === courseId);
+    if (!course) return;
     const done = completed(userId);
     const exams = passedTargets(userId, 'exam');
-    const everything = LESSONS.every((l) => done.includes(l.id)) && PHASES.every((p) => exams.includes(String(p.number)));
-    if (!everything) return;
+    const lessons = course.modules.flatMap((m) => m.lessons);
+    const required = course.modules.filter((m) => m.hasExam);
+    if (!lessons.every((l) => done.includes(l.id)) || !required.every((m) => exams.includes(m.examKey))) return;
     const code = `CS-${randomBytes(6).toString('hex').toUpperCase().match(/.{4}/g).join('-')}`;
-    run('INSERT INTO certificates SELECT ?, id, name, ? FROM users WHERE id = ?', code, now(), userId);
+    run(`INSERT INTO certificates (code, user_id, course_id, name, issued_at, course_title, lesson_count, exam_count)
+      SELECT ?, id, ?, name, ?, ?, ?, ? FROM users WHERE id = ?`,
+    code, courseId, now(), course.title, lessons.length, required.length, userId);
   }
 
-  const certificateRow = (row) => (row ? { code: row.code, name: row.name, issuedAt: row.issued_at } : null);
+  function certificateOf(row) {
+    if (!row || row.revoked_at !== null) return null;
+    // Los certificados anteriores al panel no guardaron estos datos: se toman del curso actual.
+    let { course_title: course, lesson_count: lessons, exam_count: exams } = row;
+    if (course === null) {
+      const tree = content.publishedTree().find((c) => c.id === row.course_id);
+      course = one('SELECT title FROM courses WHERE id = ?', row.course_id)?.title ?? '';
+      lessons = tree?.modules.flatMap((m) => m.lessons).length ?? 0;
+      exams = tree?.modules.filter((m) => m.hasExam).length ?? 0;
+    }
+    return { code: row.code, name: row.name, issuedAt: row.issued_at, courseId: row.course_id, course, lessons, exams };
+  }
 
   return {
     register({ name, email, password } = {}) {
+      if (!settings.get('access.registrationOpen')) fail(403, 'El registro de cuentas nuevas está cerrado.');
       const text = (value) => (typeof value === 'string' ? value : '');
       const clean = { name: text(name).trim().replace(/\s+/g, ' '), email: text(email).trim().toLowerCase() };
       if (clean.name.length < 3 || clean.name.length > 60) fail(400, 'Escribe tu nombre completo (3 a 60 letras).');
@@ -139,7 +146,7 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
       const { lastInsertRowid } = run('INSERT INTO users (email, name, password, created_at) VALUES (?, ?, ?, ?)',
         clean.email, clean.name, hashPassword(password), now());
       const id = Number(lastInsertRowid);
-      return { user: { id, ...clean }, token: openSession(id) };
+      return { user: { id, ...clean, role: 'student' }, token: openSession(id) };
     },
 
     login({ email, password } = {}) {
@@ -147,6 +154,9 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
       const given = typeof password === 'string' ? password.slice(0, 128) : '';
       const ok = samePassword(given, row?.password ?? DUMMY);
       if (!row || !ok) fail(401, 'Correo o contraseña incorrectos.');
+      // El estado solo se dice a quien ya demostró conocer la contraseña.
+      if (row.status !== 'active') fail(403, 'Tu cuenta está desactivada. Habla con la persona que administra el curso.');
+      run('UPDATE users SET last_login_at = ? WHERE id = ?', now(), row.id);
       return { user: publicUser(row), token: openSession(row.id) };
     },
 
@@ -157,8 +167,14 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
     userByToken(token) {
       if (!token) return null;
       return publicUser(one(
-        'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?',
+        "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = 'active'",
         sha256(token), now()));
+    },
+
+    /** Para volver a pedir la contraseña antes de algo irreversible. */
+    checkPassword(userId, password) {
+      const row = one('SELECT password FROM users WHERE id = ?', userId);
+      return typeof password === 'string' && samePassword(password.slice(0, 128), row?.password ?? DUMMY) && Boolean(row);
     },
 
     progress(userId) {
@@ -166,37 +182,43 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
       for (const row of all('SELECT target, MAX(score) AS best FROM attempts WHERE user_id = ? AND kind = ? AND submitted_at IS NOT NULL GROUP BY target', userId, 'exam')) {
         exams[row.target] = row.best;
       }
+      const certificates = {};
+      for (const row of all('SELECT * FROM certificates WHERE user_id = ? AND revoked_at IS NULL ORDER BY issued_at', userId)) {
+        certificates[row.course_id] = certificateOf(row);
+      }
+      // "certificate" es el del curso principal (el primero publicado).
+      const main = content.publishedTree()[0];
       return {
         lessons: completed(userId),
         quiz: passedTargets(userId, 'quiz'),
         exercise: passedTargets(userId, 'exercise'),
         exams,
-        certificate: certificateRow(one('SELECT * FROM certificates WHERE user_id = ?', userId)),
+        certificate: (main ? certificates[main.id] : Object.values(certificates)[0]) ?? null,
+        certificates,
       };
     },
 
     startAttempt(userId, kind, target) {
-      const { phase, items, size } = pool(kind, String(target));
-      if (phase) {
+      const { module, items, size } = pool(kind, String(target));
+      if (module) {
         const done = completed(userId);
-        const missing = phase.lessons.filter((l) => !done.includes(l.id)).map((l) => l.id);
+        const missing = module.lessons.filter((l) => !done.includes(l.id)).map((l) => l.id);
         if (missing.length) fail(403, 'Completa todas las lecciones de la fase para abrir el examen.', { missing });
       }
       checkCooldown(userId, kind, String(target));
       const chosen = shuffled(items.length).slice(0, size).map((i) => {
         const item = items[i];
-        const list = item.options ?? item.reasons ?? item.lines ?? [];
-        let order = shuffled(list.length);
+        let order = shuffled(choicesOf(item).length);
         // Un ejercicio de ordenar no puede llegar ya resuelto.
         if (item.type === 'order' && order.every((value, at) => value === at)) order = order.reverse();
-        return { index: i, order };
+        return { item, order };
       });
       const attemptId = randomUUID();
       // Solo queda un intento abierto por evaluación.
       run('DELETE FROM attempts WHERE user_id = ? AND kind = ? AND target = ? AND submitted_at IS NULL', userId, kind, String(target));
       run('INSERT INTO attempts (id, user_id, kind, target, items, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        attemptId, userId, kind, String(target), JSON.stringify(chosen), now());
-      return { attemptId, questions: chosen.map(({ index, order }) => present(items[index], order)) };
+        attemptId, userId, kind, String(target), JSON.stringify(chosen.map(({ item, order }) => ({ id: item.id, order }))), now());
+      return { attemptId, questions: chosen.map(({ item, order }) => present(item, order)) };
     },
 
     submit(userId, attemptId, answers) {
@@ -204,35 +226,40 @@ export function createService(db, bank, { now = Date.now, cooldownMs = 30_000 } 
         ?? fail(404, 'Ese intento no existe.');
       if (attempt.submitted_at !== null) fail(409, 'Ese intento ya se calificó. Empieza uno nuevo.');
       checkCooldown(userId, attempt.kind, attempt.target);
-      const { items, score: minimum } = pool(attempt.kind, attempt.target);
-      const chosen = JSON.parse(attempt.items);
+      const { course, items, score: minimum } = pool(attempt.kind, attempt.target);
+      const chosen = JSON.parse(attempt.items).map(({ id, order }) => ({ item: items.find((q) => q.id === id), order }));
+      if (chosen.some(({ item, order }) => !item || choicesOf(item).length !== order.length)) {
+        fail(409, 'La evaluación cambió mientras respondías. Empieza un intento nuevo.');
+      }
       if (!Array.isArray(answers) || answers.length !== chosen.length) fail(400, 'Responde todas las preguntas.');
-      const hits = chosen.map(({ index, order }, i) => isCorrect(items[index], order, answers[i]));
+      const hits = chosen.map(({ item, order }, i) => isCorrect(item, order, answers[i]));
       const score = Math.round((hits.filter(Boolean).length / hits.length) * 100);
       const passed = score >= minimum;
       run('UPDATE attempts SET submitted_at = ?, score = ?, passed = ? WHERE id = ?', now(), score, Number(passed), attempt.id);
-      if (passed && attempt.kind === 'exam') issueCertificate(userId);
+      if (passed && attempt.kind === 'exam') issueCertificate(userId, course.id);
       // Al fallar solo se da la nota: saber qué se acertó permitiría aprobar descartando.
       if (!passed) return { score, passed, minimum };
-      return { score, passed, minimum, results: chosen.map(({ index }, i) => ({ ok: hits[i], why: items[index].why })) };
+      return { score, passed, minimum, results: chosen.map(({ item }, i) => ({ ok: hits[i], why: item.why })) };
     },
 
     completeLesson(userId, lessonId) {
       const lesson = lessonOf(lessonId);
-      const missing = missingFor(userId, lesson.id);
+      const missing = lesson.kinds.filter((kind) => !passedTargets(userId, kind).includes(lesson.key));
       if (missing.length) fail(409, 'Todavía tienes actividades pendientes en esta lección.', { missing });
-      run('INSERT OR IGNORE INTO completions VALUES (?, ?, ?)', userId, lesson.id, now());
-      issueCertificate(userId);
+      run('INSERT OR IGNORE INTO completions VALUES (?, ?, ?)', userId, lesson.key, now());
+      issueCertificate(userId, one('SELECT course_id FROM modules WHERE id = ?', lesson.module_id).course_id);
     },
 
     verify(code) {
-      return certificateRow(one('SELECT * FROM certificates WHERE code = ?', String(code).trim().toUpperCase()));
+      return certificateOf(one('SELECT * FROM certificates WHERE code = ?', String(code).trim().toUpperCase()));
     },
 
     reset(userId) {
       // Los fallos recientes se conservan para que reiniciar no salte la espera.
       run('DELETE FROM attempts WHERE user_id = ? AND NOT (passed IS 0 AND submitted_at > ?)', userId, now() - cooldownMs);
-      for (const table of ['completions', 'certificates']) run(`DELETE FROM ${table} WHERE user_id = ?`, userId);
+      run('DELETE FROM completions WHERE user_id = ?', userId);
+      // Un certificado revocado se conserva: reiniciar no sirve para recuperarlo.
+      run('DELETE FROM certificates WHERE user_id = ? AND revoked_at IS NULL', userId);
     },
   };
 }

@@ -1,9 +1,17 @@
 // Cálculos sobre el progreso (que entrega el servidor) y las casillas de proyectos (locales).
-import { PHASES, LESSONS, PASS_SCORE } from '../data/course.js';
+import { PASS_SCORE } from './rules.js';
 
 const KEY = 'aprendecsharp:v1';
 
-export const emptyState = () => ({ lessons: [], quiz: [], exercise: [], exams: {}, certificate: null });
+// Módulos publicados: [{ key, lessons: [{ id }], hasExam }]. El servidor los incrusta en cada página.
+let modules = [];
+export function setCurriculum(list) { modules = list; }
+if (typeof document !== 'undefined') {
+  const data = document.getElementById('curriculum');
+  if (data) setCurriculum(JSON.parse(data.textContent));
+}
+
+export const emptyState = () => ({ lessons: [], quiz: [], exercise: [], exams: {}, certificate: null, certificates: {} });
 
 /** Casillas del checklist de proyectos. No cuentan para el certificado. */
 export function createChecks(storage) {
@@ -25,21 +33,29 @@ export function createChecks(storage) {
   };
 }
 
-export const completedInPhase = (state, number) =>
-  PHASES[number - 1].lessons.filter((l) => state.lessons.includes(l.id)).length;
+const lessonsOf = (key) => modules.find((m) => m.key === String(key))?.lessons ?? [];
+const done = (state, lessons) => lessons.filter((l) => state.lessons.includes(l.id)).length;
+const withExam = () => modules.filter((m) => m.hasExam !== false);
 
-export const isExamUnlocked = (state, number) =>
-  completedInPhase(state, number) === PHASES[number - 1].lessons.length;
+export const completedInPhase = (state, key) => done(state, lessonsOf(key));
 
-export const isExamPassed = (state, number) => (state.exams[number] ?? 0) >= PASS_SCORE;
+export const isExamUnlocked = (state, key) => completedInPhase(state, key) === lessonsOf(key).length;
 
-export const completedLessons = (state) => LESSONS.filter((l) => state.lessons.includes(l.id)).length;
+export const isExamPassed = (state, key) => (state.exams[key] ?? 0) >= PASS_SCORE;
 
-export const passedExams = (state) => PHASES.filter((p) => isExamPassed(state, p.number)).length;
+export const totalLessons = () => modules.flatMap((m) => m.lessons).length;
+
+export const completedLessons = (state) => done(state, modules.flatMap((m) => m.lessons));
+
+export const totalExams = () => withExam().length;
+
+export const passedExams = (state) => withExam().filter((m) => isExamPassed(state, m.key)).length;
 
 /** Porcentaje total: lecciones completadas más exámenes aprobados. */
-export const percent = (state) =>
-  Math.round(((completedLessons(state) + passedExams(state)) / (LESSONS.length + PHASES.length)) * 100);
+export const percent = (state) => {
+  const total = totalLessons() + totalExams();
+  return total ? Math.round(((completedLessons(state) + passedExams(state)) / total) * 100) : 0;
+};
 
 function browserStorage() {
   try {

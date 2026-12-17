@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PHASES, LESSONS } from '../src/data/course.js';
-import { createChecks, isExamUnlocked, percent, emptyState } from '../src/lib/progress.js';
+import { PHASES, LESSONS } from './helpers/seed.js';
+import { createChecks, isExamUnlocked, percent, emptyState, setCurriculum } from '../src/lib/progress.js';
+
+setCurriculum(PHASES);
+
+setCurriculum(PHASES);
 
 test('curriculum matches the syllabus', () => {
   assert.deepEqual(PHASES.map((p) => p.lessons.length), [8, 7, 6, 8, 6]);

@@ -1,17 +1,23 @@
-// Comprueba las lecciones en el sitio compilado. Las evaluaciones se prueban en bank/api.
-import { test } from 'node:test';
+// Comprueba las lecciones tal como las sirve el sitio compilado. Las evaluaciones se prueban en bank/api.
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { LESSONS } from '../src/data/course.js';
+import { LESSONS } from './helpers/seed.js';
+import { startServer } from './helpers/server.js';
 
-const dist = new URL('../dist/client/', import.meta.url);
+const RUNNABLE = LESSONS.filter((l) => l.runnable).map((l) => l.id);
+let server;
+before(async () => { server = await startServer(4498); });
+after(() => server?.stop());
+const page = async (path) => {
+  const response = await server.call(path);
+  assert.equal(response.status, 200, `${path} (run npm run build first)`);
+  return response.text;
+};
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
 
 for (const lesson of LESSONS) {
-  test(`${lesson.id} has every section (run after build)`, () => {
-    const file = new URL(`${lesson.id}/index.html`, dist);
-    assert.ok(existsSync(file), 'run npm run build first');
-    const html = readFileSync(file, 'utf8');
+  test(`${lesson.id} has every section (run after build)`, async () => {
+    const html = await page(lesson.path);
     assert.ok(!html.includes('en preparación'), 'missing content');
     const objectives = html.split('Qué vas a aprender</h2>')[1]?.split('</ul>')[0] ?? '';
     assert.equal(count(objectives, /<li[\s>]/g), 3, 'objectives');
@@ -35,10 +41,9 @@ for (const lesson of LESSONS) {
 }
 
 test('only the runnable lessons offer the editor', async () => {
-  const { RUNNABLE } = await import('../src/data/runnable.js');
   assert.equal(RUNNABLE.length, 11);
   for (const lesson of LESSONS) {
-    const html = readFileSync(new URL(`${lesson.id}/index.html`, dist), 'utf8');
+    const html = await page(lesson.path);
     assert.equal(html.includes('data-playground'), RUNNABLE.includes(lesson.id), lesson.id);
     // El editor es el propio ejemplo, no una copia aparte.
     assert.equal(/<textarea id="codigo"/.test(html), RUNNABLE.includes(lesson.id), lesson.id);
@@ -46,13 +51,12 @@ test('only the runnable lessons offer the editor', async () => {
 });
 
 test('the big playground page exists and runnable lessons link to it', async () => {
-  const { RUNNABLE } = await import('../src/data/runnable.js');
-  const page = readFileSync(new URL('playground/index.html', dist), 'utf8');
-  assert.match(page, /<textarea id="codigo"/);
-  assert.match(page, /data-run[\s>=]/);
-  assert.ok(!page.includes('class="sidebar"'), 'full width, no sidebar');
+  const big = await page('/playground');
+  assert.match(big, /<textarea id="codigo"/);
+  assert.match(big, /data-run[\s>=]/);
+  assert.ok(!big.includes('class="sidebar"'), 'full width, no sidebar');
   for (const id of RUNNABLE) {
-    const html = readFileSync(new URL(`${id}/index.html`, dist), 'utf8');
+    const html = await page(`/${id}`);
     // Se agranda en la misma página (ventana propia), sin abrir otra del navegador.
     assert.match(html, /<dialog[^>]*data-playground/, id);
     assert.match(html, /<button[^>]*data-open-big/, id);
@@ -61,8 +65,8 @@ test('the big playground page exists and runnable lessons link to it', async () 
   }
 });
 
-test('account page: one card with tabs, password toggle and name hint', () => {
-  const html = readFileSync(new URL('cuenta/index.html', dist), 'utf8');
+test('account page: one card with tabs, password toggle and name hint', async () => {
+  const html = await page('/cuenta');
   assert.equal((html.match(/role="tab"/g) ?? []).length, 2);
   assert.equal((html.match(/role="tabpanel"/g) ?? []).length, 2);
   assert.equal((html.match(/data-toggle-password/g) ?? []).length, 2);

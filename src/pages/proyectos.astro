@@ -1,7 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import { PROJECTS } from '../data/projects.js';
-import { PHASES } from '../data/course.js';
+import { content } from '../server/app.js';
+
+const modules = content.publishedTree()[0]?.modules ?? [];
+const start = (number) => modules.find((m) => m.number === number)?.lessons[0].path;
 ---
 <Base title="Proyectos">
   <h1>Proyectos para tu portafolio</h1>
@@ -13,7 +16,7 @@ import { PHASES } from '../data/course.js';
       <p>{project.description}</p>
       <p><strong>Stack</strong> (herramientas que usarás): {project.stack.join(', ')}.</p>
       <p><strong>Fases recomendadas:</strong> {project.phases.map((n) => (
-        <Fragment><a href={PHASES[n - 1].lessons[0].path}>Fase {n}</a>{' '}</Fragment>
+        <Fragment>{start(n) ? <a href={start(n)}>Fase {n}</a> : `Fase ${n}`}{' '}</Fragment>
       ))}</p>
       <fieldset>
         <legend>Requisitos</legend>

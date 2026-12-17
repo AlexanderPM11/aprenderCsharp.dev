@@ -9,10 +9,11 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node dist/server/entry.mjs",
+    "start": "node scripts/start.js",
     "build:playground": "node scripts/build-playground.js",
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
-    "check:links": "node scripts/check-links.js"
+    "check:links": "node scripts/check-links.js",
+    "admin:create": "node scripts/admin-create.js"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.1",

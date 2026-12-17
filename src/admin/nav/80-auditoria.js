@@ -1,0 +1,1 @@
+export default { href: '/admin/auditoria', label: 'Auditoría', icon: 'list', permission: 'audit.view', order: 80 };

@@ -1,7 +1,8 @@
-// Estructura del banco de evaluaciones.
+// Estructura del banco de evaluaciones que se siembra.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PHASES } from '../src/data/course.js';
+import { PHASES, bank as seeded } from './helpers/seed.js';
+import { validateQuestion } from '../src/server/content.js';
 
 const distinct = (list) => new Set(list).size === list.length;
 const index = (value, list) => Number.isInteger(value) && value >= 0 && value < list.length;
@@ -26,8 +27,13 @@ function checkQuestion(item) {
 const count = (list, type) => list.filter((item) => item.type === type).length;
 
 for (const phase of PHASES) {
-  test(`phase ${phase.number} bank is complete and demanding`, async () => {
-    const { default: bank } = await import(`../src/server/bank/fase-${phase.number}.js`);
+  test(`phase ${phase.number} bank is complete and demanding`, () => {
+    const bank = seeded[phase.number];
+    for (const lesson of Object.values(bank.lessons)) {
+      lesson.questions.forEach((item) => validateQuestion(item, 'quiz'));
+      validateQuestion(lesson.exercise, 'exercise');
+    }
+    bank.exam.forEach((item) => validateQuestion(item, 'exam'));
     assert.equal(Object.keys(bank.lessons).length, phase.lessons.length);
     for (let n = 1; n <= phase.lessons.length; n++) {
       const { questions, exercise } = bank.lessons[n];

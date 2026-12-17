@@ -1,49 +1,18 @@
 // Contra el servidor compilado: intenta saltarse las reglas llamando a la API directamente.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { LESSONS, PHASES } from '../src/data/course.js';
-import bank from '../src/server/bank/index.js';
+import { LESSONS, PHASES, bank } from './helpers/seed.js';
+import { startServer, root } from './helpers/server.js';
 
-const PORT = 4499;
-const base = `http://localhost:${PORT}`;
-const root = fileURLToPath(new URL('../', import.meta.url));
-const folder = mkdtempSync(join(tmpdir(), 'curso-api-'));
 let server;
-
+let call;
 before(async () => {
-  server = spawn(process.execPath, ['dist/server/entry.mjs'], {
-    cwd: root,
-    env: { ...process.env, PORT: String(PORT), HOST: 'localhost', DATABASE_PATH: join(folder, 'test.db'), QUIZ_COOLDOWN_SECONDS: '0', PUBLIC_URL: 'https://curso.example.com' },
-    stdio: 'ignore',
-  });
-  for (let i = 0; i < 100; i++) {
-    try { await fetch(`${base}/api/me`); return; } catch { await new Promise((ok) => setTimeout(ok, 100)); }
-  }
-  throw new Error('el servidor no arrancó (¿npm run build?)');
+  server = await startServer(4499);
+  call = server.call;
 });
-
-after(async () => {
-  const closed = new Promise((ok) => server.once('exit', ok));
-  server.kill();
-  await closed;
-  rmSync(folder, { recursive: true, force: true });
-});
-
-const call = async (path, { body, cookie, method = body ? 'POST' : 'GET', headers = {} } = {}) => {
-  const response = await fetch(base + path, {
-    method,
-    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...headers },
-    body: typeof body === 'string' ? body : body && JSON.stringify(body),
-  });
-  const type = response.headers.get('content-type') ?? '';
-  const data = type.includes('json') ? await response.json() : Buffer.from(await response.arrayBuffer());
-  return { status: response.status, data, type, cookie: response.headers.get('set-cookie') };
-};
+after(() => server?.stop());
 
 // El "estudiante que sabe": encuentra cada pregunta en el banco y responde con lo que ve.
 const everyItem = Object.values(bank).flatMap((p) => [...p.exam, ...Object.values(p.lessons).flatMap((l) => [...l.questions, l.exercise])]);
@@ -124,11 +93,14 @@ test('a full course ends with a verifiable PDF certificate', async () => {
   assert.equal((await call('/verificar/CS-0000-0000-0000')).status, 404);
 });
 
-test('nothing sent to the browser contains answers or explanations', () => {
+test('nothing sent to the browser contains answers or explanations', async () => {
+  const pages = ['/', '/progreso', '/certificado', ...LESSONS.map((l) => l.path), ...PHASES.map((p) => p.examPath)];
+  let served = '';
+  for (const page of pages) served += (await call(page)).text;
   const client = join(root, 'dist/client');
   const text = readdirSync(client, { recursive: true })
     .filter((f) => /\.(js|html|json|css)$/.test(f) && !f.startsWith('playground'))
-    .map((f) => readFileSync(join(client, f), 'utf8')).join('\n');
+    .map((f) => readFileSync(join(client, f), 'utf8')).join('\n') + served;
   const leaked = everyItem.filter((item) => item.why && text.includes(item.why));
   assert.equal(leaked.length, 0, leaked[0]?.why);
 });

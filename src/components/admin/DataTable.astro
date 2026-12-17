@@ -1,0 +1,69 @@
+---
+// Tabla del panel: buscar, filtrar, ordenar y paginar por la dirección (lib/table.js).
+// columns: [{ key, label, sortable }]. Cada fila es { [key]: celda }, y una celda es:
+//   texto o número | { text, href } | { badge, tone: 'ok'|'bad'|'off' }
+//   | { actions: [{ label, danger, attrs }] }  (attrs: los data-* que entiende scripts/admin.js)
+import { withParams } from '../../lib/table.js';
+
+const { columns, rows, total, query, filters = [], search = 'Buscar', empty = 'No hay resultados.' } = Astro.props;
+const url = Astro.url;
+const pages = Math.max(1, Math.ceil(total / query.limit));
+const sortLink = (key) => withParams(url, { sort: key, dir: query.sort === key && query.dir === 'asc' ? 'desc' : 'asc', page: '' });
+const narrowed = Boolean(query.q) || Object.values(query.filters).some(Boolean);
+---
+<form class="table-tools" method="get" action={url.pathname} role="search">
+  {search && <label>{search}<input type="search" name="q" value={query.q} /></label>}
+  {filters.map((filter) => (
+    <label>{filter.label}
+      <select name={filter.name}>
+        <option value="">Todos</option>
+        {filter.options.map(([value, label]) => <option value={value} selected={query.filters[filter.name] === value}>{label}</option>)}
+      </select>
+    </label>
+  ))}
+  {query.sort && <input type="hidden" name="sort" value={query.sort} />}
+  <input type="hidden" name="dir" value={query.dir} />
+  <button type="submit">Aplicar</button>
+  {narrowed && <a class="button secondary" href={url.pathname}>Quitar filtros</a>}
+</form>
+<p class="muted" role="status">{total === 1 ? '1 resultado' : `${total} resultados`}</p>
+<div class="table-wrap">
+  <table class="data">
+    <thead>
+      <tr>
+        {columns.map((column) => (
+          <th scope="col" aria-sort={query.sort === column.key ? (query.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+            {column.sortable
+              ? <a href={sortLink(column.key)}>{column.label}{query.sort === column.key ? (query.dir === 'asc' ? ' ↑' : ' ↓') : ''}</a>
+              : column.label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr>
+          {columns.map((column) => {
+            const cell = row[column.key];
+            return (
+              <td data-label={column.label}>
+                {cell?.href ? <a href={cell.href}>{cell.text}</a>
+                  : cell?.badge ? <span class:list={['badge-state', cell.tone]}>{cell.badge}</span>
+                  : cell?.actions ? <span class="row-actions">{cell.actions.map((action) => <button type="button" class:list={['secondary', { danger: action.danger }]} {...action.attrs}>{action.label}</button>)}</span>
+                  : cell}
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+      {rows.length === 0 && <tr><td colspan={columns.length} class="muted">{empty}</td></tr>}
+    </tbody>
+  </table>
+</div>
+{pages > 1 && (
+  <nav class="pager" aria-label="Páginas">
+    {query.page > 1 && <a class="button secondary" href={withParams(url, { page: query.page - 1 })}>← Anterior</a>}
+    <span class="muted">Página {query.page} de {pages}</span>
+    {query.page < pages && <a class="button secondary" href={withParams(url, { page: query.page + 1 })}>Siguiente →</a>}
+  </nav>
+)}

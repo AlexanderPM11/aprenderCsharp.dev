@@ -1,0 +1,909 @@
+{
+ "number": 5,
+ "title": "Calidad, DevOps y nube",
+ "weeks": "Semanas 15 a 17",
+ "icon": "cloud",
+ "description": "Probar y publicar en internet.",
+ "lessons": [
+  {
+   "number": 1,
+   "key": "fase-5/leccion-1",
+   "title": "Testing: pirámide, xUnit, Moq o NSubstitute, FluentAssertions, WebApplicationFactory, Testcontainers, TDD básico",
+   "short": "Pruebas",
+   "icon": "flask",
+   "objectives": [
+    "Escribir pruebas automáticas con xUnit y entender la pirámide de pruebas.",
+    "Usar sustitutos falsos y comprobaciones fáciles de leer, y probar una API con una base de datos real.",
+    "Seguir el ciclo de TDD: primero la prueba, después el código."
+   ],
+   "explanation": "<p>Este tema es largo, así que va en dos partes. En la primera escribes pruebas. En la segunda pruebas piezas que dependen de otras.</p><h3>Parte 1: qué es probar y cómo se hace</h3><p>Probar a mano es abrir el programa, hacer clic y mirar. Funciona una vez. Pero tendrías que repetirlo tras cada cambio.</p><p>Una <strong>prueba automatizada</strong> hace esa revisión por ti. Es código que llama a tu código y compara el resultado. Se ejecuta en segundos, las veces que quieras.</p><p>Dos palabras que verás mucho. Un <strong>método</strong> es un bloque de código con nombre que hace una tarea. Una <strong>clase</strong> es un molde que agrupa datos y métodos.</p><h3>La pirámide de pruebas</h3><p>La pirámide es una guía sobre cuántas pruebas tener de cada tipo. Mira el diagrama.</p><ul><li><strong>Unitarias</strong> (la base): prueban una sola pieza, como un método. Sin base de datos ni internet.</li><li><strong>De integración</strong> (el medio): prueban varias piezas juntas, como tu programa con su base de datos (el lugar donde guarda la información).</li><li><strong>De extremo a extremo</strong> (la punta): usan el programa completo, como lo haría una persona.</li></ul><h3>xUnit</h3><p><strong>xUnit</strong> es una herramienta para escribir y ejecutar pruebas en .NET. Se instala al crear un proyecto de pruebas:</p><pre tabindex=\"0\"><code>dotnet new xunit -n Tienda.Tests      # crea el proyecto de pruebas\ncd Tienda.Tests\ndotnet add reference ../Tienda/Tienda.csproj   # ve el código a probar\ndotnet test                                    # ejecuta las pruebas</code></pre><p>En el ejemplo de código más abajo verás dos marcas. Una marca es una etiqueta entre corchetes que se pone encima de un método.</p><ul><li><code>[Fact]</code> (hecho): la prueba se ejecuta una vez.</li><li><code>[Theory]</code> (teoría): la misma prueba se repite con cada <code>[InlineData]</code>.</li><li><code>Assert</code> (afirmar): comprueba algo. Si no se cumple, la prueba falla.</li></ul><p>Cada prueba suele tener tres pasos: <strong>preparar</strong> los datos, <strong>actuar</strong> (llamar al método) y <strong>comprobar</strong> el resultado. En inglés: Arrange, Act, Assert.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 170\" role=\"img\" aria-label=\"Tres pasos en orden. Preparar: un precio de 100 y un descuento de 10. Actuar: llamar a Descontar. Comprobar: el resultado debe ser 90.\"><defs><marker id=\"f5-l1-aaa\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"40\" width=\"170\" height=\"90\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"215\" y=\"40\" width=\"170\" height=\"90\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"420\" y=\"40\" width=\"170\" height=\"90\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"180\" y1=\"85\" x2=\"212\" y2=\"85\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-aaa)\"></line><line x1=\"385\" y1=\"85\" x2=\"417\" y2=\"85\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-aaa)\"></line><g font-size=\"17\"><text x=\"95\" y=\"67\" text-anchor=\"middle\" fill=\"currentColor\">1. Preparar</text><text x=\"95\" y=\"91\" text-anchor=\"middle\" fill=\"currentColor\">precio 100</text><text x=\"95\" y=\"115\" text-anchor=\"middle\" fill=\"currentColor\">descuento 10</text><text x=\"300\" y=\"67\" text-anchor=\"middle\" fill=\"currentColor\">2. Actuar</text><text x=\"300\" y=\"91\" text-anchor=\"middle\" fill=\"currentColor\">llamar a</text><text x=\"300\" y=\"115\" text-anchor=\"middle\" fill=\"currentColor\">Descontar</text><text x=\"505\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">3. Comprobar</text><text x=\"505\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">¿salió 90?</text></g></svg><figcaption>Toda prueba sigue este camino, de izquierda a derecha.</figcaption></figure><p>El ejemplo usa xUnit 2, el paquete llamado <code>xunit</code>. La versión 3 cambia algunos detalles.</p><h3>TDD básico</h3><p><strong>TDD</strong> (Test-Driven Development, desarrollo guiado por pruebas) invierte el orden habitual:</p><ul><li><strong>Rojo:</strong> escribes una prueba de algo que aún no existe. La ejecutas y falla.</li><li><strong>Verde:</strong> escribes el código mínimo para que pase.</li><li><strong>Refactorizar:</strong> ordenas el código sin cambiar lo que hace. Las pruebas te avisan si rompes algo.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 270\" role=\"img\" aria-label=\"Ciclo de TDD: rojo, escribir una prueba que falla; verde, escribir el código mínimo para que pase; refactorizar, ordenar el código; y vuelta a empezar.\"><defs><marker id=\"f5-l1-tdd\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"195\" y=\"10\" width=\"210\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"360\" y=\"170\" width=\"230\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"170\" width=\"230\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"405\" y1=\"60\" x2=\"475\" y2=\"166\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-tdd)\"></line><line x1=\"356\" y1=\"205\" x2=\"244\" y2=\"205\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-tdd)\"></line><line x1=\"125\" y1=\"166\" x2=\"195\" y2=\"60\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-tdd)\"></line><g font-size=\"17\"><text x=\"300\" y=\"39\" text-anchor=\"middle\" fill=\"currentColor\">1. Rojo</text><text x=\"300\" y=\"63\" text-anchor=\"middle\" fill=\"currentColor\">la prueba falla</text><text x=\"475\" y=\"199\" text-anchor=\"middle\" fill=\"currentColor\">2. Verde</text><text x=\"475\" y=\"223\" text-anchor=\"middle\" fill=\"currentColor\">código mínimo: pasa</text><text x=\"125\" y=\"199\" text-anchor=\"middle\" fill=\"currentColor\">3. Refactorizar</text><text x=\"125\" y=\"223\" text-anchor=\"middle\" fill=\"currentColor\">ordenar el código</text><text x=\"300\" y=\"135\" text-anchor=\"middle\" fill=\"var(--muted)\">y otra vez</text></g></svg><figcaption>El ciclo se repite una vez por cada regla nueva.</figcaption></figure><p>Ejemplo: primero escribes la prueba «150 por ciento de descuento debe fallar». Falla. Después añades el <code>if</code> que lanza el error. «Lanzar un error» es detener el método y avisar de que algo va mal. Ahora la prueba pasa.</p><p>TDD ayuda mucho en reglas de negocio claras. Cuando todavía estás explorando qué construir, puede frenarte.</p><h3>Parte 2: probar piezas que dependen de otras</h3><p>Supón una clase que, al recibir un pedido, consulta el inventario y envía un correo. No quieres enviar correos reales en cada prueba.</p><pre tabindex=\"0\"><code>public interface IInventario { int Existencias(string producto); }\npublic interface ICorreo { void Enviar(string mensaje); }\n\npublic class Pedidos(IInventario inventario, ICorreo correo)\n{\n    public bool Pedir(string producto)\n    {\n        if (inventario.Existencias(producto) == 0) return false;\n        correo.Enviar($&quot;Pedido de {producto}&quot;);\n        return true;\n    }\n}</code></pre><p>Una <strong>interfaz</strong> es un contrato: dice qué sabe hacer una pieza, sin decir cómo. Como <code>Pedidos</code> solo conoce el contrato, en la prueba puedes darle un <strong>sustituto</strong> (en inglés, mock): una pieza falsa que tú controlas.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"En el programa real, Pedidos usa el inventario de la base de datos y el correo que envía mensajes. En la prueba, Pedidos usa un inventario falso y un correo falso.\"><defs><marker id=\"f5-l1-dobles\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"70\" y=\"45\" width=\"160\" height=\"44\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"150\" width=\"135\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"155\" y=\"150\" width=\"135\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"370\" y=\"45\" width=\"160\" height=\"44\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"310\" y=\"150\" width=\"135\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"455\" y=\"150\" width=\"135\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><line x1=\"300\" y1=\"10\" x2=\"300\" y2=\"240\" stroke=\"var(--accent)\" stroke-width=\"3\" stroke-dasharray=\"7 5\"></line><line x1=\"120\" y1=\"89\" x2=\"80\" y2=\"146\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-dobles)\"></line><line x1=\"180\" y1=\"89\" x2=\"220\" y2=\"146\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-dobles)\"></line><line x1=\"420\" y1=\"89\" x2=\"380\" y2=\"146\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-dobles)\"></line><line x1=\"480\" y1=\"89\" x2=\"520\" y2=\"146\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-dobles)\"></line><g font-size=\"17\"><text x=\"150\" y=\"25\" text-anchor=\"middle\" fill=\"currentColor\">En el programa real</text><text x=\"450\" y=\"25\" text-anchor=\"middle\" fill=\"currentColor\">En la prueba</text><text x=\"150\" y=\"73\" text-anchor=\"middle\" fill=\"currentColor\">Pedidos</text><text x=\"450\" y=\"73\" text-anchor=\"middle\" fill=\"currentColor\">Pedidos</text><text x=\"77\" y=\"186\" text-anchor=\"middle\" fill=\"currentColor\">Inventario</text><text x=\"77\" y=\"210\" text-anchor=\"middle\" fill=\"currentColor\">real</text><text x=\"222\" y=\"186\" text-anchor=\"middle\" fill=\"currentColor\">Correo</text><text x=\"223\" y=\"210\" text-anchor=\"middle\" fill=\"currentColor\">real</text><text x=\"377\" y=\"186\" text-anchor=\"middle\" fill=\"currentColor\">Inventario</text><text x=\"377\" y=\"210\" text-anchor=\"middle\" fill=\"currentColor\">falso</text><text x=\"522\" y=\"186\" text-anchor=\"middle\" fill=\"currentColor\">Correo</text><text x=\"522\" y=\"210\" text-anchor=\"middle\" fill=\"currentColor\">falso</text></g></svg><figcaption>La clase Pedidos es la misma. Solo cambian las piezas que le entregas.</figcaption></figure><h3>Moq o NSubstitute</h3><p>Son dos librerías para crear sustitutos. Una librería es código ya hecho por otros que añades a tu proyecto. Elige una.</p><p>Con <strong>Moq</strong>:</p><pre tabindex=\"0\"><code>// Paquetes: Moq y FluentAssertions\nvar inventario = new Mock&lt;IInventario&gt;();\nvar correo = new Mock&lt;ICorreo&gt;();\ninventario.Setup(i =&gt; i.Existencias(&quot;cafe&quot;)).Returns(3); // respuesta falsa\n\nvar pedidos = new Pedidos(inventario.Object, correo.Object);\n\npedidos.Pedir(&quot;cafe&quot;).Should().BeTrue();\ncorreo.Verify(c =&gt; c.Enviar(&quot;Pedido de cafe&quot;), Times.Once); // ¿se avisó?</code></pre><p>Con <strong>NSubstitute</strong>:</p><pre tabindex=\"0\"><code>// Paquetes: NSubstitute y FluentAssertions\nvar inventario = Substitute.For&lt;IInventario&gt;();\nvar correo = Substitute.For&lt;ICorreo&gt;();\ninventario.Existencias(&quot;cafe&quot;).Returns(3);\n\nvar pedidos = new Pedidos(inventario, correo);\n\npedidos.Pedir(&quot;cafe&quot;).Should().BeTrue();\ncorreo.Received(1).Enviar(&quot;Pedido de cafe&quot;);</code></pre><table><thead><tr><th>Librería</th><th>A favor</th><th>En contra</th></tr></thead><tbody><tr><td>Moq</td><td>Muy extendida; muchos ejemplos.</td><td>Sintaxis más larga (<code>Setup</code>, <code>.Object</code>).</td></tr><tr><td>NSubstitute</td><td>Sintaxis corta y natural.</td><td>Menos presente en proyectos antiguos.</td></tr></tbody></table><p>Regla para elegir: usa la que ya use tu equipo. En un proyecto nuevo, NSubstitute suele ser más fácil de leer.</p><h3>FluentAssertions</h3><p><strong>FluentAssertions</strong> permite escribir las comprobaciones como frases. «Fluent» significa fluido.</p><pre tabindex=\"0\"><code>total.Should().Be(90m);                        // en vez de Assert.Equal\nnombres.Should().HaveCount(2).And.Contain(&quot;Ana&quot;);\nAction accion = () =&gt; calculadora.Descontar(100, 150);\naccion.Should().Throw&lt;ArgumentOutOfRangeException&gt;();</code></pre><p>Ojo con la licencia, es decir, las condiciones de uso. Desde la versión 8, FluentAssertions es de pago para uso comercial. La versión 7 sigue siendo gratuita. Para instalarla: <code>dotnet add package FluentAssertions --version 7.2.0</code>.</p><p>El <code>Assert</code> de xUnit también sirve y no añade ninguna librería.</p><h3>WebApplicationFactory</h3><p>Una <strong>API</strong> es la puerta de entrada de un programa: recibe peticiones y responde. <strong>WebApplicationFactory</strong> enciende tu API en memoria, sin publicarla, y te da un cliente para llamarla.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"La prueba envía una petición GET /salud con un cliente; la API, encendida en memoria, responde 200.\"><defs><marker id=\"f5-l1-web\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"30\" width=\"170\" height=\"110\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"420\" y=\"30\" width=\"170\" height=\"110\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"180\" y1=\"60\" x2=\"416\" y2=\"60\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-web)\"></line><line x1=\"420\" y1=\"115\" x2=\"184\" y2=\"115\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-web)\"></line><g font-size=\"17\"><text x=\"95\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">Tu prueba</text><text x=\"95\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">(cliente)</text><text x=\"505\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">Tu API</text><text x=\"505\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">en memoria</text><text x=\"300\" y=\"48\" text-anchor=\"middle\" fill=\"currentColor\">GET /salud</text><text x=\"300\" y=\"142\" text-anchor=\"middle\" fill=\"currentColor\">responde 200</text><text x=\"300\" y=\"175\" text-anchor=\"middle\" fill=\"var(--muted)\">GET significa «dame»</text></g></svg><figcaption>Todo ocurre dentro de la prueba, sin publicar nada en internet.</figcaption></figure><pre tabindex=\"0\"><code>// Paquete: Microsoft.AspNetCore.Mvc.Testing\npublic class SaludTests(WebApplicationFactory&lt;Program&gt; fabrica)\n    : IClassFixture&lt;WebApplicationFactory&lt;Program&gt;&gt;\n{\n    [Fact]\n    public async Task Salud_responde_200()\n    {\n        var cliente = fabrica.CreateClient(); // API encendida en memoria\n\n        var respuesta = await cliente.GetAsync(&quot;/salud&quot;);\n\n        respuesta.StatusCode.Should().Be(HttpStatusCode.OK);\n    }\n}\n\n// Al final del Program.cs de la API, para que la prueba pueda verla:\npublic partial class Program { }</code></pre><p>Las palabras <code>async</code> y <code>await</code> sirven para esperar algo lento sin dejar el programa bloqueado.</p><p>El número 200 significa «todo salió bien». <code>IClassFixture</code> le pide a xUnit que cree la fábrica una sola vez para todas las pruebas de la clase.</p><h3>Testcontainers</h3><p><strong>Docker</strong> es una herramienta que ejecuta programas dentro de «cajas» aisladas llamadas contenedores. <strong>Testcontainers</strong> enciende un contenedor con un SQL Server real para tu prueba y lo borra al final. SQL Server es un programa de base de datos de Microsoft. SQL es el lenguaje con el que se le pide información.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 170\" role=\"img\" aria-label=\"Línea de tiempo: se enciende el contenedor con SQL Server, se ejecuta la prueba contra él y al terminar el contenedor se borra.\"><defs><marker id=\"f5-l1-contenedor\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"45\" width=\"170\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"215\" y=\"45\" width=\"170\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"420\" y=\"45\" width=\"170\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><line x1=\"180\" y1=\"85\" x2=\"212\" y2=\"85\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-contenedor)\"></line><line x1=\"385\" y1=\"85\" x2=\"417\" y2=\"85\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l1-contenedor)\"></line><g font-size=\"17\"><text x=\"95\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">1. Enciende</text><text x=\"95\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">SQL Server</text><text x=\"300\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">2. Ejecuta</text><text x=\"300\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">la prueba</text><text x=\"505\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">3. Borra</text><text x=\"505\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">el contenedor</text><text x=\"300\" y=\"155\" text-anchor=\"middle\" fill=\"var(--muted)\">tiempo: de izquierda a derecha</text></g></svg><figcaption>La base de datos nace y muere con la prueba: siempre empiezas limpio.</figcaption></figure><pre tabindex=\"0\"><code>// Paquetes: Testcontainers.MsSql y Microsoft.Data.SqlClient\npublic class BaseDeDatosTests : IAsyncLifetime\n{\n    private readonly MsSqlContainer _sql =\n        new MsSqlBuilder(&quot;mcr.microsoft.com/mssql/server:2022-latest&quot;).Build();\n\n    public Task InitializeAsync() =&gt; _sql.StartAsync();           // enciende\n    public Task DisposeAsync() =&gt; _sql.DisposeAsync().AsTask();   // borra\n\n    [Fact]\n    public async Task SQL_Server_responde()\n    {\n        await using var conexion = new SqlConnection(_sql.GetConnectionString());\n        await conexion.OpenAsync();\n        await using var comando = new SqlCommand(&quot;SELECT 1&quot;, conexion);\n\n        var resultado = await comando.ExecuteScalarAsync();\n\n        resultado.Should().Be(1);\n    }\n}</code></pre><p>Necesitas Docker encendido. La primera vez tarda, porque descarga SQL Server. <code>IAsyncLifetime</code> le dice a xUnit qué hacer antes y después de la prueba.</p>",
+   "analogy": "Antes de entregar un coche, el taller revisa cada pieza por separado, luego las piezas montadas y al final da una vuelta de prueba. Hace muchas revisiones rápidas de piezas y pocas vueltas completas, porque las vueltas tardan más y cuestan más.",
+   "definition": "Una prueba automatizada es código que ejecuta tu código con datos conocidos y falla si el resultado no es el esperado.",
+   "code": "public class Calculadora // el código que queremos probar\n{\n    public decimal Descontar(decimal precio, int porcentaje)\n    {\n        if (porcentaje < 0 || porcentaje > 100)\n            throw new ArgumentOutOfRangeException(nameof(porcentaje));\n        return precio - precio * porcentaje / 100;\n    }\n}\npublic class CalculadoraTests\n{\n    [Theory]                     // una prueba, varios casos\n    [InlineData(100, 10, 90)]    // precio, porcentaje, esperado\n    [InlineData(200, 0, 200)]\n    public void Descuento_valido(int precio, int porcentaje, int esperado)\n    {\n        var total = new Calculadora().Descontar(precio, porcentaje); // Actuar\n        Assert.Equal(esperado, total);                               // Comprobar\n    }\n\n    [Fact]                       // una prueba, un solo caso\n    public void Mas_de_100_por_ciento_falla() =>\n        Assert.Throws<ArgumentOutOfRangeException>(\n            () => new Calculadora().Descontar(100, 150));\n}",
+   "output": "",
+   "warning": "No sustituyas con un falso todo lo que veas. Si el falso responde lo que tú quieres, la prueba puede pasar aunque tu consulta SQL esté mal. Usa sustitutos para cosas externas o lentas (correo, pagos) y prueba la base de datos con una real.",
+   "diagram": "<svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Pirámide de pruebas. En la punta, pocas pruebas de extremo a extremo, lentas y caras. En el medio, algunas pruebas de integración. En la base, muchas pruebas unitarias, rápidas y baratas.\"><path d=\"M300 10 L370 90 L230 90 Z\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></path><path d=\"M230 90 L370 90 L440 170 L160 170 Z\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"2\"></path><path d=\"M160 170 L440 170 L510 250 L90 250 Z\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></path><g fill=\"currentColor\" font-size=\"17\" text-anchor=\"middle\"><text x=\"300\" y=\"72\">E2E</text><text x=\"300\" y=\"136\">Integración</text><text x=\"300\" y=\"216\">Unitarias (muchas)</text></g><g fill=\"var(--muted)\" font-size=\"16\"><text x=\"380\" y=\"40\">pocas y lentas</text><text x=\"10\" y=\"40\">E2E = de extremo</text><text x=\"10\" y=\"62\">a extremo</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Una consulta SQL de tu tienda tiene un error en el nombre de una columna y falla en producción. Todas las pruebas estaban en verde, porque sustituían el repositorio (la pieza que habla con la base) por un falso hecho con Moq.",
+     "q": "¿Qué cambio habría detectado el error antes de publicar?",
+     "options": [
+      "Añadir más casos InlineData a las pruebas que ya usan el falso",
+      "Probar el repositorio con un SQL Server de Testcontainers",
+      "Cambiar Moq por NSubstitute y verificar cada llamada con Received",
+      "Usar WebApplicationFactory dejando registrado el repositorio falso de Moq"
+     ],
+     "answer": 1,
+     "why": "El falso responde lo que tú le dijiste y nunca ejecuta el SQL. Solo un motor real revisa la consulta. Más casos, otra librería de sustitutos o levantar la API con el mismo falso siguen sin tocar la base."
+    },
+    {
+     "type": "case",
+     "scenario": "Un compañero escribió esta prueba y falla: Pedir devuelve false. La clase Pedidos devuelve false cuando las existencias son 0. Un sustituto sin respuesta configurada devuelve el valor por defecto (0 en un int).",
+     "q": "¿Qué falta?",
+     "code": "var inventario = new Mock<IInventario>();\nvar correo = new Mock<ICorreo>();\nvar pedidos = new Pedidos(inventario.Object, correo.Object);\n\npedidos.Pedir(\"cafe\").Should().BeTrue();",
+     "options": [
+      "Comprobar antes con Verify que el correo se haya enviado una vez",
+      "Pasar a Pedidos las variables mock en lugar de su propiedad Object",
+      "Usar Setup para que \"cafe\" tenga existencias",
+      "Marcar la prueba con Theory para que el sustituto reciba datos"
+     ],
+     "answer": 2,
+     "why": "El falso no sabe nada del café: responde 0 hasta que le dices otra cosa con Setup y Returns. Verify comprueba llamadas después de actuar, no configura respuestas."
+    },
+    {
+     "type": "choice",
+     "q": "Con esta teoría, ¿qué informa dotnet test? El método Descontar rechaza porcentajes menores que 0 o mayores que 100.",
+     "code": "[Theory]\n[InlineData(100, 100, 0)]\n[InlineData(100, 101, -1)]\n[InlineData(200, 50, 100)]\npublic void Descuento(int precio, int porcentaje, int esperado) =>\n    Assert.Equal(esperado, new Calculadora().Descontar(precio, porcentaje));",
+     "options": [
+      "Dos casos pasan y uno falla, porque 101 lanza una excepción no esperada",
+      "Los tres casos pasan, porque 101 por ciento da exactamente el -1 esperado",
+      "Falla toda la teoría como una sola prueba y no se ejecuta el tercer caso",
+      "Un caso pasa y dos fallan, porque 100 por ciento también se rechaza"
+     ],
+     "answer": 0,
+     "why": "Cada InlineData es un caso independiente. El 100 está permitido (la condición es mayor que 100). El 101 lanza ArgumentOutOfRangeException antes de calcular nada, así que solo ese caso falla."
+    },
+    {
+     "type": "choice",
+     "q": "Esta clase de pruebas tiene dos métodos con Fact. xUnit crea un objeto nuevo de la clase para cada prueba. ¿Qué ocurre con SQL Server?",
+     "code": "public class PedidosTests : IAsyncLifetime\n{\n    private readonly MsSqlContainer _sql =\n        new MsSqlBuilder(\"mcr.microsoft.com/mssql/server:2022-latest\").Build();\n    public Task InitializeAsync() => _sql.StartAsync();\n    public Task DisposeAsync() => _sql.DisposeAsync().AsTask();\n    [Fact] public async Task Guarda() { /* ... */ }\n    [Fact] public async Task Lista() { /* ... */ }\n}",
+     "options": [
+      "Se enciende un contenedor para la clase y las dos pruebas lo comparten",
+      "Se encienden dos contenedores, uno por prueba, y cada uno se borra al final",
+      "La segunda prueba ve las filas que guardó la primera en el mismo contenedor",
+      "El contenedor queda encendido después de las pruebas hasta que apagas Docker"
+     ],
+     "answer": 1,
+     "why": "El contenedor es un campo de la clase y hay un objeto por prueba: cada una arranca el suyo y lo borra. Quedan aisladas, pero tarda más. Para compartirlo haría falta un fixture, como el que usa IClassFixture."
+    },
+    {
+     "type": "multi",
+     "q": "Estás aplicando TDD a la regla «un pedido sin existencias no envía correo». Marca todas las acciones que respetan el ciclo.",
+     "options": [
+      "Escribir la prueba antes del if y ejecutarla para verla fallar",
+      "Programar además descuentos y reintentos, ya que abriste la clase",
+      "Con la prueba en verde, renombrar variables y volver a ejecutarla",
+      "Cambiar el resultado esperado de la prueba hasta que coincida con el código",
+      "En verde, escribir solo lo necesario para que no se llame a Enviar"
+     ],
+     "answers": [
+      0,
+      2,
+      4
+     ],
+     "why": "Rojo: ver fallar la prueba. Verde: el código mínimo. Refactorizar: ordenar con las pruebas como red. Añadir funciones sin prueba se salta el rojo, y ajustar lo esperado al código hace que la prueba ya no compruebe la regla."
+    },
+    {
+     "type": "truefalse",
+     "q": "Como las pruebas de extremo a extremo usan el programa completo, conviene que formen la mayor parte de tus pruebas.",
+     "answer": false,
+     "reasons": [
+      "Recorren todas las piezas, así que cada una sustituye a muchas unitarias",
+      "Son lentas y caras, y al fallar no señalan con precisión qué pieza se rompió",
+      "No pueden usar una base de datos real, por lo que revisan poca cosa"
+     ],
+     "reason": 1,
+     "why": "La pirámide pide muchas unitarias, algunas de integración y pocas de extremo a extremo. Recorrer todo da confianza, pero cuesta tiempo y no localiza el fallo."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Escribe la salida exacta.",
+    "code": "var inventario = new InventarioFalso();\nvar correo = new CorreoFalso();\nforeach (var producto in new[] { \"cafe\", \"te\", \"cafe\", \"pan\" })\n{\n    var hay = inventario.Sacar(producto);\n    if (hay) correo.Enviar(producto);\n    Console.WriteLine($\"{producto}: {hay}\");\n}\nConsole.WriteLine(correo.Enviados);\n\nclass InventarioFalso\n{\n    private readonly Dictionary<string, int> _stock = new() { [\"cafe\"] = 1, [\"pan\"] = 2 };\n    public bool Sacar(string p)\n    {\n        if (!_stock.TryGetValue(p, out var n) || n == 0) return false;\n        _stock[p] = n - 1;\n        return true;\n    }\n}\nclass CorreoFalso\n{\n    public int Enviados { get; private set; }\n    public void Enviar(string p) => Enviados++;\n}",
+    "answer": "cafe: True\nte: False\ncafe: False\npan: True\n2",
+    "why": "El falso guarda estado: el primer café gasta la única unidad, el té no existe y el segundo café ya no está. Solo se envían dos correos."
+   }
+  },
+  {
+   "number": 2,
+   "key": "fase-5/leccion-2",
+   "title": "Docker avanzado: multi-stage builds, compose con varios servicios, imágenes pequeñas",
+   "short": "Docker",
+   "icon": "box",
+   "objectives": [
+    "Construir una imagen de Docker en dos etapas para que quede pequeña.",
+    "Encender tu API y su base de datos juntas con un solo comando.",
+    "Elegir una imagen base según su tamaño y sus limitaciones."
+   ],
+   "explanation": "<h3>Lo básico</h3><p><strong>Docker</strong> empaqueta tu programa con todo lo que necesita. Así funciona igual en tu PC y en un servidor. Un servidor es una computadora que atiende a otras.</p><ul><li><strong>Imagen:</strong> el paquete congelado, como una plantilla.</li><li><strong>Contenedor:</strong> una imagen encendida.</li><li><strong>Dockerfile:</strong> el archivo con la receta para construir la imagen.</li><li><strong>Capa:</strong> cada paso de la receta se guarda aparte y se puede reutilizar.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"Un Dockerfile construye una imagen, y de esa imagen se pueden encender varios contenedores iguales.\"><defs><marker id=\"f5-l2-imagen\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"80\" width=\"160\" height=\"70\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"220\" y=\"80\" width=\"160\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"440\" y=\"10\" width=\"150\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"440\" y=\"85\" width=\"150\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"440\" y=\"160\" width=\"150\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"170\" y1=\"115\" x2=\"216\" y2=\"115\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-imagen)\"></line><line x1=\"380\" y1=\"105\" x2=\"436\" y2=\"45\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-imagen)\"></line><line x1=\"380\" y1=\"115\" x2=\"436\" y2=\"115\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-imagen)\"></line><line x1=\"380\" y1=\"125\" x2=\"436\" y2=\"188\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-imagen)\"></line><g font-size=\"17\"><text x=\"90\" y=\"109\" text-anchor=\"middle\" fill=\"currentColor\">Dockerfile</text><text x=\"90\" y=\"133\" text-anchor=\"middle\" fill=\"currentColor\">(la receta)</text><text x=\"300\" y=\"109\" text-anchor=\"middle\" fill=\"currentColor\">Imagen</text><text x=\"300\" y=\"133\" text-anchor=\"middle\" fill=\"currentColor\">(la plantilla)</text><text x=\"515\" y=\"46\" text-anchor=\"middle\" fill=\"currentColor\">Contenedor 1</text><text x=\"515\" y=\"121\" text-anchor=\"middle\" fill=\"currentColor\">Contenedor 2</text><text x=\"515\" y=\"196\" text-anchor=\"middle\" fill=\"currentColor\">Contenedor 3</text><text x=\"195\" y=\"170\" text-anchor=\"middle\" fill=\"var(--muted)\">construir</text><text x=\"335\" y=\"195\" text-anchor=\"middle\" fill=\"var(--muted)\">encender</text></g></svg><figcaption>La receta produce una plantilla; la plantilla produce programas encendidos.</figcaption></figure><h3>Multi-stage: compilar en una etapa, ejecutar en otra</h3><p><strong>Compilar</strong> es traducir tu código a algo que la máquina puede ejecutar. Para eso hace falta el <strong>SDK</strong>, el kit de desarrollo de .NET. Para ejecutar basta el <strong>runtime</strong>, el motor, que es mucho más pequeño.</p><p>Cada <code>FROM</code> empieza una etapa. <code>COPY --from=build</code> trae a la etapa final solo el resultado.</p><p>El archivo <code>.csproj</code> describe tu proyecto y las librerías que usa (código hecho por otros, también llamado dependencias). <code>dotnet restore</code> descarga esas librerías. <code>dotnet publish</code> prepara los archivos listos para ejecutar.</p><ul><li><code>WORKDIR</code>: carpeta de trabajo.</li><li><code>RUN</code>: ejecuta un comando mientras se construye la imagen.</li><li><code>ENV</code>: define una variable de entorno, un ajuste que el programa lee al arrancar.</li><li><code>EXPOSE</code>: avisa qué puerto usa el programa. Un puerto es como el número de una puerta.</li><li><code>USER</code>: con qué usuario corre el programa. Si no es administrador, un atacante puede hacer menos daño.</li><li><code>ENTRYPOINT</code>: el comando que se ejecuta al encender el contenedor.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Si cambias solo tu código, Docker reutiliza las capas de la imagen base, del csproj y del restore, y repite únicamente copiar el código y publicar.\"><rect x=\"40\" y=\"10\" width=\"300\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"40\" y=\"59\" width=\"300\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"40\" y=\"108\" width=\"300\" height=\"40\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"40\" y=\"157\" width=\"300\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"40\" y=\"206\" width=\"300\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><g font-size=\"17\"><text x=\"190\" y=\"36\" text-anchor=\"middle\" fill=\"currentColor\">Imagen base (SDK)</text><text x=\"380\" y=\"36\" text-anchor=\"start\" fill=\"var(--muted)\">reutilizada</text><text x=\"190\" y=\"85\" text-anchor=\"middle\" fill=\"currentColor\">COPY del .csproj</text><text x=\"380\" y=\"85\" text-anchor=\"start\" fill=\"var(--muted)\">reutilizada</text><text x=\"190\" y=\"134\" text-anchor=\"middle\" fill=\"currentColor\">RUN dotnet restore</text><text x=\"380\" y=\"134\" text-anchor=\"start\" fill=\"var(--muted)\">reutilizada</text><text x=\"190\" y=\"183\" text-anchor=\"middle\" fill=\"currentColor\">COPY del código</text><text x=\"380\" y=\"183\" text-anchor=\"start\" fill=\"currentColor\">se repite</text><text x=\"190\" y=\"232\" text-anchor=\"middle\" fill=\"currentColor\">RUN dotnet publish</text><text x=\"380\" y=\"232\" text-anchor=\"start\" fill=\"currentColor\">se repite</text></g></svg><figcaption>Cambiaste una línea de tu código: mira qué se repite.</figcaption></figure><p>Junto al Dockerfile crea este archivo. Evita copiar basura y secretos:</p><pre tabindex=\"0\"><code># Archivo .dockerignore: lo que NO se copia a la imagen\n**/bin/\n**/obj/\n.git\n.env</code></pre><h3>Imágenes pequeñas</h3><p>Una imagen pequeña se descarga antes y trae menos programas que puedan tener fallos de seguridad.</p><table><thead><tr><th>Imagen final</th><th>A favor</th><th>En contra</th></tr></thead><tbody><tr><td><code>aspnet:8.0</code></td><td>Compatible con casi todo. Fácil de revisar por dentro.</td><td>La más grande de las tres.</td></tr><tr><td><code>aspnet:8.0-alpine</code></td><td>Mucho más pequeña (usa Alpine, una versión mínima de Linux, un sistema operativo).</td><td>Algunas librerías no son compatibles. No incluye ICU.</td></tr><tr><td><code>aspnet:8.0-noble-chiseled</code></td><td>Sin consola ni instalador: un atacante tiene menos cosas que aprovechar.</td><td>No puedes entrar a mirar ni instalar nada. No incluye ICU (existe la variante <code>-extra</code>, que sí).</td></tr></tbody></table><p>Regla para elegir: empieza con la normal. Pasa a una pequeña cuando tus pruebas confirmen que todo sigue funcionando.</p><p><strong>ICU</strong> son los datos de idiomas y formatos. La librería que conecta con SQL Server los necesita. Sin ellos falla al abrir la conexión. Por eso el ejemplo los instala.</p><p>Como referencia, la imagen de este ejemplo, con una API muy pequeña, quedó en unos 170 MB. La imagen del SDK supera 1 GB.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 170\" role=\"img\" aria-label=\"Comparación de tamaños: la imagen con el SDK supera 1000 MB; la imagen final de este ejemplo ronda los 170 MB.\"><rect x=\"10\" y=\"42\" width=\"560\" height=\"34\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"124\" width=\"90\" height=\"34\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><g font-size=\"17\"><text x=\"10\" y=\"30\" text-anchor=\"start\" fill=\"currentColor\">Etapa de compilar (SDK): más de 1000 MB</text><text x=\"10\" y=\"112\" text-anchor=\"start\" fill=\"currentColor\">Imagen final: unos 170 MB</text></g></svg><figcaption>La barra corta es lo único que viaja al servidor.</figcaption></figure><h3>Sobre la versión .NET 8</h3><p>Este curso usa .NET 8. Microsoft dejó de publicar correcciones para .NET 8 en noviembre de 2026. Para un proyecto nuevo, usa .NET 10 y cambia <code>8.0</code> por <code>10.0</code> en las imágenes. Las ideas de esta lección no cambian.</p><h3>Compose con varios servicios</h3><p>Tu aplicación rara vez va sola. Suele necesitar una base de datos: un programa que guarda la información. <strong>Docker Compose</strong> describe todos los contenedores en un archivo y los enciende juntos.</p><ul><li><strong>Servicio:</strong> cada programa de la lista.</li><li><strong>Volumen:</strong> un disco que sigue existiendo aunque borres el contenedor.</li><li><strong>Healthcheck</strong> (revisión de salud): pregunta que Docker repite para saber si el programa ya responde.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"Orden de arranque: primero se enciende db; Docker le pregunta cada 10 segundos si responde; cuando responde, se enciende api.\"><defs><marker id=\"f5-l2-arranque\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"50\" width=\"150\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"215\" y=\"50\" width=\"170\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"440\" y=\"50\" width=\"150\" height=\"80\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"160\" y1=\"90\" x2=\"212\" y2=\"90\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-arranque)\"></line><line x1=\"385\" y1=\"90\" x2=\"437\" y2=\"90\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-arranque)\"></line><g font-size=\"17\"><text x=\"85\" y=\"84\" text-anchor=\"middle\" fill=\"currentColor\">1. Enciende</text><text x=\"85\" y=\"108\" text-anchor=\"middle\" fill=\"currentColor\">db</text><text x=\"300\" y=\"84\" text-anchor=\"middle\" fill=\"currentColor\">2. ¿Responde?</text><text x=\"300\" y=\"108\" text-anchor=\"middle\" fill=\"currentColor\">cada 10 s</text><text x=\"515\" y=\"84\" text-anchor=\"middle\" fill=\"var(--on-accent)\">3. Enciende</text><text x=\"515\" y=\"108\" text-anchor=\"middle\" fill=\"var(--on-accent)\">api</text><text x=\"412\" y=\"76\" text-anchor=\"middle\" fill=\"currentColor\">sí</text><text x=\"300\" y=\"165\" text-anchor=\"middle\" fill=\"var(--muted)\">si no responde, vuelve a preguntar</text></g></svg><figcaption>La API espera a que la base de datos esté lista, no solo encendida.</figcaption></figure><pre tabindex=\"0\"><code># Archivo compose.yaml\nservices:\n  api:\n    build: .                 # usa el Dockerfile de esta carpeta\n    ports:\n      - &quot;8080:8080&quot;          # puerto de tu PC : puerto del contenedor\n    environment:\n      ConnectionStrings__Default: &quot;Server=db;Database=Tienda;User Id=sa;Password=$DB_PASSWORD;TrustServerCertificate=True&quot;\n    depends_on:\n      db:\n        condition: service_healthy   # espera a que SQL Server responda\n  db:\n    image: mcr.microsoft.com/mssql/server:2022-latest\n    environment:\n      ACCEPT_EULA: &quot;Y&quot;       # aceptas la licencia de SQL Server\n      MSSQL_SA_PASSWORD: &quot;$DB_PASSWORD&quot;\n    volumes:\n      - datos-sql:/var/opt/mssql     # los datos sobreviven\n    healthcheck:\n      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P &quot;$$MSSQL_SA_PASSWORD&quot; -Q &quot;SELECT 1&quot;\n      interval: 10s\n      retries: 12\nvolumes:\n  datos-sql:</code></pre><p>Compose lee <code>$DB_PASSWORD</code> de un archivo llamado <code>.env</code>. El doble <code>$$</code> significa «no lo sustituyas aquí; léelo dentro del contenedor».</p><pre tabindex=\"0\"><code># Archivo .env (NO lo subas a Git). Cambia la contraseña.\nDB_PASSWORD=Cambia-Esta-Clave-123</code></pre><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Sin volumen, al borrar el contenedor se pierden los datos. Con volumen, los datos quedan fuera del contenedor y el contenedor nuevo los encuentra.\"><defs><marker id=\"f5-l2-volumen\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"60\" y=\"45\" width=\"180\" height=\"70\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"360\" y=\"45\" width=\"180\" height=\"46\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"360\" y=\"135\" width=\"180\" height=\"46\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"300\" y1=\"10\" x2=\"300\" y2=\"200\" stroke=\"var(--accent)\" stroke-width=\"3\" stroke-dasharray=\"7 5\"></line><line x1=\"450\" y1=\"91\" x2=\"450\" y2=\"131\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-volumen)\"></line><line x1=\"150\" y1=\"115\" x2=\"150\" y2=\"151\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-volumen)\"></line><g font-size=\"17\"><text x=\"150\" y=\"25\" text-anchor=\"middle\" fill=\"currentColor\">Sin volumen</text><text x=\"450\" y=\"25\" text-anchor=\"middle\" fill=\"currentColor\">Con volumen</text><text x=\"150\" y=\"74\" text-anchor=\"middle\" fill=\"currentColor\">Contenedor</text><text x=\"150\" y=\"98\" text-anchor=\"middle\" fill=\"currentColor\">con los datos</text><text x=\"450\" y=\"74\" text-anchor=\"middle\" fill=\"currentColor\">Contenedor</text><text x=\"450\" y=\"164\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Volumen: datos</text><text x=\"150\" y=\"175\" text-anchor=\"middle\" fill=\"currentColor\">al borrarlo,</text><text x=\"150\" y=\"199\" text-anchor=\"middle\" fill=\"currentColor\">se pierden</text></g></svg><figcaption>El volumen vive fuera del contenedor.</figcaption></figure><p>SQL Server exige una contraseña fuerte: al menos 8 caracteres, mezclando mayúsculas, minúsculas, números o símbolos. El usuario <code>sa</code> es el administrador; úsalo solo en tu PC.</p><p>La base <code>Tienda</code> no se crea sola. La crean tus migraciones (los archivos que construyen las tablas) o un script.</p><pre tabindex=\"0\"><code>docker compose up --build -d   # construye y enciende todo\ndocker compose ps              # ¿qué está encendido?\ndocker compose logs -f api     # mensajes de la API\ndocker compose down            # apaga (los datos se conservan)\ndocker compose down -v         # apaga y BORRA los datos</code></pre>",
+   "analogy": "Para hacer un pastel usas una cocina llena de herramientas, pero al cliente le llevas solo el pastel en su caja. Las etapas de Docker hacen lo mismo: compilan en una imagen con todas las herramientas y entregan otra solo con lo necesario para funcionar.",
+   "definition": "Un multi-stage build es un Dockerfile con varias etapas, en el que la imagen final copia solo los archivos que necesita de las etapas anteriores.",
+   "code": "# Etapa 1: compilar (imagen grande, con el SDK)\nFROM mcr.microsoft.com/dotnet/sdk:8.0 AS build\nWORKDIR /src\n# Primero solo el .csproj: así Docker reutiliza el restore\nCOPY Api/Api.csproj Api/\nRUN dotnet restore Api/Api.csproj\n# Ahora el resto del código\nCOPY Api/ Api/\nRUN dotnet publish Api/Api.csproj -c Release -o /app --no-restore\n\n# Etapa 2: ejecutar (imagen pequeña, sin el SDK)\nFROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine\n# SQL Server necesita las librerías de idiomas (ICU)\nRUN apk add --no-cache icu-libs\nENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false\nWORKDIR /app\nCOPY --from=build /app .\n# No ejecutar como administrador\nUSER $APP_UID\nEXPOSE 8080\nENTRYPOINT [\"dotnet\", \"Api.dll\"]",
+   "output": "",
+   "warning": "Nunca escribas contraseñas dentro del Dockerfile ni las copies a la imagen: cualquiera que tenga la imagen puede leerlas. Entrégalas al encender el contenedor, con variables de entorno o un almacén de secretos.",
+   "diagram": "<svg viewBox=\"0 0 600 270\" role=\"img\" aria-label=\"Arriba, la etapa de compilación con el SDK y el código produce el programa publicado, que se copia a la etapa final, una imagen pequeña con solo el runtime. Abajo, Compose enciende dos contenedores, api y db, que se hablan por una red interna; db guarda sus datos en un volumen.\"><defs><marker id=\"f5-l2-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"20\" y=\"20\" width=\"220\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"360\" y=\"20\" width=\"220\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"240\" y1=\"60\" x2=\"356\" y2=\"60\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-flecha)\"></line><rect x=\"20\" y=\"150\" width=\"160\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"260\" y=\"150\" width=\"140\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"460\" y=\"160\" width=\"120\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><line x1=\"180\" y1=\"190\" x2=\"256\" y2=\"190\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-flecha)\"></line><line x1=\"400\" y1=\"190\" x2=\"456\" y2=\"190\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l2-flecha)\"></line><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"130\" y=\"55\">Etapa 1: compilar</text><text x=\"130\" y=\"80\">SDK + código</text><text x=\"470\" y=\"55\">Etapa 2: ejecutar</text><text x=\"470\" y=\"80\">runtime + programa</text><text x=\"298\" y=\"48\">copia</text><text x=\"100\" y=\"196\">api</text><text x=\"330\" y=\"196\">db</text><text x=\"520\" y=\"196\">volumen</text><text x=\"300\" y=\"258\">Compose: una red interna para los servicios</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Cada vez que cambias una línea de código, docker build vuelve a descargar todas las librerías y tarda varios minutos.",
+     "q": "¿Qué cambias en el Dockerfile?",
+     "code": "FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build\nWORKDIR /src\nCOPY Api/ Api/\nRUN dotnet restore Api/Api.csproj\nRUN dotnet publish Api/Api.csproj -c Release -o /app --no-restore",
+     "options": [
+      "Unir restore y publish en un solo RUN para que haya menos capas",
+      "Copiar el .csproj, hacer restore y luego el resto",
+      "Quitar --no-restore para que publish aproveche las librerías ya bajadas",
+      "Añadir bin y obj a .dockerignore para que restore no se repita"
+     ],
+     "answer": 1,
+     "why": "La capa de restore se reutiliza solo si lo copiado antes no cambió. Si antes copias todo el código, cualquier cambio la invalida. .dockerignore ayuda a no copiar basura, pero tu código seguiría cambiando."
+    },
+    {
+     "type": "case",
+     "scenario": "Pasaste la imagen final de aspnet:8.0 a aspnet:8.0-alpine. La API arranca y /salud responde, pero toda petición que abre una conexión a SQL Server falla.",
+     "q": "¿Cuál es la causa más probable y su arreglo?",
+     "options": [
+      "Alpine no abre puertos por defecto: hay que añadir EXPOSE 1433",
+      "El usuario sin permisos no puede usar la red: hay que quitar USER",
+      "Falta el SDK en la imagen final: hay que volver a copiarlo allí",
+      "Faltan las librerías ICU: instalarlas y desactivar el modo invariante"
+     ],
+     "answer": 3,
+     "why": "Alpine no incluye ICU y la librería de SQL Server la necesita. Por eso /salud funciona y falla justo al abrir la conexión. El SDK solo hace falta para compilar y EXPOSE no abre conexiones salientes."
+    },
+    {
+     "type": "choice",
+     "q": "La base de datos arranca bien, pero la API no logra conectarse. ¿Por qué?",
+     "code": "services:\n  api:\n    build: .\n    environment:\n      ConnectionStrings__Default: \"Server=localhost;Database=Tienda;User Id=sa;Password=$DB_PASSWORD\"\n  db:\n    image: mcr.microsoft.com/mssql/server:2022-latest",
+     "options": [
+      "Dentro del contenedor de la API, localhost es ella misma, no el servicio db",
+      "Falta publicar el puerto de db en tu PC para que la API pueda alcanzarlo",
+      "Compose no permite usar variables del archivo .env dentro de una cadena",
+      "La API debe usar el nombre de la imagen de SQL Server como dirección"
+     ],
+     "answer": 0,
+     "why": "Cada contenedor tiene su propio localhost. En la red de Compose se usa el nombre del servicio: Server=db. Publicar puertos sirve para entrar desde tu PC, no entre servicios."
+    },
+    {
+     "type": "choice",
+     "q": "Ejecutas estos comandos sobre un compose con el volumen datos-sql. Antes del primero habías guardado 10 productos. ¿Qué encuentras al final?",
+     "code": "docker compose down\ndocker compose up -d     # guardas 5 productos más\ndocker compose down -v\ndocker compose up -d     # las migraciones crean las tablas",
+     "options": [
+      "Los 15 productos, porque el volumen vive fuera de los contenedores",
+      "Solo los 5 últimos, porque el primer down borró los 10 del principio",
+      "Ningún producto, porque down -v eliminó también el volumen con los datos",
+      "Los 10 primeros, porque down -v solo deshace lo guardado desde el último up"
+     ],
+     "answer": 2,
+     "why": "down sin -v borra contenedores y conserva el volumen, así que llegas a tener 15. down -v borra el volumen: empiezas con tablas vacías."
+    },
+    {
+     "type": "multi",
+     "q": "Vas a publicar tu imagen en un registro al que accede más gente. Marca todo lo que reduce lo que un atacante podría obtener o hacer.",
+     "options": [
+      "Usar USER para que el programa no corra como administrador",
+      "Entregar la contraseña al encender el contenedor, no al construirlo",
+      "Guardar la contraseña con ENV en la etapa final de la imagen",
+      "Excluir .env y .git en el archivo .dockerignore",
+      "Usar la imagen del SDK como final para poder revisarla por dentro"
+     ],
+     "answers": [
+      0,
+      1,
+      3
+     ],
+     "why": "Menos permisos y ningún secreto dentro de la imagen. Lo escrito con ENV lo puede leer quien tenga la imagen, y el SDK añade herramientas que un atacante podría aprovechar."
+    },
+    {
+     "type": "truefalse",
+     "q": "Con depends_on sin condición ni healthcheck, la API puede arrancar antes de que SQL Server acepte conexiones.",
+     "answer": true,
+     "reasons": [
+      "Ese orden espera a que el contenedor se encienda, no a que el programa responda",
+      "Sin un volumen compartido, Compose no puede saber qué servicio va primero",
+      "Compose enciende siempre todos los servicios a la vez e ignora depends_on"
+     ],
+     "reason": 0,
+     "why": "Encendido no es lo mismo que listo. SQL Server tarda en responder; para esperar se usa un healthcheck junto con condition: service_healthy."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Ordena las líneas de un Dockerfile de dos etapas que aprovecha la caché de las librerías.",
+    "lines": [
+     "FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build",
+     "COPY Api/Api.csproj Api/",
+     "RUN dotnet restore Api/Api.csproj",
+     "COPY Api/ Api/",
+     "RUN dotnet publish Api/Api.csproj -c Release -o /app --no-restore",
+     "FROM mcr.microsoft.com/dotnet/aspnet:8.0",
+     "COPY --from=build /app ."
+    ],
+    "why": "Primero la etapa del SDK: csproj, restore, código y publish. Después la etapa final, que solo copia el resultado."
+   }
+  },
+  {
+   "number": 3,
+   "key": "fase-5/leccion-3",
+   "title": "CI/CD: GitHub Actions o Azure DevOps (build, tests, análisis, despliegue)",
+   "short": "CI/CD",
+   "icon": "loop",
+   "objectives": [
+    "Entender qué es la integración continua y el despliegue continuo.",
+    "Leer y escribir un flujo de GitHub Actions que compile, pruebe y analice.",
+    "Publicar la aplicación solo cuando todo lo anterior salió bien."
+   ],
+   "explanation": "<h3>Las palabras básicas</h3><p><strong>Compilar</strong> es traducir tu código a un programa que la máquina puede ejecutar. Un <strong>repositorio</strong> es la carpeta de tu proyecto con toda su historia. Una <strong>rama</strong> es una línea de trabajo dentro de él; la oficial suele llamarse <code>main</code>.</p><h3>Las siglas</h3><ul><li><strong>CI</strong> (Continuous Integration, integración continua): cada cambio se compila y se prueba automáticamente.</li><li><strong>CD</strong> significa dos cosas parecidas. <strong>Entrega continua:</strong> el programa queda listo y una persona pulsa el botón. <strong>Despliegue continuo:</strong> se publica solo.</li></ul><p><strong>Desplegar</strong> es poner el programa en el servidor donde lo usará la gente.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 230\" role=\"img\" aria-label=\"En la entrega continua, tras las pruebas automáticas una persona aprueba y se publica. En el despliegue continuo, tras las pruebas se publica solo.\"><defs><marker id=\"f5-l3-cd\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"40\" width=\"160\" height=\"50\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"215\" y=\"40\" width=\"170\" height=\"50\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"40\" width=\"160\" height=\"50\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"155\" width=\"160\" height=\"50\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"155\" width=\"160\" height=\"50\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"170\" y1=\"65\" x2=\"212\" y2=\"65\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-cd)\"></line><line x1=\"385\" y1=\"65\" x2=\"427\" y2=\"65\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-cd)\"></line><line x1=\"170\" y1=\"180\" x2=\"427\" y2=\"180\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-cd)\"></line><g font-size=\"17\"><text x=\"10\" y=\"25\" text-anchor=\"start\" fill=\"currentColor\">Entrega continua</text><text x=\"90\" y=\"71\" text-anchor=\"middle\" fill=\"currentColor\">Pruebas OK</text><text x=\"300\" y=\"71\" text-anchor=\"middle\" fill=\"currentColor\">Una persona</text><text x=\"510\" y=\"71\" text-anchor=\"middle\" fill=\"currentColor\">Se publica</text><text x=\"10\" y=\"140\" text-anchor=\"start\" fill=\"currentColor\">Despliegue continuo</text><text x=\"90\" y=\"186\" text-anchor=\"middle\" fill=\"currentColor\">Pruebas OK</text><text x=\"510\" y=\"186\" text-anchor=\"middle\" fill=\"currentColor\">Se publica</text><text x=\"300\" y=\"170\" text-anchor=\"middle\" fill=\"var(--muted)\">sin esperar</text></g></svg><figcaption>La única diferencia está en el paso del medio.</figcaption></figure><h3>GitHub Actions</h3><p><strong>GitHub</strong> es un sitio web que guarda tu código y su historia. <strong>GitHub Actions</strong> ejecuta tareas allí cuando pasa algo, por ejemplo cuando subes cambios.</p><p>Se describe en un archivo <strong>YAML</strong>: un formato de texto donde los espacios al inicio indican qué va dentro de qué. No uses tabuladores.</p><ul><li><strong>Workflow</strong> (flujo): el archivo completo.</li><li><strong>on:</strong> qué lo dispara. Un <em>push</em> es subir cambios. Un <em>pull request</em> es pedir que revisen y unan tus cambios.</li><li><strong>Job</strong> (trabajo): grupo de pasos que corre en una máquina nueva y vacía.</li><li><strong>Step</strong> (paso): un comando (<code>run</code>) o una acción ya hecha (<code>uses</code>).</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Un workflow contiene jobs, y cada job contiene steps. El job build tiene los pasos descargar, compilar y probar; el job publicar tiene iniciar sesión y subir.\"><rect x=\"5\" y=\"5\" width=\"590\" height=\"240\" rx=\"8\" fill=\"none\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"20\" y=\"45\" width=\"270\" height=\"185\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"310\" y=\"45\" width=\"270\" height=\"185\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"45\" y=\"82\" width=\"220\" height=\"38\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"45\" y=\"130\" width=\"220\" height=\"38\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"45\" y=\"178\" width=\"220\" height=\"38\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"335\" y=\"82\" width=\"220\" height=\"38\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"335\" y=\"130\" width=\"220\" height=\"38\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><g font-size=\"17\"><text x=\"300\" y=\"30\" text-anchor=\"middle\" fill=\"currentColor\">Workflow: ci.yml</text><text x=\"155\" y=\"70\" text-anchor=\"middle\" fill=\"currentColor\">Job: build</text><text x=\"445\" y=\"70\" text-anchor=\"middle\" fill=\"currentColor\">Job: publicar</text><text x=\"155\" y=\"107\" text-anchor=\"middle\" fill=\"currentColor\">descargar</text><text x=\"155\" y=\"155\" text-anchor=\"middle\" fill=\"currentColor\">compilar</text><text x=\"155\" y=\"203\" text-anchor=\"middle\" fill=\"currentColor\">probar</text><text x=\"445\" y=\"107\" text-anchor=\"middle\" fill=\"currentColor\">iniciar sesión</text><text x=\"445\" y=\"155\" text-anchor=\"middle\" fill=\"currentColor\">subir a Azure</text></g></svg><figcaption>Cajas dentro de cajas: workflow, luego jobs, luego pasos.</figcaption></figure><h3>Build, pruebas y análisis</h3><ul><li><strong>Build</strong> (construir): descargar librerías y compilar.</li><li><strong>Tests</strong> (pruebas): si una falla, el flujo se detiene.</li><li><strong>Análisis:</strong> revisar el código sin ejecutarlo. Aquí, el formato y los avisos del compilador, que con <code>-warnaserror</code> cuentan como errores.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Cuando todos los pasos salen bien, el flujo queda en verde. Si las pruebas fallan, el análisis y los pasos siguientes no se ejecutan y el flujo queda en rojo.\"><defs><marker id=\"f5-l3-fallo\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"42\" width=\"160\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"220\" y=\"42\" width=\"160\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"42\" width=\"160\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"147\" width=\"160\" height=\"45\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"220\" y=\"147\" width=\"160\" height=\"45\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"147\" width=\"160\" height=\"45\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><line x1=\"170\" y1=\"64\" x2=\"217\" y2=\"64\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-fallo)\"></line><line x1=\"380\" y1=\"64\" x2=\"427\" y2=\"64\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-fallo)\"></line><line x1=\"170\" y1=\"169\" x2=\"217\" y2=\"169\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-fallo)\"></line><g font-size=\"17\"><text x=\"10\" y=\"30\" text-anchor=\"start\" fill=\"currentColor\">Todo bien</text><text x=\"90\" y=\"70.5\" text-anchor=\"middle\" fill=\"currentColor\">compilar ✓</text><text x=\"300\" y=\"70.5\" text-anchor=\"middle\" fill=\"currentColor\">probar ✓</text><text x=\"510\" y=\"70.5\" text-anchor=\"middle\" fill=\"currentColor\">publicar ✓</text><text x=\"10\" y=\"135\" text-anchor=\"start\" fill=\"currentColor\">Falla una prueba</text><text x=\"90\" y=\"175.5\" text-anchor=\"middle\" fill=\"currentColor\">compilar ✓</text><text x=\"300\" y=\"175.5\" text-anchor=\"middle\" fill=\"var(--on-accent)\">probar ✗</text><text x=\"510\" y=\"175.5\" text-anchor=\"middle\" fill=\"currentColor\">no se hace</text></g></svg><figcaption>Un fallo corta el camino: lo que viene después no se ejecuta.</figcaption></figure><p>El ejemplo supone que en la carpeta principal hay un solo archivo de solución (el que agrupa tus proyectos).</p><p>Hay dos análisis más que puedes añadir. La <strong>cobertura</strong> dice qué parte del código ejecutan tus pruebas. El segundo comando lista librerías con fallos de seguridad conocidos, pero solo informa: no detiene el flujo.</p><pre tabindex=\"0\"><code>dotnet test --collect:&quot;XPlat Code Coverage&quot;   # mide la cobertura\ndotnet list package --vulnerable              # librerías con fallos conocidos</code></pre><p>Para análisis más profundo existen herramientas como CodeQL o SonarQube.</p><h3>Despliegue</h3><p>Primero se guarda el resultado compilado como <strong>artefacto</strong>, un paquete de archivos que pasa de un job a otro. Así publicas exactamente lo que probaste.</p><pre tabindex=\"0\"><code>      # Añade estos pasos al FINAL del job build\n      - run: dotnet publish Api/Api.csproj -c Release -o publicado\n      - uses: actions/upload-artifact@v7   # guarda el resultado\n        with:\n          name: api\n          path: publicado</code></pre><p>Después, un segundo job lo publica en Azure, la nube de Microsoft. Es decir, computadoras que alquilas por internet.</p><pre tabindex=\"0\"><code>  # Segundo job: va debajo de build, dentro de jobs\n  publicar:\n    needs: build                        # solo si build salió bien\n    if: github.ref == &#39;refs/heads/main&#39; # solo en la rama principal\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      id-token: write                   # iniciar sesión sin contraseña\n    steps:\n      - uses: actions/download-artifact@v8\n        with:\n          name: api\n          path: publicado\n      - uses: azure/login@v3\n        with:\n          client-id: ${{ secrets.AZURE_CLIENT_ID }}\n          tenant-id: ${{ secrets.AZURE_TENANT_ID }}\n          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}\n      - uses: azure/webapps-deploy@v3\n        with:\n          app-name: mi-tienda-api       # nombre de tu App Service\n          package: publicado</code></pre><p>Los tres valores que empiezan por <code>secrets.</code> son <strong>secretos de GitHub</strong>: datos que guardas en la configuración del repositorio y que no se ven en el archivo.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 170\" role=\"img\" aria-label=\"El job build compila y prueba, y guarda el resultado como artefacto. El job publicar descarga ese mismo artefacto y lo sube a Azure.\"><defs><marker id=\"f5-l3-artefacto\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"45\" width=\"160\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"230\" y=\"45\" width=\"140\" height=\"80\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"45\" width=\"160\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"170\" y1=\"85\" x2=\"226\" y2=\"85\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-artefacto)\"></line><line x1=\"370\" y1=\"85\" x2=\"426\" y2=\"85\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-artefacto)\"></line><g font-size=\"17\"><text x=\"90\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">Job build</text><text x=\"90\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">compila, prueba</text><text x=\"300\" y=\"91\" text-anchor=\"middle\" fill=\"currentColor\">Artefacto</text><text x=\"510\" y=\"79\" text-anchor=\"middle\" fill=\"currentColor\">Job publicar</text><text x=\"510\" y=\"103\" text-anchor=\"middle\" fill=\"currentColor\">sube a Azure</text><text x=\"198\" y=\"150\" text-anchor=\"middle\" fill=\"var(--muted)\">guarda</text><text x=\"398\" y=\"150\" text-anchor=\"middle\" fill=\"var(--muted)\">descarga</text></g></svg><figcaption>Cada job usa una máquina distinta: el artefacto es el puente.</figcaption></figure><p>Antes hay que configurar en Azure una identidad que confíe en tu repositorio (se llama <em>credencial federada</em>) y darle permiso sobre tu aplicación. Como el job usa <code>environment: production</code>, la credencial debe apuntar a ese entorno.</p><p>En la configuración del entorno puedes exigir que una persona apruebe cada publicación, según tu plan de GitHub. Eso es entrega continua.</p><h3>Azure DevOps</h3><p><strong>Azure DevOps</strong> es otra herramienta de Microsoft para lo mismo. Su parte de automatización se llama Azure Pipelines.</p><pre tabindex=\"0\"><code># Archivo azure-pipelines.yml (lo mismo, en Azure DevOps)\ntrigger: [main]\n\npool:\n  vmImage: ubuntu-latest\n\nsteps:\n  - task: UseDotNet@2\n    inputs:\n      version: &#39;8.0.x&#39;\n  - script: dotnet build -c Release\n  - script: dotnet test -c Release</code></pre><table><thead><tr><th></th><th>GitHub Actions</th><th>Azure DevOps</th></tr></thead><tbody><tr><td>A favor</td><td>Junto a tu código en GitHub. Muchas acciones ya hechas.</td><td>Incluye tableros de tareas y gestión de equipo.</td></tr><tr><td>En contra</td><td>Planificación de proyectos más sencilla.</td><td>Más pantallas y opciones que aprender.</td></tr></tbody></table><p>Regla para elegir: si tu código está en GitHub, usa Actions. Si tu empresa ya trabaja con Azure DevOps, usa Pipelines.</p>",
+   "analogy": "Es como la línea de montaje de una fábrica con controles de calidad: cada producto pasa por las mismas estaciones, en el mismo orden. Si una falla, la línea se detiene y ese producto no llega a la tienda.",
+   "definition": "CI/CD es la práctica de compilar, probar y publicar el software de forma automática cada vez que cambia el código.",
+   "code": "# Archivo .github/workflows/ci.yml\nname: ci\n\non:\n  push:\n    branches: [main]\n  pull_request:              # cada vez que alguien propone un cambio\n    branches: [main]\n\njobs:\n  build:\n    runs-on: ubuntu-latest   # máquina Linux que presta GitHub\n    steps:\n      - uses: actions/checkout@v7       # descarga tu código\n      - uses: actions/setup-dotnet@v6   # instala .NET\n        with:\n          dotnet-version: '8.0.x'\n      - run: dotnet restore\n      # Análisis: formato del código y avisos del compilador\n      - run: dotnet format --verify-no-changes --no-restore\n      - run: dotnet build --no-restore -c Release -warnaserror\n      - run: dotnet test --no-build -c Release",
+   "output": "",
+   "warning": "No escribas claves ni contraseñas en el archivo del flujo: queda guardado en el historial para siempre. Usa los secretos de GitHub y, para Azure, inicio de sesión con OIDC (identidad temporal, sin contraseña guardada).",
+   "diagram": "<svg viewBox=\"0 0 600 200\" role=\"img\" aria-label=\"Flujo de izquierda a derecha: subes un cambio, se compila, se prueba, se analiza y se despliega. Si algún paso falla, el flujo se detiene y no se publica.\"><defs><marker id=\"f5-l3-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"6\" y=\"40\" width=\"96\" height=\"60\" rx=\"8\"></rect><rect x=\"129\" y=\"40\" width=\"96\" height=\"60\" rx=\"8\"></rect><rect x=\"252\" y=\"40\" width=\"96\" height=\"60\" rx=\"8\"></rect><rect x=\"375\" y=\"40\" width=\"96\" height=\"60\" rx=\"8\"></rect><rect x=\"498\" y=\"40\" width=\"96\" height=\"60\" rx=\"8\"></rect></g><g stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l3-flecha)\"><line x1=\"102\" y1=\"70\" x2=\"126\" y2=\"70\"></line><line x1=\"225\" y1=\"70\" x2=\"249\" y2=\"70\"></line><line x1=\"348\" y1=\"70\" x2=\"372\" y2=\"70\"></line><line x1=\"471\" y1=\"70\" x2=\"495\" y2=\"70\"></line></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"54\" y=\"75\">Cambio</text><text x=\"177\" y=\"75\">Compilar</text><text x=\"300\" y=\"75\">Probar</text><text x=\"423\" y=\"75\">Analizar</text><text x=\"546\" y=\"75\">Desplegar</text><text x=\"300\" y=\"150\">Si un paso falla, se detiene todo</text><text x=\"300\" y=\"178\">y los usuarios siguen con la versión anterior.</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "En tu flujo, el job publicar no tiene needs ni if. Ayer las pruebas fallaron y, aun así, apareció una versión nueva en el servidor.",
+     "q": "¿Cómo lo evitas?",
+     "options": [
+      "Añadir needs: build al job llamado publicar",
+      "Poner el job publicar al final del archivo, por debajo del job build",
+      "Ejecutar dotnet test con -warnaserror para que el fallo sea más grave",
+      "Quitar pull_request de la sección on para que haya menos ejecuciones"
+     ],
+     "answer": 0,
+     "why": "Sin needs los jobs corren en paralelo, sin importar el orden en que los escribas. needs hace que publicar no empiece si build falla."
+    },
+    {
+     "type": "case",
+     "scenario": "El job build compila y prueba. El job publicar falla porque la carpeta publicado no existe, aunque build ejecutó dotnet publish con -o publicado.",
+     "q": "¿Qué explica el fallo?",
+     "options": [
+      "Falta id-token: write en build para poder conservar los archivos",
+      "Cada job usa una máquina nueva: hay que subir y descargar un artefacto",
+      "dotnet publish borra su carpeta de salida cuando el job termina bien",
+      "needs: build copia los archivos solo si ambos jobs usan environment"
+     ],
+     "answer": 1,
+     "why": "needs ordena, pero no pasa archivos. La máquina de build se descarta; upload-artifact y download-artifact son el puente. id-token sirve para iniciar sesión, no para archivos."
+    },
+    {
+     "type": "choice",
+     "q": "Alguien abre un pull request hacia main desde la rama arreglo-precios. ¿Qué hace este flujo?",
+     "code": "on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\njobs:\n  build:\n    # compila y prueba\n  publicar:\n    needs: build\n    if: github.ref == 'refs/heads/main'",
+     "options": [
+      "No se ejecuta nada hasta que el pull request se una a la rama main",
+      "Ejecuta build y después publica, porque el destino del cambio es main",
+      "Solo publica en un entorno de prueba, sin compilar el código propuesto",
+      "Ejecuta build y omite publicar, porque la referencia no es la de main"
+     ],
+     "answer": 3,
+     "why": "pull_request hacia main dispara el flujo, así que el cambio se compila y prueba. En ese caso github.ref no es refs/heads/main y el if omite la publicación. Al unir el cambio, el push a main sí publica."
+    },
+    {
+     "type": "choice",
+     "q": "En una máquina nueva, los pasos de tu flujo son estos, en este orden. ¿Qué ocurre?",
+     "code": "- uses: actions/checkout@v7\n- uses: actions/setup-dotnet@v6\n  with: { dotnet-version: '8.0.x' }\n- run: dotnet restore\n- run: dotnet test --no-build -c Release",
+     "options": [
+      "Compila en modo Debug por su cuenta y después ejecuta las pruebas",
+      "Pasa en verde sin pruebas, porque restore ya revisó todo el código",
+      "Falla, porque --no-build exige haber compilado antes y nadie lo hizo",
+      "Falla, porque -c Release no se puede usar junto con dotnet test"
+     ],
+     "answer": 2,
+     "why": "restore solo descarga librerías. Con --no-build, test no compila, y en una máquina vacía no hay nada que ejecutar. Falta dotnet build -c Release, en la misma configuración."
+    },
+    {
+     "type": "multi",
+     "q": "El flujo actual hace restore, dotnet format --verify-no-changes, build con -warnaserror y test. Marca todo lo que lo detendría en rojo.",
+     "options": [
+      "Un archivo mal formateado según las reglas del proyecto",
+      "Una variable sin usar que el compilador señala con un aviso",
+      "Una prueba cuyo resultado no coincide con lo esperado",
+      "Una librería vulnerable, sin ningún paso añadido para revisarla",
+      "Un método sin pruebas, porque baja la cobertura del código"
+     ],
+     "answers": [
+      0,
+      1,
+      2
+     ],
+     "why": "Formato, avisos tratados como errores y pruebas cortan el flujo. No hay paso que revise vulnerabilidades (y dotnet list package --vulnerable solo informa), y la cobertura no se mide ni se exige."
+    },
+    {
+     "type": "truefalse",
+     "q": "Si tras las pruebas tu flujo deja el artefacto listo y una persona debe aprobar antes de publicar, estás haciendo entrega continua.",
+     "answer": true,
+     "reasons": [
+      "Cualquier flujo que genere un artefacto recibe ese nombre, publique o no",
+      "El programa queda listo para publicarse y el último paso lo decide una persona",
+      "La aprobación manual sustituye a las pruebas como control antes de publicar"
+     ],
+     "reason": 1,
+     "why": "En la entrega continua una persona da el último paso; en el despliegue continuo lo da el propio flujo. La aprobación se suma a las pruebas, no las sustituye."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Ordena los pasos para que solo se publique exactamente lo que superó las pruebas.",
+    "lines": [
+     "actions/checkout: descargar el código",
+     "dotnet restore",
+     "dotnet build --no-restore -c Release",
+     "dotnet test --no-build -c Release",
+     "dotnet publish -c Release -o publicado",
+     "upload-artifact: guardar la carpeta publicado",
+     "download-artifact: recuperarla en el job publicar"
+    ],
+    "why": "Cada comando necesita el anterior. Se publica después de probar, se guarda el resultado y el segundo job descarga ese mismo paquete."
+   }
+  },
+  {
+   "number": 4,
+   "key": "fase-5/leccion-4",
+   "title": "Azure: App Service, Azure SQL, Key Vault, Blob Storage, Application Insights (meta opcional: AZ-204)",
+   "short": "Azure",
+   "icon": "cloud",
+   "objectives": [
+    "Saber para qué sirve cada servicio: App Service, Azure SQL, Key Vault, Blob Storage y Application Insights.",
+    "Conectar tu aplicación a esos servicios sin guardar contraseñas en el código.",
+    "Controlar el gasto y conocer la situación del examen AZ-204."
+   ],
+   "explanation": "<h3>Palabras que necesitas</h3><ul><li><strong>La nube:</strong> computadoras de otra empresa que usas por internet.</li><li><strong>Servidor:</strong> una computadora que atiende a otras.</li><li><strong>API:</strong> la puerta de entrada de un programa: recibe peticiones y responde.</li><li><strong>Recurso:</strong> cada cosa que creas en Azure (una base de datos, un almacén).</li><li><strong>Grupo de recursos:</strong> una carpeta que los agrupa. Al borrarla, se borra todo.</li><li><strong>Portal:</strong> la página web donde administras Azure.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Un grupo de recursos contiene la aplicación, la base de datos, la caja de secretos y el almacén de archivos. Al borrar el grupo se borra todo lo de dentro.\"><rect x=\"5\" y=\"5\" width=\"590\" height=\"190\" rx=\"8\" fill=\"none\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"20\" y=\"60\" width=\"125\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"165\" y=\"60\" width=\"125\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"310\" y=\"60\" width=\"125\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"455\" y=\"60\" width=\"125\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><g font-size=\"17\"><text x=\"300\" y=\"32\" text-anchor=\"middle\" fill=\"currentColor\">Grupo de recursos: practica-tienda</text><text x=\"82.5\" y=\"96\" text-anchor=\"middle\" fill=\"currentColor\">App Service</text><text x=\"227.5\" y=\"96\" text-anchor=\"middle\" fill=\"currentColor\">Azure SQL</text><text x=\"372.5\" y=\"96\" text-anchor=\"middle\" fill=\"currentColor\">Key Vault</text><text x=\"517.5\" y=\"96\" text-anchor=\"middle\" fill=\"currentColor\">Storage</text><text x=\"300\" y=\"165\" text-anchor=\"middle\" fill=\"var(--muted)\">borrar el grupo = borrar las cuatro cosas</text></g></svg><figcaption>Practica dentro de un grupo nuevo y bórralo entero al terminar.</figcaption></figure><h3>Los cinco servicios</h3><table><thead><tr><th>Servicio</th><th>Para qué sirve</th></tr></thead><tbody><tr><td><strong>App Service</strong></td><td>Ejecutar tu web o API sin administrar el servidor.</td></tr><tr><td><strong>Azure SQL Database</strong></td><td>SQL Server administrado: Azure hace las copias de seguridad y las actualizaciones.</td></tr><tr><td><strong>Key Vault</strong></td><td>Guardar secretos: contraseñas y claves.</td></tr><tr><td><strong>Blob Storage</strong></td><td>Guardar archivos: fotos, documentos, copias. Un <em>blob</em> es un archivo.</td></tr><tr><td><strong>Application Insights</strong></td><td>Ver errores, tiempos de respuesta y registros.</td></tr></tbody></table><h3>App Service</h3><p>Eliges un <strong>plan</strong>, que define el tamaño de la máquina y el precio. Luego creas la aplicación dentro del plan y publicas tu código.</p><p>Los ajustes que escribes en App Service llegan a tu programa como variables de entorno, y reemplazan a los de <code>appsettings.json</code>. Ahí pones <code>KeyVaultUrl</code> y <code>BlobUrl</code>.</p><p><code>appsettings.json</code> es el archivo de ajustes de tu proyecto. Una <strong>variable de entorno</strong> es un ajuste que el sistema entrega al programa al arrancar.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"El archivo appsettings.json dice una dirección local; el ajuste de App Service dice otra; el programa recibe la de App Service.\"><defs><marker id=\"f5-l4-ajustes\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"15\" width=\"250\" height=\"70\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"105\" width=\"250\" height=\"70\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"390\" y=\"60\" width=\"200\" height=\"70\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"260\" y1=\"55\" x2=\"386\" y2=\"85\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l4-ajustes)\"></line><line x1=\"260\" y1=\"140\" x2=\"386\" y2=\"110\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l4-ajustes)\"></line><g font-size=\"17\"><text x=\"135\" y=\"44\" text-anchor=\"middle\" fill=\"currentColor\">appsettings.json</text><text x=\"135\" y=\"68\" text-anchor=\"middle\" fill=\"currentColor\">BlobUrl = de prueba</text><text x=\"135\" y=\"134\" text-anchor=\"middle\" fill=\"currentColor\">Ajuste de App Service</text><text x=\"135\" y=\"158\" text-anchor=\"middle\" fill=\"currentColor\">BlobUrl = real</text><text x=\"490\" y=\"89\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Tu programa usa</text><text x=\"490\" y=\"113\" text-anchor=\"middle\" fill=\"var(--on-accent)\">la real</text></g></svg><figcaption>Si los dos definen el mismo ajuste, gana App Service.</figcaption></figure><h3>Sin contraseñas: identidad administrada</h3><p>Activa la <strong>identidad administrada</strong> de tu App Service. Es como una tarjeta de empleado para la aplicación. Luego le das solo los permisos que necesita. En Azure, un <strong>rol</strong> es un conjunto de permisos con nombre:</p><ul><li>En Key Vault, el rol <em>Key Vault Secrets User</em> (leer secretos).</li><li>En el almacenamiento, el rol <em>Storage Blob Data Contributor</em> (leer y escribir archivos).</li></ul><p><code>DefaultAzureCredential</code> usa esa identidad en Azure. En tu PC usa la sesión que iniciaste, por ejemplo con el comando <code>az login</code>. Tu usuario también necesita los permisos.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 260\" role=\"img\" aria-label=\"Mal: la aplicación guarda una contraseña en un archivo que cualquiera puede copiar. Bien: Azure reconoce la identidad de la aplicación y le permite entrar sin contraseña.\"><defs><marker id=\"f5-l4-identidad\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"40\" width=\"220\" height=\"55\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"400\" y=\"40\" width=\"190\" height=\"55\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"175\" width=\"220\" height=\"55\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"400\" y=\"175\" width=\"190\" height=\"55\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><line x1=\"230\" y1=\"67\" x2=\"396\" y2=\"67\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l4-identidad)\"></line><line x1=\"230\" y1=\"202\" x2=\"396\" y2=\"202\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l4-identidad)\"></line><g font-size=\"17\"><text x=\"10\" y=\"25\" text-anchor=\"start\" fill=\"currentColor\">Con contraseña guardada</text><text x=\"120\" y=\"73.5\" text-anchor=\"middle\" fill=\"currentColor\">App + contraseña</text><text x=\"495\" y=\"73.5\" text-anchor=\"middle\" fill=\"currentColor\">Key Vault</text><text x=\"315\" y=\"115\" text-anchor=\"middle\" fill=\"var(--muted)\">se puede filtrar</text><text x=\"10\" y=\"160\" text-anchor=\"start\" fill=\"currentColor\">Con identidad administrada</text><text x=\"120\" y=\"208.5\" text-anchor=\"middle\" fill=\"currentColor\">App con identidad</text><text x=\"495\" y=\"208.5\" text-anchor=\"middle\" fill=\"currentColor\">Key Vault</text><text x=\"315\" y=\"190\" text-anchor=\"middle\" fill=\"currentColor\">rol: leer</text><text x=\"315\" y=\"250\" text-anchor=\"middle\" fill=\"var(--muted)\">no hay nada que robar del código</text></g></svg><figcaption>Arriba lo que evitas; abajo lo que haces.</figcaption></figure><h3>Sobre el ejemplo</h3><p>Necesita estas librerías:</p><pre tabindex=\"0\"><code>dotnet add package Azure.Identity\ndotnet add package Azure.Extensions.AspNetCore.Configuration.Secrets\ndotnet add package Azure.Storage.Blobs\ndotnet add package Azure.Monitor.OpenTelemetry.AspNetCore</code></pre><p>En Key Vault los nombres no admiten <code>:</code>. Un secreto llamado <code>ConnectionStrings--Tienda</code> se lee como <code>ConnectionStrings:Tienda</code>.</p><p>Application Insights necesita su <strong>cadena de conexión</strong> (la dirección a la que enviar los datos), en la variable <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code>. Sin ella, el programa no arranca.</p><p>El contenedor <code>fotos</code> (aquí, una carpeta del almacén, no de Docker) debe existir. Subir dos veces el mismo nombre da error.</p><p>El ejemplo es corto a propósito. En un programa real exige que el usuario inicie sesión y revisa el nombre, el tipo y el tamaño del archivo.</p><h3>Azure SQL</h3><p>Una <strong>cadena de conexión</strong> es el texto que dice dónde está la base de datos y cómo entrar. Puede no llevar contraseña:</p><pre tabindex=\"0\"><code>Server=tcp:miservidor.database.windows.net,1433;Database=tienda;Authentication=Active Directory Default;Encrypt=True</code></pre><p><strong>Microsoft Entra</strong> es el servicio de Microsoft que administra usuarios e identidades. Después hay que dar permiso a la identidad dentro de la base. El nombre entre corchetes es el de tu App Service:</p><pre tabindex=\"0\"><code>-- T-SQL: se ejecuta en la base de datos, con un administrador de Microsoft Entra\nCREATE USER [mi-tienda-api] FROM EXTERNAL PROVIDER;\nALTER ROLE db_datareader ADD MEMBER [mi-tienda-api];  -- leer\nALTER ROLE db_datawriter ADD MEMBER [mi-tienda-api];  -- escribir</code></pre><p>Además, el cortafuegos (el filtro de quién puede conectarse) del servidor SQL debe permitir a tu aplicación.</p><h3>Application Insights: ver qué pasa</h3><p>Cada vez que alguien usa tu API, Application Insights anota cuánto tardó cada parte. Así ves dónde está la demora sin adivinar.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"Ejemplo de una petición de 900 milisegundos: 50 en tu código, 800 en la base de datos y 50 en el almacén de archivos.\"><rect x=\"150\" y=\"55\" width=\"30\" height=\"32\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"150\" y=\"105\" width=\"330\" height=\"32\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"150\" y=\"155\" width=\"30\" height=\"32\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><g font-size=\"17\"><text x=\"10\" y=\"30\" text-anchor=\"start\" fill=\"currentColor\">Una petición: 900 ms (milisegundos)</text><text x=\"10\" y=\"77\" text-anchor=\"start\" fill=\"currentColor\">Tu código</text><text x=\"190\" y=\"77\" text-anchor=\"start\" fill=\"currentColor\">50 ms</text><text x=\"10\" y=\"127\" text-anchor=\"start\" fill=\"currentColor\">Base de datos</text><text x=\"490\" y=\"127\" text-anchor=\"start\" fill=\"currentColor\">800 ms</text><text x=\"10\" y=\"177\" text-anchor=\"start\" fill=\"currentColor\">Archivos</text><text x=\"190\" y=\"177\" text-anchor=\"start\" fill=\"currentColor\">50 ms</text></g></svg><figcaption>Ejemplo inventado: la barra larga señala qué revisar primero.</figcaption></figure><h3>App Service o una máquina propia</h3><p>A favor de App Service: Azure actualiza el sistema, ofrece HTTPS (conexión cifrada) y permite crecer con pocos clics. En contra: controlas menos la máquina y puede salir más caro que un servidor propio.</p><p>Regla para elegir: para una API normal, empieza con App Service.</p><h3>Meta opcional: AZ-204</h3><p>AZ-204 era el examen de Microsoft para desarrolladores de Azure. <strong>Se retiró el 31 de julio de 2026 y ya no se puede presentar.</strong></p><p>La certificación que Microsoft indica como reemplazo es <em>Azure AI Cloud Developer Associate</em>, con el examen AI-200, más orientado a la inteligencia artificial. Revisa su temario en Microsoft Learn antes de decidir. Los servicios de esta lección siguen siendo una buena base.</p>",
+   "analogy": "Es como alquilar un local en un centro comercial. El local ya tiene luz y seguridad (App Service), un archivador ordenado (Azure SQL), una caja fuerte (Key Vault), un almacén (Blob Storage) y cámaras que avisan si algo va mal (Application Insights).",
+   "definition": "Azure es la nube de Microsoft, donde alquilas por internet computadoras y servicios ya administrados y pagas según lo que usas.",
+   "code": "using Azure.Identity;\nusing Azure.Monitor.OpenTelemetry.AspNetCore;\nusing Azure.Storage.Blobs;\n\nvar builder = WebApplication.CreateBuilder(args);\nvar credencial = new DefaultAzureCredential();   // identidad, sin contraseñas\n\n// Key Vault: sus secretos se leen como un ajuste más\nbuilder.Configuration.AddAzureKeyVault(\n    new Uri(builder.Configuration[\"KeyVaultUrl\"]!), credencial);\n// Application Insights: errores, tiempos y registros\nbuilder.Services.AddOpenTelemetry().UseAzureMonitor();\n// Blob Storage: almacén de archivos\nbuilder.Services.AddSingleton(new BlobServiceClient(\n    new Uri(builder.Configuration[\"BlobUrl\"]!), credencial));\n\nvar app = builder.Build();\napp.MapPost(\"/fotos/{nombre}\", async (\n    string nombre, HttpRequest peticion, BlobServiceClient blobs) =>\n{\n    var fotos = blobs.GetBlobContainerClient(\"fotos\");\n    await fotos.GetBlobClient(nombre).UploadAsync(peticion.Body);\n    return Results.Ok();\n});\napp.Run();",
+   "output": "",
+   "warning": "La nube cobra mientras los recursos existan, aunque nadie los use. Antes de practicar, crea una alerta de presupuesto (avisa, pero no detiene el gasto) y borra el grupo de recursos cuando termines.",
+   "diagram": "<svg viewBox=\"0 0 600 270\" role=\"img\" aria-label=\"El usuario llama a App Service. App Service usa su identidad para leer secretos en Key Vault, datos en Azure SQL y archivos en Blob Storage, y envía información a Application Insights.\"><defs><marker id=\"f5-l4-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"105\" width=\"110\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"180\" y=\"95\" width=\"160\" height=\"80\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><g fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"400\" y=\"10\" width=\"190\" height=\"48\" rx=\"8\"></rect><rect x=\"400\" y=\"76\" width=\"190\" height=\"48\" rx=\"8\"></rect><rect x=\"400\" y=\"142\" width=\"190\" height=\"48\" rx=\"8\"></rect><rect x=\"400\" y=\"208\" width=\"190\" height=\"48\" rx=\"8\"></rect></g><g stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l4-flecha)\"><line x1=\"120\" y1=\"135\" x2=\"176\" y2=\"135\"></line><line x1=\"340\" y1=\"105\" x2=\"396\" y2=\"36\"></line><line x1=\"340\" y1=\"125\" x2=\"396\" y2=\"102\"></line><line x1=\"340\" y1=\"145\" x2=\"396\" y2=\"166\"></line><line x1=\"340\" y1=\"165\" x2=\"396\" y2=\"230\"></line></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"65\" y=\"141\">Usuario</text><text x=\"260\" y=\"130\">App Service</text><text x=\"260\" y=\"154\">(tu API)</text><text x=\"495\" y=\"40\">Key Vault</text><text x=\"495\" y=\"106\">Azure SQL</text><text x=\"495\" y=\"172\">Blob Storage</text><text x=\"495\" y=\"238\">App Insights</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Tu API guarda en appsettings.json la contraseña de la base de datos, y ese archivo está en Git. Vas a publicarla en App Service y usar Azure SQL.",
+     "q": "¿Qué solución es la mejor?",
+     "options": [
+      "Cifrar el archivo appsettings.json y guardar la clave de cifrado junto al código",
+      "Usar identidad administrada, sin contraseña",
+      "Mover la contraseña a Blob Storage y leer el archivo al arrancar",
+      "Dejarla en el archivo, pero hacer privado el repositorio del equipo"
+     ],
+     "answer": 1,
+     "why": "Lo mejor es que no exista contraseña que robar. Además, la antigua hay que cambiarla, porque sigue en la historia de Git. Cifrar con la clave al lado, o confiar en un repositorio privado, mantiene el secreto expuesto."
+    },
+    {
+     "type": "case",
+     "scenario": "En tu PC la aplicación lee Key Vault sin problemas. Publicada en App Service, falla al arrancar con un error de acceso denegado al almacén.",
+     "q": "¿Qué revisas primero?",
+     "options": [
+      "Que hayas ejecutado az login dentro del servidor de App Service",
+      "Que el nombre de cada secreto use dos puntos en lugar de dos guiones",
+      "Que la identidad de la app tenga rol en Key Vault",
+      "Que el plan sea lo bastante grande para leer los secretos al inicio"
+     ],
+     "answer": 2,
+     "why": "En tu PC DefaultAzureCredential usa tu sesión, que tiene permiso. En Azure usa la identidad de la aplicación, que necesita su propio rol. No se inicia sesión a mano en el servidor."
+    },
+    {
+     "type": "choice",
+     "q": "appsettings.json dice BlobUrl = https://prueba.blob.core.windows.net y en App Service definiste BlobUrl = https://real.blob.core.windows.net. Con esta línea, ¿a qué almacén se suben las fotos en Azure?",
+     "code": "builder.Services.AddSingleton(new BlobServiceClient(\n    new Uri(builder.Configuration[\"BlobUrl\"]!), credencial));",
+     "options": [
+      "Al de prueba, porque el archivo del proyecto se publica con el código",
+      "A los dos, porque la configuración junta los valores repetidos en lista",
+      "A ninguno, porque definir dos veces el mismo ajuste detiene el arranque",
+      "Al real, porque el ajuste de App Service reemplaza al del archivo"
+     ],
+     "answer": 3,
+     "why": "Los ajustes de App Service llegan como variables de entorno y tienen prioridad sobre appsettings.json. Así el mismo código sirve en tu PC y en Azure."
+    },
+    {
+     "type": "choice",
+     "q": "El contenedor fotos existe y está vacío. Llegan dos peticiones seguidas a POST /fotos/perfil.jpg con imágenes distintas. ¿Qué pasa?",
+     "code": "var fotos = blobs.GetBlobContainerClient(\"fotos\");\nawait fotos.GetBlobClient(nombre).UploadAsync(peticion.Body);",
+     "options": [
+      "La segunda falla, porque ya existe un archivo con ese nombre",
+      "La segunda reemplaza en silencio a la primera imagen guardada",
+      "Se guardan las dos y Azure añade un número al segundo nombre",
+      "La primera falla, porque el archivo debe crearse antes de subirlo"
+     ],
+     "answer": 0,
+     "why": "Esta forma de subir no sobrescribe: el segundo intento da error. Si dos usuarios pueden usar el mismo nombre, genera uno propio en el servidor."
+    },
+    {
+     "type": "multi",
+     "q": "Vas a practicar con App Service, Azure SQL y Blob Storage sin llevarte sorpresas en la factura. Marca todo lo que es cierto.",
+     "options": [
+      "Los recursos pueden cobrar aunque nadie los esté usando",
+      "La alerta de presupuesto apaga los recursos al llegar al límite",
+      "Borrar el grupo de recursos elimina todo lo que creaste dentro",
+      "Cerrar el portal de Azure detiene el cobro hasta que vuelvas",
+      "La alerta de presupuesto avisa, pero el gasto puede continuar"
+     ],
+     "answers": [
+      0,
+      2,
+      4
+     ],
+     "why": "La nube cobra mientras existan los recursos. La alerta solo avisa; para dejar de pagar hay que borrarlos, y un grupo dedicado permite hacerlo de una vez."
+    },
+    {
+     "type": "truefalse",
+     "q": "El código usa UseAzureMonitor. Si falta la cadena de conexión de Application Insights, la API no llega a arrancar.",
+     "answer": true,
+     "reasons": [
+      "Application Insights guarda ahí los secretos que la API necesita para iniciar",
+      "La identidad administrada comprueba esa cadena antes de dar permisos a la API",
+      "La librería no sabe a dónde enviar los datos y lanza un error al iniciar"
+     ],
+     "reason": 2,
+     "why": "Sin destino para los datos, la librería lanza un error. Define APPLICATIONINSIGHTS_CONNECTION_STRING antes de arrancar, también en tu PC si ejecutas este código."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "Este programa imita cómo se cargan los ajustes. ¿Qué escribe? Escribe la salida exacta.",
+    "code": "var config = new Dictionary<string, string>();\n\nvoid Cargar(Dictionary<string, string> fuente)\n{\n    foreach (var (clave, valor) in fuente)\n        config[clave.Replace(\"--\", \":\")] = valor;\n}\n\n// 1) appsettings.json  2) App Service  3) Key Vault\nCargar(new() { [\"BlobUrl\"] = \"local\", [\"Modo\"] = \"prueba\", [\"ConnectionStrings:Tienda\"] = \"mi-pc\" });\nCargar(new() { [\"BlobUrl\"] = \"nube\", [\"ConnectionStrings:Tienda\"] = \"temporal\" });\nCargar(new() { [\"ConnectionStrings--Tienda\"] = \"azure-sql\" });\n\nConsole.WriteLine(config[\"BlobUrl\"]);\nConsole.WriteLine(config[\"Modo\"]);\nConsole.WriteLine(config[\"ConnectionStrings:Tienda\"]);\nConsole.WriteLine(config.Count);",
+    "answer": "nube\nprueba\nazure-sql\n3",
+    "why": "Gana la última fuente que define cada clave. El nombre con dos guiones se convierte en el de dos puntos, así que no crea una clave nueva. Modo solo estaba en el archivo."
+   }
+  },
+  {
+   "number": 5,
+   "key": "fase-5/leccion-5",
+   "title": "Rendimiento: BenchmarkDotNet, profiling, compresión de respuestas",
+   "short": "Rendimiento",
+   "icon": "gauge",
+   "objectives": [
+    "Medir cuánto tarda un trozo de código con BenchmarkDotNet.",
+    "Saber qué es el profiling y qué herramienta usar para encontrar lo lento.",
+    "Comprimir las respuestas de una API y conocer su riesgo."
+   ],
+   "explanation": "<p>El <strong>rendimiento</strong> es cuánto tiempo y memoria gasta un programa para hacer su trabajo.</p><p>Dos palabras para el ejemplo. Un <strong>método</strong> es un bloque de código con nombre. Un <strong>bucle</strong> (como <code>for</code>) repite instrucciones varias veces.</p><h3>BenchmarkDotNet</h3><p>Un <strong>benchmark</strong> es una medición controlada. <strong>BenchmarkDotNet</strong> ejecuta tu código muchas veces, descarta el ruido (las variaciones por otras cosas que hace la PC) y calcula promedios.</p><p>.NET compila en dos modos. <strong>Debug</strong> sirve para buscar errores. <strong>Release</strong> optimiza el código, y es el que se publica. Mide siempre en Release.</p><pre tabindex=\"0\"><code>dotnet new console -n Mediciones\ncd Mediciones\ndotnet add package BenchmarkDotNet\n# copia el código en Program.cs y ejecuta SIEMPRE en modo Release\ndotnet run -c Release</code></pre><p>Al terminar muestra una tabla. Este es un extracto medido en una PC concreta, con .NET 10. En la tuya los números serán otros.</p><pre tabindex=\"0\"><code>| Method           | Cantidad | Mean        | Allocated |\n| ConMas           | 10       |    58.29 ns |     336 B |\n| ConStringBuilder | 10       |    29.13 ns |     152 B |\n| ConMas           | 1000     | 50,235.70 ns| 1025976 B |\n| ConStringBuilder | 1000     |   966.20 ns |    4576 B |</code></pre><ul><li><strong>Mean:</strong> tiempo medio. Un <code>ns</code> (nanosegundo) es la milmillonésima parte de un segundo.</li><li><strong>Allocated:</strong> memoria pedida en cada ejecución, en bytes (<code>B</code>). Un byte es la unidad básica de memoria; guarda más o menos una letra.</li></ul><p>Con 10 elementos la diferencia casi no importa. Con 1000, unir con <code>+=</code> fue unas 50 veces más lento. Cada <code>+=</code> crea un texto nuevo y copia todo lo anterior.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Con suma, cada vuelta crea un texto nuevo y copia el anterior: a, aa, aaa, aaaa. Con StringBuilder hay un espacio reservado donde se van añadiendo letras.\"><rect x=\"30\" y=\"45\" width=\"60\" height=\"36\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"30\" y=\"95\" width=\"110\" height=\"36\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"30\" y=\"145\" width=\"160\" height=\"36\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"30\" y=\"195\" width=\"210\" height=\"36\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"320\" y=\"90\" width=\"260\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"330\" y=\"100\" width=\"34\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"370\" y=\"100\" width=\"34\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"410\" y=\"100\" width=\"34\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"450\" y=\"100\" width=\"34\" height=\"40\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"290\" y1=\"10\" x2=\"290\" y2=\"240\" stroke=\"var(--accent)\" stroke-width=\"3\" stroke-dasharray=\"7 5\"></line><g font-size=\"17\"><text x=\"140\" y=\"25\" text-anchor=\"middle\" fill=\"currentColor\">Con +=</text><text x=\"450\" y=\"25\" text-anchor=\"middle\" fill=\"currentColor\">Con StringBuilder</text><text x=\"60\" y=\"69\" text-anchor=\"middle\" fill=\"currentColor\">a</text><text x=\"85\" y=\"119\" text-anchor=\"middle\" fill=\"currentColor\">aa</text><text x=\"110\" y=\"169\" text-anchor=\"middle\" fill=\"currentColor\">aaa</text><text x=\"135\" y=\"219\" text-anchor=\"middle\" fill=\"currentColor\">aaaa</text><text x=\"347\" y=\"126\" text-anchor=\"middle\" fill=\"currentColor\">a</text><text x=\"387\" y=\"126\" text-anchor=\"middle\" fill=\"currentColor\">a</text><text x=\"427\" y=\"126\" text-anchor=\"middle\" fill=\"currentColor\">a</text><text x=\"467\" y=\"126\" text-anchor=\"middle\" fill=\"currentColor\">a</text><text x=\"450\" y=\"185\" text-anchor=\"middle\" fill=\"var(--muted)\">un solo espacio</text><text x=\"450\" y=\"209\" text-anchor=\"middle\" fill=\"var(--muted)\">que se va llenando</text></g></svg><figcaption>A la izquierda se copia una y otra vez; a la derecha se rellena.</figcaption></figure><p><code>StringBuilder</code> es más rápido en bucles largos, pero se lee peor. Regla: para unir pocos textos usa <code>+</code> o <code>$\"...\"</code>; en bucles grandes, <code>StringBuilder</code>.</p><h3>Profiling</h3><p>Un benchmark compara trozos pequeños. El <strong>profiling</strong> observa el programa entero mientras funciona, para descubrir qué parte lo frena.</p><ul><li><strong>CPU</strong> (el procesador): qué métodos gastan más tiempo.</li><li><strong>Memoria:</strong> qué objetos se crean demasiado o nunca se liberan.</li><li><strong>Espera:</strong> consultas lentas a la base de datos o a otros servicios. Suele ser lo primero que hay que mirar.</li></ul><figure class=\"diagram\"><svg viewBox=\"0 0 600 190\" role=\"img\" aria-label=\"Ejemplo de reparto del tiempo de una petición: la espera a la base de datos ocupa casi todo y tu código muy poco.\"><defs><marker id=\"f5-l5-perfil\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"45\" width=\"470\" height=\"60\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"486\" y=\"45\" width=\"104\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"245\" y1=\"150\" x2=\"245\" y2=\"112\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l5-perfil)\"></line><g font-size=\"17\"><text x=\"10\" y=\"30\" text-anchor=\"start\" fill=\"currentColor\">Tiempo total de una petición</text><text x=\"245\" y=\"81\" text-anchor=\"middle\" fill=\"var(--on-accent)\">esperando a la base de datos</text><text x=\"538\" y=\"81\" text-anchor=\"middle\" fill=\"currentColor\">CPU</text><text x=\"245\" y=\"172\" text-anchor=\"middle\" fill=\"currentColor\">arregla esto primero</text><text x=\"538\" y=\"140\" text-anchor=\"middle\" fill=\"var(--muted)\">tu código</text></g></svg><figcaption>Ejemplo inventado: optimizar la parte pequeña casi no se nota.</figcaption></figure><p>Visual Studio trae un <em>Performance Profiler</em>. Desde la terminal (la ventana donde escribes comandos) puedes usar estas herramientas:</p><pre tabindex=\"0\"><code>dotnet tool install --global dotnet-counters\ndotnet tool install --global dotnet-trace\n\ndotnet-counters monitor -n Api   # números en vivo: CPU, memoria, GC\ndotnet-trace collect -n Api      # graba qué hace (Ctrl+C para parar)</code></pre><p>El <strong>GC</strong> (recolector de basura) es la parte de .NET que libera la memoria que ya no se usa. Si trabaja sin parar, tu programa crea demasiados objetos.</p><h3>Compresión de respuestas</h3><p>Recuerda que una <strong>API</strong> es la puerta de entrada de un programa: recibe peticiones y responde.</p><p>Comprimir es reescribir datos para que ocupen menos, como un archivo ZIP. El navegador dice qué formatos entiende y los descomprime solo. Brotli y Gzip son dos de esos formatos.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 200\" role=\"img\" aria-label=\"El navegador dice que entiende Brotli; el servidor comprime la respuesta y la envía; el navegador la descomprime.\"><defs><marker id=\"f5-l5-compresion\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"40\" width=\"160\" height=\"100\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"40\" width=\"160\" height=\"100\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"170\" y1=\"65\" x2=\"426\" y2=\"65\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l5-compresion)\"></line><line x1=\"430\" y1=\"115\" x2=\"174\" y2=\"115\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l5-compresion)\"></line><g font-size=\"17\"><text x=\"90\" y=\"96\" text-anchor=\"middle\" fill=\"currentColor\">Navegador</text><text x=\"510\" y=\"96\" text-anchor=\"middle\" fill=\"currentColor\">Tu API</text><text x=\"300\" y=\"52\" text-anchor=\"middle\" fill=\"currentColor\">«entiendo Brotli»</text><text x=\"300\" y=\"142\" text-anchor=\"middle\" fill=\"currentColor\">respuesta comprimida</text><text x=\"300\" y=\"180\" text-anchor=\"middle\" fill=\"var(--muted)\">el navegador la descomprime solo</text></g></svg><figcaption>Menos bytes viajan por la red.</figcaption></figure><pre tabindex=\"0\"><code>using Microsoft.AspNetCore.ResponseCompression;\n\nvar builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddResponseCompression(opciones =&gt;\n{\n    opciones.Providers.Add&lt;BrotliCompressionProvider&gt;(); // comprime más\n    opciones.Providers.Add&lt;GzipCompressionProvider&gt;();   // muy compatible\n});\n\nvar app = builder.Build();\napp.UseResponseCompression();   // antes de lo que genera la respuesta\napp.MapGet(&quot;/productos&quot;, () =&gt; Enumerable.Range(1, 500)\n    .Select(n =&gt; new { Id = n, Nombre = $&quot;Producto {n}&quot; }));\napp.Run();</code></pre><p>Al probar esta lista de 500 productos, la respuesta bajó de 17 285 bytes a 1 733 con Brotli.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 170\" role=\"img\" aria-label=\"La respuesta sin comprimir pesa 17285 bytes; comprimida con Brotli pesa 1733, cerca de diez veces menos.\"><rect x=\"10\" y=\"42\" width=\"560\" height=\"34\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"124\" width=\"56\" height=\"34\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><g font-size=\"17\"><text x=\"10\" y=\"30\" text-anchor=\"start\" fill=\"currentColor\">Sin comprimir: 17 285 bytes</text><text x=\"10\" y=\"112\" text-anchor=\"start\" fill=\"currentColor\">Con Brotli: 1 733 bytes</text></g></svg><figcaption>La misma información, unas diez veces menos bytes.</figcaption></figure><ul><li><strong>A favor:</strong> se envía menos, y en redes lentas se nota.</li><li><strong>En contra:</strong> gasta CPU. En respuestas muy pequeñas no compensa, y las imágenes JPG o PNG ya vienen comprimidas.</li></ul><p><strong>Cuidado con HTTPS</strong> (la conexión cifrada). La opción <code>EnableForHttps</code> viene apagada. Comprimir respuestas cifradas que mezclan secretos con texto enviado por el usuario permite ataques conocidos (CRIME y BREACH). Actívala solo si sabes que tus respuestas no tienen ese riesgo.</p><p>Si delante de tu API hay un servidor que ya comprime, deja que lo haga él.</p>",
+   "analogy": "Un médico no receta a ciegas: primero mide la temperatura y pide análisis, y solo después trata lo que está mal. Con el rendimiento es igual: primero mides, luego cambias y vuelves a medir.",
+   "definition": "Optimizar el rendimiento es medir dónde un programa gasta tiempo o memoria y reducirlo sin cambiar lo que hace.",
+   "code": "using System.Text;\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Running;\n\nBenchmarkRunner.Run<UnirTextos>();\n[MemoryDiagnoser]                 // mide también la memoria pedida\npublic class UnirTextos\n{\n    [Params(10, 1000)]            // repite con dos tamaños\n    public int Cantidad;\n    [Benchmark(Baseline = true)]  // la referencia para comparar\n    public string ConMas()\n    {\n        var texto = \"\";\n        for (var i = 0; i < Cantidad; i++) texto += \"a\";\n        return texto;\n    }\n    [Benchmark]\n    public string ConStringBuilder()\n    {\n        var sb = new StringBuilder();\n        for (var i = 0; i < Cantidad; i++) sb.Append('a');\n        return sb.ToString();\n    }\n}",
+   "output": "",
+   "warning": "No midas en modo Debug ni con un reloj puesto a mano una sola vez: el resultado engaña. Usa modo Release y BenchmarkDotNet, y no optimices código que la medición no señala como lento.",
+   "diagram": "<svg viewBox=\"0 0 600 200\" role=\"img\" aria-label=\"Ciclo de cuatro pasos: medir, encontrar lo más lento, cambiar una cosa y volver a medir para comparar.\"><defs><marker id=\"f5-l5-flecha\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><g fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"><rect x=\"20\" y=\"30\" width=\"200\" height=\"50\" rx=\"8\"></rect><rect x=\"380\" y=\"30\" width=\"200\" height=\"50\" rx=\"8\"></rect><rect x=\"380\" y=\"130\" width=\"200\" height=\"50\" rx=\"8\"></rect><rect x=\"20\" y=\"130\" width=\"200\" height=\"50\" rx=\"8\"></rect></g><g stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l5-flecha)\"><line x1=\"220\" y1=\"55\" x2=\"376\" y2=\"55\"></line><line x1=\"480\" y1=\"80\" x2=\"480\" y2=\"126\"></line><line x1=\"380\" y1=\"155\" x2=\"224\" y2=\"155\"></line><line x1=\"120\" y1=\"130\" x2=\"120\" y2=\"84\"></line></g><g fill=\"currentColor\" font-size=\"16\" text-anchor=\"middle\"><text x=\"120\" y=\"61\">1. Medir</text><text x=\"480\" y=\"61\">2. Buscar lo lento</text><text x=\"480\" y=\"161\">3. Cambiar una cosa</text><text x=\"120\" y=\"161\">4. Comparar</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "La página de pedidos tarda 3 segundos. Un compañero propone cambiar todos los + de texto por StringBuilder. El registro muestra que la petición hace 200 consultas a la base de datos.",
+     "q": "¿Qué harías primero?",
+     "options": [
+      "Cambiar los + por StringBuilder y ver si los usuarios lo notan",
+      "Activar la compresión para que la página llegue mucho antes",
+      "Medir dónde se va el tiempo y atacar la espera de las consultas",
+      "Comparar con un benchmark las dos formas de unir los textos"
+     ],
+     "answer": 2,
+     "why": "La espera a la base suele ser lo primero que hay que mirar. Unir textos cuesta microsegundos o menos, y comprimir no reduce el tiempo de las 200 consultas."
+    },
+    {
+     "type": "case",
+     "scenario": "Un servicio lleva horas encendido. Su memoria sube sin parar y el recolector de basura trabaja constantemente.",
+     "q": "¿Qué enfoque te ayuda a encontrar la causa?",
+     "options": [
+      "Observarlo en marcha con dotnet-counters y analizar qué objetos crea",
+      "Ejecutar BenchmarkDotNet en Debug sobre el método más largo del código",
+      "Añadir compresión Gzip para que las respuestas ocupen menos memoria",
+      "Reiniciarlo cada hora y dar por resuelto el problema de la memoria"
+     ],
+     "answer": 0,
+     "why": "Es un problema del programa entero en marcha: toca profiling. Un benchmark mide trozos aislados (y nunca en Debug), y reiniciar solo esconde la causa."
+    },
+    {
+     "type": "choice",
+     "q": "Con estos resultados, ¿qué conclusión es correcta?",
+     "code": "| Method           | Cantidad | Mean         | Allocated |\n| ConMas           | 10       |     58 ns    |     336 B |\n| ConStringBuilder | 10       |     29 ns    |     152 B |\n| ConMas           | 1000     | 50,236 ns    | 1025976 B |\n| ConStringBuilder | 1000     |    966 ns    |    4576 B |",
+     "options": [
+      "Con 10 elementos ya conviene reescribir todo: tarda la mitad",
+      "El coste de += crece mucho más que la cantidad, y ahí importa cambiarlo",
+      "Al multiplicar por 100 los elementos, += tarda unas 100 veces más",
+      "StringBuilder no pide memoria nueva, por eso gana en los dos tamaños"
+     ],
+     "answer": 1,
+     "why": "De 10 a 1000 (100 veces más), += pasa de 58 a 50 236 ns, unas 866 veces más. Con 10 se ahorran 29 ns, casi nada. StringBuilder sí pide memoria, mucha menos."
+    },
+    {
+     "type": "choice",
+     "q": "Tu API responde solo por HTTPS con esta configuración. ¿Qué observas en el navegador?",
+     "code": "builder.Services.AddResponseCompression(o =>\n{\n    o.Providers.Add<BrotliCompressionProvider>();\n});\nvar app = builder.Build();\napp.UseResponseCompression();",
+     "options": [
+      "Respuestas comprimidas con Brotli, porque el proveedor está registrado",
+      "Un error al arrancar, porque falta registrar también el proveedor Gzip",
+      "Respuestas comprimidas con Gzip, que es el formato usado bajo HTTPS",
+      "Respuestas sin comprimir, porque EnableForHttps viene desactivado"
+     ],
+     "answer": 3,
+     "why": "Por seguridad la compresión sobre HTTPS está apagada por defecto. Antes de activarla comprueba que las respuestas no mezclen secretos con texto del usuario."
+    },
+    {
+     "type": "multi",
+     "q": "Marca todas las situaciones en las que comprimir la respuesta en tu API aporta poco o trae riesgo.",
+     "options": [
+      "Se envían fotos JPG que los usuarios subieron antes",
+      "Un listado JSON grande y público para móviles con red lenta",
+      "La respuesta son unas pocas letras, como un simple ok",
+      "La respuesta cifrada mezcla un secreto con texto que envió el usuario",
+      "Un informe de texto de varios megas sin ningún dato secreto"
+     ],
+     "answers": [
+      0,
+      2,
+      3
+     ],
+     "why": "Las JPG ya están comprimidas y en respuestas diminutas no compensa el gasto de CPU. Mezclar secretos con texto del usuario sobre HTTPS abre ataques como BREACH. Los textos grandes sin secretos sí ganan."
+    },
+    {
+     "type": "truefalse",
+     "q": "Para saber cómo rendirá tu programa publicado, basta con medir el método una vez en modo Debug con un cronómetro.",
+     "answer": false,
+     "reasons": [
+      "Debug no optimiza y una sola medición está llena de ruido",
+      "El tiempo de un método solo puede saberse con el programa en Azure",
+      "Un cronómetro mide la memoria pedida, pero nunca el tiempo"
+     ],
+     "reason": 0,
+     "why": "BenchmarkDotNet en modo Release repite muchas veces, descarta el ruido y mide el código optimizado, que es el que se publica."
+    }
+   ],
+   "exercise": {
+    "type": "output",
+    "prompt": "¿Qué escribe este programa? Muestra cuántas letras se vuelven a copiar al unir con +=. Escribe la salida exacta.",
+    "code": "var texto = \"\";\nvar copiadas = 0;\nfor (var i = 0; i < 4; i++)\n{\n    copiadas += texto.Length;\n    texto += \"ab\";\n    Console.WriteLine($\"{texto.Length} {copiadas}\");\n}",
+    "answer": "2 0\n4 2\n6 6\n8 12",
+    "why": "En cada vuelta se copia todo lo anterior: 0, 2, 4 y 6 letras. El acumulado crece cada vez más deprisa que el texto."
+   }
+  },
+  {
+   "number": 6,
+   "key": "fase-5/leccion-6",
+   "title": "Git profesional: GitFlow vs trunk-based, rebase vs merge, code reviews",
+   "short": "Git profesional",
+   "icon": "branch",
+   "objectives": [
+    "Elegir entre GitFlow y trunk-based para organizar las ramas de un equipo.",
+    "Juntar cambios con merge o con rebase sin perder trabajo.",
+    "Hacer y recibir revisiones de código de forma útil y respetuosa."
+   ],
+   "explanation": "<h3>Lo básico</h3><ul><li><strong>Repositorio:</strong> la carpeta del proyecto con toda su historia.</li><li><strong>Commit:</strong> una foto guardada del proyecto, con un mensaje.</li><li><strong>Rama:</strong> una línea de trabajo separada. La principal suele llamarse <code>main</code>.</li><li><strong>Pull request:</strong> la petición de unir tu rama a otra, para que la revisen. Es una función de GitHub y sitios parecidos.</li><li><strong>Remoto:</strong> la copia del repositorio en un servidor, como GitHub (un sitio web que guarda código). Suele llamarse <code>origin</code>.</li></ul><p>Tres verbos para hablar con el remoto. <strong>push</strong> sube tus commits. <strong>fetch</strong> descarga las novedades sin tocar tus archivos. <strong>pull</strong> las descarga y además las une a tu rama.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 210\" role=\"img\" aria-label=\"push lleva commits de tu PC al remoto; fetch trae las novedades del remoto sin cambiar tus archivos; pull las trae y las une.\"><defs><marker id=\"f5-l6-remoto\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"20\" width=\"170\" height=\"170\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"420\" y=\"20\" width=\"170\" height=\"170\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><line x1=\"180\" y1=\"50\" x2=\"416\" y2=\"50\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-remoto)\"></line><line x1=\"420\" y1=\"110\" x2=\"184\" y2=\"110\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-remoto)\"></line><line x1=\"420\" y1=\"170\" x2=\"184\" y2=\"170\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-remoto)\"></line><g font-size=\"17\"><text x=\"95\" y=\"87\" text-anchor=\"middle\" fill=\"currentColor\">Tu PC</text><text x=\"95\" y=\"111\" text-anchor=\"middle\" fill=\"currentColor\">(repositorio</text><text x=\"95\" y=\"135\" text-anchor=\"middle\" fill=\"currentColor\">local)</text><text x=\"505\" y=\"87\" text-anchor=\"middle\" fill=\"currentColor\">GitHub</text><text x=\"505\" y=\"111\" text-anchor=\"middle\" fill=\"currentColor\">(remoto:</text><text x=\"505\" y=\"135\" text-anchor=\"middle\" fill=\"currentColor\">origin)</text><text x=\"300\" y=\"38\" text-anchor=\"middle\" fill=\"currentColor\">push</text><text x=\"300\" y=\"98\" text-anchor=\"middle\" fill=\"currentColor\">fetch: solo traer</text><text x=\"300\" y=\"158\" text-anchor=\"middle\" fill=\"currentColor\">pull: traer y unir</text></g></svg><figcaption>Las flechas indican hacia dónde viajan los commits.</figcaption></figure><p>En el ejemplo, <code>git switch</code> cambia de rama (con <code>-c</code> la crea) y <code>git add .</code> elige qué cambios entran en el próximo commit.</p><p>El prefijo <code>feat:</code> del ejemplo sigue <em>Conventional Commits</em>, una convención: <code>feat</code> para funciones nuevas y <code>fix</code> para arreglos.</p><h3>GitFlow y trunk-based</h3><p><strong>GitFlow</strong> usa varias ramas fijas y temporales: <code>main</code> (lo publicado), <code>develop</code> (lo siguiente), <code>feature</code> (funciones nuevas), <code>release</code> (preparar una versión) y <code>hotfix</code> (arreglo urgente).</p><p><strong>Trunk-based</strong> (basado en el tronco) usa una rama principal. Las demás duran poco: horas o uno o dos días.</p><p>Si una función no está terminada, se oculta con una <strong>feature flag</strong>: un interruptor en la configuración que la apaga.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 280\" role=\"img\" aria-label=\"GitFlow: main guarda lo publicado, develop reúne lo siguiente, y de develop salen ramas de funciones que vuelven a ella. Al publicar, develop pasa a main.\"><circle cx=\"120\" cy=\"40\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"540\" cy=\"40\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"120\" cy=\"130\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"180\" cy=\"130\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"440\" cy=\"130\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"500\" cy=\"130\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"260\" cy=\"220\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"360\" cy=\"220\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><line x1=\"110\" y1=\"40\" x2=\"570\" y2=\"40\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"110\" y1=\"130\" x2=\"570\" y2=\"130\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"180\" y1=\"130\" x2=\"240\" y2=\"220\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"240\" y1=\"220\" x2=\"380\" y2=\"220\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"380\" y1=\"220\" x2=\"440\" y2=\"130\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"500\" y1=\"130\" x2=\"540\" y2=\"40\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><g font-size=\"17\"><text x=\"10\" y=\"46\" text-anchor=\"start\" fill=\"currentColor\">main</text><text x=\"10\" y=\"136\" text-anchor=\"start\" fill=\"currentColor\">develop</text><text x=\"10\" y=\"226\" text-anchor=\"start\" fill=\"currentColor\">feature</text><text x=\"470\" y=\"90\" text-anchor=\"end\" fill=\"currentColor\">publicar</text><text x=\"310\" y=\"265\" text-anchor=\"middle\" fill=\"var(--muted)\">semanas de trabajo aparte</text></g></svg><figcaption>GitFlow simplificado (sin release ni hotfix): varias líneas a la vez y ramas que duran bastante.</figcaption></figure><figure class=\"diagram\"><svg viewBox=\"0 0 600 200\" role=\"img\" aria-label=\"Trunk-based: hay una rama principal, main, y ramas muy cortas que salen y vuelven en uno o dos días.\"><circle cx=\"110\" cy=\"60\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"165\" cy=\"120\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"220\" cy=\"60\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"260\" cy=\"60\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"315\" cy=\"120\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"370\" cy=\"60\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"410\" cy=\"60\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"465\" cy=\"120\" r=\"11\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"520\" cy=\"60\" r=\"11\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><line x1=\"80\" y1=\"60\" x2=\"570\" y2=\"60\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"110\" y1=\"60\" x2=\"140\" y2=\"120\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"140\" y1=\"120\" x2=\"190\" y2=\"120\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"190\" y1=\"120\" x2=\"220\" y2=\"60\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"260\" y1=\"60\" x2=\"290\" y2=\"120\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"290\" y1=\"120\" x2=\"340\" y2=\"120\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"340\" y1=\"120\" x2=\"370\" y2=\"60\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"410\" y1=\"60\" x2=\"440\" y2=\"120\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"440\" y1=\"120\" x2=\"490\" y2=\"120\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><line x1=\"490\" y1=\"120\" x2=\"520\" y2=\"60\" stroke=\"var(--accent)\" stroke-width=\"3\"></line><g font-size=\"17\"><text x=\"10\" y=\"66\" text-anchor=\"start\" fill=\"currentColor\">main</text><text x=\"320\" y=\"170\" text-anchor=\"middle\" fill=\"var(--muted)\">cada rama dura horas o 1 o 2 días</text></g></svg><figcaption>Trunk-based: salir, cambiar poco y volver pronto.</figcaption></figure><table><thead><tr><th></th><th>A favor</th><th>En contra</th></tr></thead><tbody><tr><td><strong>GitFlow</strong></td><td>Ordena bien varias versiones publicadas a la vez.</td><td>Muchas ramas; las largas acaban en conflictos grandes.</td></tr><tr><td><strong>Trunk-based</strong></td><td>Conflictos pequeños y publicaciones frecuentes.</td><td>Exige buenas pruebas automáticas y disciplina.</td></tr></tbody></table><p>Regla para elegir: para una web o API que se publica a menudo, trunk-based. Para un producto que mantiene varias versiones a la vez (como una aplicación instalada), GitFlow puede convenir.</p><h3>Merge y rebase</h3><p><strong>Merge</strong> une dos ramas y, si ambas avanzaron, crea un commit de unión. <strong>Rebase</strong> toma tus commits y los vuelve a aplicar encima de otra rama.</p><table><thead><tr><th></th><th>A favor</th><th>En contra</th></tr></thead><tbody><tr><td><strong>Merge</strong></td><td>No reescribe la historia. Es seguro en ramas compartidas.</td><td>La historia se llena de uniones y cuesta leerla.</td></tr><tr><td><strong>Rebase</strong></td><td>Historia recta y clara.</td><td>Reescribe commits. Peligroso si otros los usan.</td></tr></tbody></table><p>Regla para elegir: rebase para poner al día tu rama personal; merge para ramas compartidas.</p><h3>Conflictos</h3><p>Hay un <strong>conflicto</strong> cuando dos cambios tocan las mismas líneas y Git no sabe cuál vale. Marca el archivo así:</p><pre tabindex=\"0\"><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD\nvar impuesto = 0.18m;      // lo que ya había en la base\n=======\nvar impuesto = 0.16m;      // tu cambio\n&gt;&gt;&gt;&gt;&gt;&gt;&gt; 4f2a9c1 (feat: cambia impuesto)</code></pre><p>Las líneas con <code>&lt;</code>, <code>=</code> y <code>&gt;</code> son marcas que añade Git. Ojo: durante un rebase, la parte de arriba es la rama sobre la que te apoyas, y la de abajo es tu commit.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 220\" role=\"img\" aria-label=\"Dos personas cambian la misma línea, una a 0.18 y otra a 0.16. Git no puede elegir; una persona decide la versión correcta y continúa.\"><defs><marker id=\"f5-l6-conflicto\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"20\" width=\"190\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"10\" y=\"130\" width=\"190\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--border)\" stroke-width=\"2\"></rect><rect x=\"245\" y=\"75\" width=\"140\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"75\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><line x1=\"200\" y1=\"50\" x2=\"260\" y2=\"72\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-conflicto)\"></line><line x1=\"200\" y1=\"160\" x2=\"260\" y2=\"138\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-conflicto)\"></line><line x1=\"385\" y1=\"105\" x2=\"427\" y2=\"105\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-conflicto)\"></line><g font-size=\"17\"><text x=\"105\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\">Base: 0.18m</text><text x=\"105\" y=\"166\" text-anchor=\"middle\" fill=\"currentColor\">Tu commit: 0.16m</text><text x=\"315\" y=\"111\" text-anchor=\"middle\" fill=\"currentColor\">¿Cuál vale?</text><text x=\"510\" y=\"111\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Tú decides</text><text x=\"510\" y=\"165\" text-anchor=\"middle\" fill=\"var(--muted)\">add y continue</text></g></svg><figcaption>Git une solo lo que no choca; lo que choca lo decides tú.</figcaption></figure><pre tabindex=\"0\"><code># Edita el archivo, deja la versión correcta y borra las marcas\ngit add Precios.cs\ngit rebase --continue     # o: git rebase --abort para volver atrás\n\n# Si ya habías subido la rama antes del rebase\ngit push --force-with-lease</code></pre><p><code>--force-with-lease</code> sobrescribe tu rama en el remoto, pero se niega si allí hay commits que tú aún no has visto.</p><h3>Code reviews</h3><p>Un <strong>code review</strong> es la revisión de tu código por otra persona. Encuentra errores y reparte el conocimiento del equipo.</p><figure class=\"diagram\"><svg viewBox=\"0 0 600 250\" role=\"img\" aria-label=\"Abres un pull request, otra persona revisa; si pide cambios los haces y vuelve a revisar; si aprueba, se une a main.\"><defs><marker id=\"f5-l6-revision\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"var(--accent)\"></path></marker></defs><rect x=\"10\" y=\"40\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"220\" y=\"40\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--soft)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"430\" y=\"40\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--accent)\" stroke=\"var(--accent)\" stroke-width=\"2\"></rect><rect x=\"220\" y=\"170\" width=\"160\" height=\"60\" rx=\"8\" fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-dasharray=\"7 5\" stroke-width=\"2\"></rect><line x1=\"170\" y1=\"70\" x2=\"216\" y2=\"70\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-revision)\"></line><line x1=\"380\" y1=\"70\" x2=\"426\" y2=\"70\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-revision)\"></line><line x1=\"270\" y1=\"100\" x2=\"270\" y2=\"166\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-revision)\"></line><line x1=\"330\" y1=\"170\" x2=\"330\" y2=\"104\" stroke=\"var(--accent)\" stroke-width=\"2\" marker-end=\"url(#f5-l6-revision)\"></line><g font-size=\"17\"><text x=\"90\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\">Abres el</text><text x=\"90\" y=\"88\" text-anchor=\"middle\" fill=\"currentColor\">pull request</text><text x=\"300\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\">Otra persona</text><text x=\"300\" y=\"88\" text-anchor=\"middle\" fill=\"currentColor\">revisa</text><text x=\"510\" y=\"64\" text-anchor=\"middle\" fill=\"var(--on-accent)\">Aprueba:</text><text x=\"510\" y=\"88\" text-anchor=\"middle\" fill=\"var(--on-accent)\">se une a main</text><text x=\"300\" y=\"206\" text-anchor=\"middle\" fill=\"currentColor\">Corriges</text><text x=\"260\" y=\"140\" text-anchor=\"end\" fill=\"currentColor\">pide cambios</text><text x=\"340\" y=\"140\" text-anchor=\"start\" fill=\"currentColor\">vuelve a mirar</text></g></svg><figcaption>La revisión puede dar varias vueltas antes de unir.</figcaption></figure><p>Si envías cambios a revisión:</p><ul><li>Haz cambios pequeños. Uno enorme se revisa mal.</li><li>Explica qué cambia, por qué y cómo lo probaste.</li><li>Revísalo tú antes de pedir que lo revisen.</li></ul><p>Si revisas:</p><ul><li>Comenta el código, no a la persona.</li><li>Explica la razón y, si puedes, propone una solución.</li><li>Distingue lo obligatorio de lo opcional.</li><li>Mira errores, seguridad, pruebas y claridad. El formato lo puede revisar una herramienta.</li></ul>",
+   "analogy": "Varias personas escriben un libro. Cada una trabaja en una copia de un capítulo (una rama) y, antes de pegarlo en el libro oficial, otra persona lo lee y sugiere mejoras (la revisión).",
+   "definition": "Git es una herramienta que guarda la historia de los cambios de un proyecto y permite a varias personas trabajar en paralelo y juntar su trabajo.",
+   "code": "# 1. Parte de la rama principal actualizada\ngit switch main\ngit pull\n\n# 2. Crea tu propia rama para el cambio\ngit switch -c feature/filtro-productos\n\n# 3. Edita archivos y guarda un punto de la historia\ngit add .\ngit commit -m \"feat: agrega filtro de productos\"\n\n# 4. Trae lo nuevo de otros y pon tu trabajo encima\ngit fetch origin\ngit rebase origin/main\n\n# 5. Sube tu rama y abre un pull request en la web\ngit push -u origin feature/filtro-productos",
+   "output": "",
+   "warning": "No hagas rebase de una rama que otras personas también usan: cambia su historia y les rompe el trabajo. En tu propia rama, si tienes que subirla de nuevo, usa --force-with-lease en lugar de --force.",
+   "diagram": "<svg viewBox=\"0 0 600 270\" role=\"img\" aria-label=\"Comparación. Con merge, la rama de trabajo y main se unen en un nuevo commit de unión. Con rebase, los commits de la rama se recolocan en línea recta después del último commit de main.\"><g stroke=\"var(--accent)\" stroke-width=\"3\" fill=\"none\"><path d=\"M130 50 H470\"></path><path d=\"M210 50 L250 100 H370 L430 50\"></path><path d=\"M130 210 H310\"></path><path d=\"M310 210 H490\" stroke-dasharray=\"7 5\"></path></g><g fill=\"var(--surface)\" stroke=\"var(--accent)\" stroke-width=\"3\"><circle cx=\"130\" cy=\"50\" r=\"12\"></circle><circle cx=\"210\" cy=\"50\" r=\"12\"></circle><circle cx=\"320\" cy=\"50\" r=\"12\"></circle><circle cx=\"270\" cy=\"100\" r=\"12\"></circle><circle cx=\"350\" cy=\"100\" r=\"12\"></circle><circle cx=\"130\" cy=\"210\" r=\"12\"></circle><circle cx=\"220\" cy=\"210\" r=\"12\"></circle><circle cx=\"310\" cy=\"210\" r=\"12\"></circle></g><g fill=\"var(--accent)\"><circle cx=\"430\" cy=\"50\" r=\"13\"></circle><circle cx=\"400\" cy=\"210\" r=\"13\"></circle><circle cx=\"490\" cy=\"210\" r=\"13\"></circle></g><g fill=\"currentColor\" font-size=\"17\"><text x=\"10\" y=\"56\">Merge</text><text x=\"10\" y=\"216\">Rebase</text><text x=\"485\" y=\"56\">main</text><text x=\"420\" y=\"115\">commit de unión</text><text x=\"220\" y=\"135\">tu rama</text><text x=\"200\" y=\"250\">main</text><text x=\"370\" y=\"250\">tus commits, recolocados</text></g></svg>",
+   "runnable": false,
+   "quiz": [
+    {
+     "type": "case",
+     "scenario": "Tu equipo publica una API web varias veces al día y tiene buenas pruebas automáticas. Las ramas duran semanas y unirlas produce conflictos enormes.",
+     "q": "¿Qué cambio propondrías?",
+     "options": [
+      "Trunk-based con ramas cortas y feature flags",
+      "GitFlow: añadir ramas develop y release para separar más el trabajo",
+      "Cambiar todos los merge por rebase y conservar las ramas largas",
+      "Unir las ramas una vez al mes, en un solo día dedicado a conflictos"
+     ],
+     "answer": 0,
+     "why": "El problema es integrar tarde. Ramas cortas reducen los conflictos y las flags permiten unir trabajo sin mostrarlo. Más ramas o un rebase no acortan el tiempo separado."
+    },
+    {
+     "type": "case",
+     "scenario": "Hiciste rebase de tu rama personal, que ya habías subido. Ahora git push es rechazado. No sabes si alguien más subió algo a esa rama.",
+     "q": "¿Qué comando es el adecuado?",
+     "options": [
+      "git push --force, porque la rama es personal y lo remoto sobra",
+      "git reset --hard origin/main y volver a intentar subir la rama",
+      "git push --force-with-lease, que se detiene si hay commits no vistos",
+      "git push -u origin main, para subir los commits por la rama principal"
+     ],
+     "answer": 2,
+     "why": "El rebase creó commits nuevos y hay que sobrescribir. --force-with-lease lo hace solo si el remoto sigue como lo conocías; --force borraría el trabajo ajeno sin avisar."
+    },
+    {
+     "type": "choice",
+     "q": "Estás haciendo git rebase origin/main y aparece esto. ¿Qué representa cada parte?",
+     "code": "<<<<<<< HEAD\nvar envio = 150m;\n=======\nvar envio = 200m;\n>>>>>>> 9b1c2d3 (feat: nuevo envio)",
+     "options": [
+      "150 es tu commit y 200 es lo que había en origin/main antes",
+      "150 viene de la base, origin/main, y 200 es tu commit que se reaplica",
+      "150 y 200 son dos commits tuyos, y Git conserva siempre el más reciente",
+      "150 es la versión ya resuelta por Git y 200 es la que ha descartado"
+     ],
+     "answer": 1,
+     "why": "Durante un rebase, la parte de arriba (HEAD) es la rama sobre la que te apoyas y la de abajo es tu commit. Git no elige: tú decides, haces add y rebase --continue."
+    },
+    {
+     "type": "choice",
+     "q": "main tiene un commit nuevo de otra persona y tu rama tiene dos propios. Ejecutas estos comandos sin conflictos. ¿Cómo queda tu rama?",
+     "code": "git fetch origin\ngit rebase origin/main",
+     "options": [
+      "Con un commit de unión que junta las dos líneas de la historia",
+      "Igual que antes, porque fetch y rebase no cambian tus commits",
+      "Solo con el commit nuevo de main, sin tus dos cambios anteriores",
+      "En línea recta: el commit nuevo y encima los tuyos, recreados"
+     ],
+     "answer": 3,
+     "why": "Rebase vuelve a aplicar tus commits sobre la base nueva: el contenido es equivalente, pero son commits nuevos. El commit de unión es propio de merge."
+    },
+    {
+     "type": "multi",
+     "q": "Te toca revisar un pull request. Marca las acciones que corresponden a una buena revisión.",
+     "options": [
+      "Explicar qué entrada haría fallar el código y proponer un arreglo",
+      "Marcar tus preferencias de estilo como cambios obligatorios",
+      "Indicar qué comentarios bloquean la unión y cuáles son opcionales",
+      "Revisar si hay pruebas y riesgos de seguridad, no solo el formato",
+      "Aprobar sin leer cuando el cambio es tan grande que cansa mirarlo"
+     ],
+     "answers": [
+      0,
+      2,
+      3
+     ],
+     "why": "Una buena revisión es concreta, prioriza y mira errores, seguridad, pruebas y claridad. Si el cambio es demasiado grande, pide dividirlo en lugar de aprobarlo a ciegas."
+    },
+    {
+     "type": "truefalse",
+     "q": "Conviene hacer rebase de una rama compartida por tu equipo para que su historia quede recta.",
+     "answer": false,
+     "reasons": [
+      "Rebase solo funciona con ramas que nunca se han subido a un remoto",
+      "Reescribe commits que otros ya tienen y les descuadra su trabajo",
+      "Elimina los mensajes de los commits y se pierde el porqué del cambio"
+     ],
+     "reason": 1,
+     "why": "Rebase sí funciona en ramas subidas, pero sustituye commits por otros. En ramas compartidas usa merge; reserva rebase para tu rama personal."
+    }
+   ],
+   "exercise": {
+    "type": "order",
+    "prompt": "Tu rama ya estaba subida y habrá un conflicto en Precios.cs al ponerla al día con rebase. Ordena los pasos.",
+    "lines": [
+     "git fetch origin",
+     "git rebase origin/main",
+     "Editar Precios.cs y borrar las marcas de conflicto",
+     "git add Precios.cs",
+     "git rebase --continue",
+     "git push --force-with-lease"
+    ],
+    "why": "Primero traes las novedades y reaplicas tu trabajo. El conflicto se corrige, se marca como resuelto con add y se continúa. Solo entonces subes la historia reescrita."
+   }
+  }
+ ],
+ "exam": [
+  {
+   "type": "case",
+   "scenario": "Tus pruebas con Testcontainers pasan en tu PC. En el flujo de CI quieres ejecutarlas también antes de publicar.",
+   "q": "¿Qué necesita la máquina del flujo para que funcionen?",
+   "options": [
+    "Un Azure SQL de producción con su cadena en el archivo del flujo",
+    "Docker, para que la prueba cree su SQL Server",
+    "Un volumen con los datos copiados desde la base de datos de tu PC",
+    "La imagen final de tu API publicada antes en el App Service"
+   ],
+   "answer": 1,
+   "why": "Testcontainers crea su propia base desechable usando Docker. No debe tocar producción ni depender de datos de tu PC, y las pruebas van antes de publicar."
+  },
+  {
+   "type": "case",
+   "scenario": "Una prueba con WebApplicationFactory de GET /salud pasa en CI. Tras desplegar la imagen Alpine, /salud responde, pero guardar un pedido falla porque no se puede abrir la base de datos.",
+   "q": "¿Qué prueba habría tenido más posibilidades de avisar antes?",
+   "options": [
+    "Más pruebas unitarias del cálculo del total del pedido con InlineData",
+    "La misma prueba de /salud repetida con varios clientes a la vez",
+    "Un benchmark en Release del método que guarda cada pedido nuevo",
+    "Guardar un pedido usando la imagen real"
+   ],
+   "answer": 3,
+   "why": "El fallo depende de la imagen (por ejemplo, ICU ausente) y de la base. WebApplicationFactory ejecuta la API en la máquina de pruebas, no dentro de tu imagen, y /salud no toca la base."
+  },
+  {
+   "type": "case",
+   "scenario": "Alguien escribió la contraseña de la base en el archivo del flujo, hizo commit y push. Al darse cuenta, la borró en un commit posterior.",
+   "q": "¿Qué hay que hacer?",
+   "options": [
+    "Cambiar la contraseña y usar un secreto",
+    "Nada más, porque el último commit ya no muestra la contraseña borrada",
+    "Añadir el archivo del flujo a .dockerignore para que no se publique",
+    "Unir los dos commits con merge para que el primero desaparezca"
+   ],
+   "answer": 0,
+   "why": "La historia conserva el primer commit: la contraseña debe darse por expuesta y cambiarse. Un merge no borra commits y .dockerignore solo afecta a la imagen."
+  },
+  {
+   "type": "case",
+   "scenario": "Publicaste una versión y, según Application Insights, el listado de productos pasó de 200 ms a 4 segundos. Casi todo el tiempo está en una consulta a la base.",
+   "q": "¿Cuál es el mejor siguiente paso?",
+   "options": [
+    "Subir a un plan de App Service más grande antes de mirar el código",
+    "Sustituir los textos unidos con + por StringBuilder en el listado",
+    "Revisar esa consulta y volver a medir",
+    "Activar la compresión Brotli y comprobar el tamaño de la respuesta"
+   ],
+   "answer": 2,
+   "why": "La medición ya señala la causa. Más máquina, otra forma de unir textos o menos bytes no arreglan una consulta lenta. Después se vuelve a medir para confirmar."
+  },
+  {
+   "type": "case",
+   "scenario": "Trabajas con trunk-based. Una función de pagos tardará dos semanas, pero main se publica automáticamente cada día.",
+   "q": "¿Cómo la integras?",
+   "options": [
+    "En una rama de dos semanas que unes cuando esté terminada del todo",
+    "En cambios pequeños tras una flag apagada",
+    "Directo en main sin pruebas, porque nadie usará aún esa pantalla",
+    "Desactivando el despliegue automático hasta que la función acabe"
+   ],
+   "answer": 1,
+   "why": "La flag permite unir poco y seguido sin mostrar la función. Una rama larga acumula conflictos y frenar el despliegue detiene el resto de mejoras."
+  },
+  {
+   "type": "choice",
+   "q": "Este flujo se dispara con un push a main y las pruebas de integración fallan. ¿Cuál es el estado final?",
+   "code": "jobs:\n  build:\n    steps:\n      - run: dotnet build -c Release\n      - run: dotnet test --no-build -c Release\n      - uses: actions/upload-artifact@v7\n  publicar:\n    needs: build",
+   "options": [
+    "Se sube el artefacto y se publica, con una marca de advertencia",
+    "Se sube el artefacto, pero publicar espera una aprobación manual",
+    "No se sube el artefacto, aunque publicar despliega la versión anterior",
+    "No se sube el artefacto y el job publicar no llega a ejecutarse"
+   ],
+   "answer": 3,
+   "why": "El paso que falla detiene los siguientes, así que no hay artefacto, y needs impide empezar publicar. El servidor conserva lo que ya tenía porque no se tocó."
+  },
+  {
+   "type": "choice",
+   "q": "¿Qué afirmación describe correctamente lo que comprueba esta prueba?",
+   "code": "var correo = new Mock<ICorreo>();\nvar inventario = new Mock<IInventario>();\ninventario.Setup(i => i.Existencias(\"cafe\")).Returns(0);\n\nnew Pedidos(inventario.Object, correo.Object).Pedir(\"cafe\");\n\ncorreo.Verify(c => c.Enviar(It.IsAny<string>()), Times.Never);",
+   "options": [
+    "Que sin existencias no se envía ningún correo, con cualquier texto",
+    "Que el correo real no tiene conexión mientras se ejecuta la prueba",
+    "Que Pedir devuelve false cuando el inventario no tiene café",
+    "Que sin existencias se envía un correo distinto del habitual"
+   ],
+   "answer": 0,
+   "why": "Times.Never con cualquier texto exige que Enviar no se llame. La prueba no mira el valor que devuelve Pedir, así que eso no queda comprobado."
+  },
+  {
+   "type": "choice",
+   "q": "Tu aplicación en App Service usa esta cadena y obtiene un error de inicio de sesión en la base. El cortafuegos ya permite la conexión. ¿Qué falta con mayor probabilidad?",
+   "code": "Server=tcp:miservidor.database.windows.net,1433;Database=tienda;Authentication=Active Directory Default;Encrypt=True",
+   "options": [
+    "Escribir User Id y Password del administrador al final de la cadena",
+    "Publicar el puerto 1433 en el compose del proyecto de tu equipo",
+    "Crear en la base el usuario de su identidad y darle sus roles",
+    "Dar a su identidad el rol Storage Blob Data Contributor en la cuenta"
+   ],
+   "answer": 2,
+   "why": "La identidad administrada debe existir como usuario dentro de la base, con permisos de lectura o escritura. El rol de almacenamiento sirve para archivos, no para SQL."
+  },
+  {
+   "type": "choice",
+   "q": "Construyes esta imagen y alguien la descarga. ¿Qué problema tiene?",
+   "code": "FROM mcr.microsoft.com/dotnet/aspnet:8.0\nENV ConnectionStrings__Default=\"Server=db;Password=Secreta-123\"\nCOPY --from=build /app .\nUSER $APP_UID",
+   "options": [
+    "Ninguno, porque USER impide leer las variables de la imagen",
+    "La contraseña viaja en la imagen y cualquiera que la tenga puede leerla",
+    "La variable se borra al terminar el build y la API arranca sin ella",
+    "La imagen final incluye el SDK completo por copiar desde build"
+   ],
+   "answer": 1,
+   "why": "ENV queda guardado en la imagen. USER limita lo que hace el programa, no quién inspecciona la imagen. Los secretos se entregan al encender el contenedor."
+  },
+  {
+   "type": "multi",
+   "q": "Quieres que solo lleguen a producción cambios revisados y probados. Marca las medidas que contribuyen a ello.",
+   "options": [
+    "Ejecutar el flujo de pruebas en cada pull request",
+    "Publicar solo cuando el job de build termina bien",
+    "Pedir que otra persona revise antes de unir a main",
+    "Activar la compresión de respuestas en producción",
+    "Publicar desde la PC de quien escribió el cambio"
+   ],
+   "answers": [
+    0,
+    1,
+    2
+   ],
+   "why": "Pruebas automáticas, dependencia entre jobs y revisión son barreras antes de publicar. La compresión es rendimiento, y publicar a mano desde una PC se salta todas las barreras."
+  },
+  {
+   "type": "multi",
+   "q": "Tu API debe comportarse igual en tu PC y en Azure sin guardar secretos en Git. Marca las prácticas correctas.",
+   "options": [
+    "Leer las direcciones desde la configuración, no fijas en el código",
+    "Usar DefaultAzureCredential para autenticarte en ambos sitios",
+    "Subir el archivo .env al repositorio para que todos lo tengan",
+    "Escribir la clave del almacén en el Dockerfile con ENV",
+    "Guardar en Key Vault los secretos que no puedas evitar"
+   ],
+   "answers": [
+    0,
+    1,
+    4
+   ],
+   "why": "Los ajustes cambian por entorno y el código no. La credencial usa tu sesión en la PC y la identidad en Azure. Los secretos no van en Git ni dentro de la imagen."
+  },
+  {
+   "type": "multi",
+   "q": "Marca todos los cambios que obligan a Docker a repetir dotnet restore con el Dockerfile que copia primero el .csproj.",
+   "options": [
+    "Añadir una librería nueva al archivo .csproj",
+    "Corregir un mensaje de texto en Program.cs",
+    "Cambiar la versión de una librería en el .csproj",
+    "Cambiar el código de una clase que ya existía",
+    "Cambiar la imagen del SDK en la primera línea"
+   ],
+   "answers": [
+    0,
+    2,
+    4
+   ],
+   "why": "Una capa se repite si cambia lo que hay antes de ella: la imagen base o el .csproj. El código se copia después del restore y no lo invalida."
+  },
+  {
+   "type": "truefalse",
+   "q": "Aunque todas las pruebas unitarias pasen, sigue mereciendo la pena que otra persona revise el pull request.",
+   "answer": true,
+   "reasons": [
+    "Las pruebas unitarias solo se ejecutan después de unir los cambios a main",
+    "Las pruebas solo miran lo que alguien pensó comprobar; la revisión suma otros ojos",
+    "La revisión es la única forma de comprobar que el código llega a compilar"
+   ],
+   "reason": 1,
+   "why": "Una revisión puede ver casos sin probar, riesgos de seguridad o código confuso, y reparte conocimiento. Las pruebas y la compilación se automatizan."
+  },
+  {
+   "type": "truefalse",
+   "q": "Es más seguro publicar el artefacto que generó el job probado que compilar otra vez en el job de publicar desde la rama más reciente.",
+   "answer": true,
+   "reasons": [
+    "Una segunda compilación podría producir algo distinto de lo que se probó",
+    "El mismo código no se puede compilar dos veces dentro de un flujo",
+    "Azure solo acepta archivos que lleguen por download-artifact"
+   ],
+   "reason": 0,
+   "why": "Si la rama avanzó o cambió una dependencia, el resultado puede diferir. Publicar el mismo artefacto que superó las pruebas elimina esa duda."
+  },
+  {
+   "type": "truefalse",
+   "q": "Poner el proyecto en un contenedor Docker permite saltarse las pruebas, porque funcionará igual en todas partes.",
+   "answer": false,
+   "reasons": [
+    "Los contenedores solo funcionan en la computadora donde se crearon",
+    "Docker cambia el código C# al construir y puede introducir errores",
+    "Docker repite el mismo entorno, con los mismos errores que tenga el código"
+   ],
+   "reason": 2,
+   "why": "Que el entorno sea igual no hace correcto el programa: un fallo de lógica se reproduce en todas partes. Las pruebas comprueban el comportamiento."
+  },
+  {
+   "type": "choice",
+   "q": "Un benchmark muestra que un método pasa de 40 ns a 20 ns al reescribirlo. La petición que lo llama una vez tarda 300 ms. ¿Qué concluyes?",
+   "options": [
+    "La petición tardará unos 150 ms, la mitad que antes del cambio",
+    "El ahorro es imperceptible en la petición; hay que buscar en otra parte",
+    "El benchmark está mal, porque dos tiempos así no pueden medirse",
+    "Conviene reescribir igual todos los métodos para ganar velocidad"
+   ],
+   "answer": 1,
+   "why": "Se ahorran 20 nanosegundos de 300 milisegundos. El profiling diría dónde está el tiempo. Reescribir sin necesidad solo complica el código."
+  }
+ ]
+}

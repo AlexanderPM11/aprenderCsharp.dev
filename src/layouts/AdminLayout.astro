@@ -1,0 +1,73 @@
+---
+// Marco del panel. La página debe comprobar antes el permiso:
+//   const user = adminPage(Astro, 'x.view'); if (user instanceof Response) return user;
+import '../styles/global.css';
+import '../styles/admin.css';
+import Icon from '../components/Icon.astro';
+import { settings } from '../server/app.js';
+import { can } from '../server/permissions.js';
+
+const { title, user } = Astro.props;
+const siteName = settings.get('site.name');
+const nav = Object.values(import.meta.glob('../admin/nav/*.js', { eager: true }))
+  .map((module) => module.default)
+  .filter((item) => can(user, item.permission))
+  .toSorted((a, b) => a.order - b.order);
+const current = Astro.url.pathname.replace(/\/$/, '');
+const isCurrent = (href) => (href === '/admin' ? current === href : current === href || current.startsWith(`${href}/`));
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title} · Administración · {siteName}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      // Antes de pintar: evita un destello con el tema equivocado.
+      try {
+        const theme = localStorage.getItem('aprendecsharp:theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="topbar">
+      <a class="brand" href="/admin"><span>{siteName}<span class="long"> · Administración</span></span></a>
+      <a class="account" href="/">Ver el sitio</a>
+      <a class="account" href="/cuenta" data-account>{user.name.split(' ')[0]}</a>
+      <button type="button" class="icon-button" data-theme-toggle aria-label="Cambiar tema" title="Cambiar tema">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+        </svg>
+      </button>
+      <button type="button" class="icon-button" popovertarget="menu" aria-label="Menú del panel" title="Menú">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </header>
+    <nav class="sidebar" id="menu" popover aria-label="Secciones del panel">
+      <div class="sidebar-head">
+        <strong>Administración</strong>
+        <button type="button" class="icon-button" popovertarget="menu" popovertargetaction="hide" aria-label="Cerrar menú">✕</button>
+      </div>
+      <ul>
+        {nav.map((item) => (
+          <li><a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}><Icon name={item.icon} />{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <main id="contenido" class="admin" tabindex="-1">
+      <h1>{title}</h1>
+      <slot />
+    </main>
+    <div class="toasts" data-toasts></div>
+    <script>
+      import '../scripts/ui.js';
+      import '../scripts/admin.js';
+    </script>
+  </body>
+</html>

@@ -1,9 +1,10 @@
 // Reglas del servidor: cuentas, intentos, requisitos y certificado.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PHASES, LESSONS } from '../src/data/course.js';
+import { PHASES, LESSONS, COURSE, MODULES } from './helpers/seed.js';
 import { openDatabase } from '../src/server/db.js';
 import { createService } from '../src/server/service.js';
+import { seedContent } from '../src/server/content.js';
 
 const choice = (n) => ({ type: 'choice', q: `elige ${n}`, options: ['bien', 'm1', 'm2', 'm3'], answer: 0, why: 'porque' });
 const questions = [
@@ -13,10 +14,15 @@ const questions = [
   { type: 'truefalse', q: 'afirmo', answer: false, reasons: ['bien', 'm1', 'm2'], reason: 0, why: 'porque' },
 ];
 const exercise = { type: 'order', prompt: 'ordena', lines: ['p1', 'p2', 'p3', 'p4'], why: 'porque' };
-const bank = Object.fromEntries(PHASES.map((p) => [p.number, {
-  lessons: Object.fromEntries(p.lessons.map((l) => [l.number, { questions, exercise }])),
-  exam: Array.from({ length: 16 }, (_, i) => choice(i)),
-}]));
+// El temario real con preguntas inventadas y fáciles de resolver.
+const seed = {
+  course: COURSE,
+  modules: MODULES.map((m) => ({
+    ...m,
+    lessons: m.lessons.map((l) => ({ ...l, quiz: questions, exercise })),
+    exam: Array.from({ length: 16 }, (_, i) => choice(i)),
+  })),
+};
 
 // Respuestas correctas o erróneas a partir de lo que ve el estudiante.
 const solve = (served, right = true) => served.map((item) => {
@@ -30,7 +36,11 @@ const solve = (served, right = true) => served.map((item) => {
 });
 
 let clock = 1_000_000;
-const setup = (options = {}) => createService(openDatabase(':memory:'), bank, { now: () => clock, cooldownMs: 0, ...options });
+const setup = (options = {}) => {
+  const db = openDatabase(':memory:');
+  seedContent(db, seed);
+  return createService(db, { now: () => clock, cooldownMs: 0, ...options });
+};
 const account = (service, email = 'ana@example.com') => service.register({ name: 'Ana Pérez', email, password: 'clave-segura-1' });
 const pass = (service, user, kind, target) => {
   const attempt = service.startAttempt(user, kind, target);

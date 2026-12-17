@@ -1,8 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { service } from '../../server/app.js';
-import { COURSE_NAME } from '../../data/course.js';
-export const prerender = false;
 
 const certificate = service.verify(Astro.params.code ?? '');
 if (!certificate) Astro.response.status = 404;
@@ -12,7 +10,7 @@ if (!certificate) Astro.response.status = 404;
   {certificate ? (
     <div class="card">
       <h2>✓ Certificado válido</h2>
-      <p><strong>{certificate.name}</strong> completó el curso <strong>{COURSE_NAME}</strong>.</p>
+      <p><strong>{certificate.name}</strong> completó el curso <strong>{certificate.course}</strong>.</p>
       <p>Fecha: {new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(certificate.issuedAt)}</p>
       <p>Identificador: {certificate.code}</p>
     </div>

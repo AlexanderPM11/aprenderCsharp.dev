@@ -1,6 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { PHASES, PASS_SCORE } from '../data/course.js';
+import { content } from '../server/app.js';
+import { PASS_SCORE } from '../lib/rules.js';
+
+const modules = content.publishedTree().flatMap((c) => c.modules);
 ---
 <Base title="Mi progreso">
   <h1>Mi progreso</h1>
@@ -9,20 +12,20 @@ import { PHASES, PASS_SCORE } from '../data/course.js';
   <table>
     <thead><tr><th scope="col">Fase</th><th scope="col">Lecciones</th><th scope="col">Examen</th></tr></thead>
     <tbody>
-      {PHASES.map((phase) => (
+      {modules.map((module) => (
         <tr>
-          <th scope="row">{phase.number}. {phase.title}</th>
-          <td><span data-phase-done={phase.number}>0</span> de {phase.lessons.length}</td>
-          <td><a href={phase.examPath}>Ver</a> <span data-exam-state={phase.number}></span></td>
+          <th scope="row">{module.number}. {module.title}</th>
+          <td><span data-phase-done={module.examKey}>0</span> de {module.lessons.length}</td>
+          <td>{module.hasExam && <a href={module.examPath}>Ver</a>} {module.hasExam && <span data-exam-state={module.examKey}></span>}</td>
         </tr>
       ))}
     </tbody>
   </table>
   <h2>Lecciones</h2>
-  {PHASES.map((phase) => (
+  {modules.map((module) => (
     <details class="card">
-      <summary>Fase {phase.number}. {phase.title}</summary>
-      <ul>{phase.lessons.map((l) => <li><a href={l.path} data-lesson={l.id}>{l.title}</a></li>)}</ul>
+      <summary>Fase {module.number}. {module.title}</summary>
+      <ul>{module.lessons.map((l) => <li><a href={l.path} data-lesson={l.id}>{l.title}</a></li>)}</ul>
     </details>
   ))}
   <div class="actions">

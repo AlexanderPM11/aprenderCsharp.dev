@@ -5,3 +5,5 @@ playground/bin/
 playground/obj/
 public/playground/_framework/
 data/
+.run/
+backups/

@@ -1,25 +1,25 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { PHASES, PASS_SCORE } from '../../data/course.js';
+import { content } from '../../server/app.js';
+import { RULES } from '../../lib/rules.js';
 
-export function getStaticPaths() {
-  return PHASES.map((phase) => ({ params: { fase: `fase-${phase.number}` }, props: { phase } }));
-}
-const { phase } = Astro.props;
+const module = content.publishedTree().flatMap((c) => c.modules).find((m) => m.slug === Astro.params.fase && m.hasExam);
+if (!module) return new Response(null, { status: 404 });
+const questions = Math.min(RULES.examSize, content.publishedExam(module.examKey).items.length);
 ---
-<Base title={`Examen de la fase ${phase.number}`}>
-  <p class="eyebrow">Fase {phase.number} · {phase.title}</p>
-  <h1>Examen de la fase {phase.number}</h1>
-  <p>10 preguntas de análisis y aplicación. Necesitas {PASS_SCORE}% o más. Puedes repetirlo y se guarda tu mejor nota.</p>
+<Base title={`Examen de la fase ${module.number}`}>
+  <p class="eyebrow">Fase {module.number} · {module.title}</p>
+  <h1>Examen de la fase {module.number}</h1>
+  <p>{questions} preguntas de análisis y aplicación. Necesitas {RULES.examScore}% o más. Puedes repetirlo y se guarda tu mejor nota.</p>
 
-  <div class="card" data-locked={phase.number}>
-    <p data-login-note hidden><a href={`/cuenta?volver=${phase.examPath}`}>Inicia sesión</a> para hacer el examen.</p>
-    <p>Este examen está bloqueado. Completa las {phase.lessons.length} lecciones de la fase.</p>
-    <ul>{phase.lessons.map((l) => <li><a href={l.path} data-lesson={l.id}>{l.title}</a></li>)}</ul>
+  <div class="card" data-locked={module.examKey}>
+    <p data-login-note hidden><a href={`/cuenta?volver=${module.examPath}`}>Inicia sesión</a> para hacer el examen.</p>
+    <p>Este examen está bloqueado. Completa las {module.lessons.length} lecciones de la fase.</p>
+    <ul>{module.lessons.map((l) => <li><a href={l.path} data-lesson={l.id}>{l.title}</a></li>)}</ul>
   </div>
 
   <div data-unlocked hidden>
-    <p>Tu estado: <span data-exam-state={phase.number}></span></p>
+    <p>Tu estado: <span data-exam-state={module.examKey}></span></p>
     <button type="button" data-start-exam>Empezar el examen</button>
     <div data-assessment></div>
   </div>
@@ -31,16 +31,16 @@ const { phase } = Astro.props;
 
   const locked = document.querySelector<HTMLElement>('[data-locked]')!;
   const unlocked = document.querySelector<HTMLElement>('[data-unlocked]')!;
-  const number = Number(locked.dataset.locked);
+  const key = locked.dataset.locked!;
   const start = document.querySelector<HTMLButtonElement>('[data-start-exam]')!;
   onSession(({ user, progress }: any) => {
-    const open = Boolean(user) && isExamUnlocked(progress, number);
+    const open = Boolean(user) && isExamUnlocked(progress, key);
     document.querySelector<HTMLElement>('[data-login-note]')!.hidden = Boolean(user);
     locked.hidden = open;
     unlocked.hidden = !open;
   });
   start.addEventListener('click', () => {
     start.hidden = true;
-    startAssessment(document.querySelector('[data-assessment]')!, 'exam', String(number));
+    startAssessment(document.querySelector('[data-assessment]')!, 'exam', key);
   });
 </script>

@@ -15,16 +15,18 @@ npm run check:links        # después de build
 
 ## Cuentas, evaluaciones y certificado
 
-- Las páginas son estáticas. La API (`src/pages/api`), la verificación de certificados y las reglas
-  (`src/server`) se ejecutan en el servidor: **hace falta un hosting con Node**, no solo archivos.
-- Los datos viven en SQLite (`data/course.db`). Haz copias de ese archivo.
+- Las páginas, la API (`src/pages/api`) y las reglas (`src/server`) se ejecutan en el servidor:
+  **hace falta un hosting con Node**, no solo archivos.
+- Los datos y el contenido viven en SQLite (`data/course.db`). Haz copias de ese archivo.
+  Una base anterior se actualiza sola al arrancar, sin perder cuentas ni avance.
 - Una lección se completa al aprobar su evaluación (4 de 5) y resolver su ejercicio. El examen de fase
   se abre con todas sus lecciones (aprobado: 70%). El certificado se emite solo al completar todo.
 - Las respuestas están en `src/server/bank/` y nunca se envían al navegador antes de aprobar.
 
 | Variable | Uso | Por defecto |
 | --- | --- | --- |
-| `DATABASE_PATH` | archivo de la base de datos | `data/course.db` |
+| `DATA_DIR` | carpeta de datos (base y archivos subidos) | `data` |
+| `DATABASE_PATH` | archivo de la base de datos | `<DATA_DIR>/course.db` |
 | `QUIZ_COOLDOWN_SECONDS` | espera tras un intento fallido | `30` |
 | `PUBLIC_URL` | dirección pública, p. ej. `https://curso.midominio.com` (sale en el PDF) | la de la petición |
 | `PORT`, `HOST` | dónde escucha `npm start` | Astro |
@@ -34,12 +36,20 @@ proxy y se comparte entre todos; limita también en el proxy.
 
 No hay recuperación de contraseña ni verificación de correo.
 
+## Panel de administración
+
+Está en `/admin`. La primera cuenta se crea en `/cuenta` y después se convierte en superadministradora:
+
+```bash
+npm run admin:create -- correo@ejemplo.com
+```
+
+Con `DATABASE_PATH` o `DATA_DIR` distintos, usa los mismos valores al ejecutarlo. Los roles son
+`student`, `admin` y `superadmin`; los permisos de cada uno están en `src/server/permissions.js`.
+Las acciones de administración quedan en un registro de auditoría que no se puede editar.
+
 ## Dónde va el contenido
 
-| Qué | Dónde |
-| --- | --- |
-| Temario (títulos y orden) | `src/data/course.js` |
-| Lección | `src/content/lecciones/fase-N/leccion-M.astro`, usando `src/components/LessonBody.astro` |
-| Evaluaciones | `src/server/bank/fase-N.js` (formato en `odd/bank-guide.md`) |
-| Proyectos y glosario | `src/data/` |
-| Lecciones con ejemplo ejecutable | `src/data/runnable.js` |
+El contenido está en la base de datos. `src/server/seed/` solo llena una base **vacía**: cambiar
+esos archivos no modifica una base que ya existe. El formato de las preguntas sigue en
+`odd/bank-guide.md`. Los proyectos y el glosario siguen en `src/data/`.

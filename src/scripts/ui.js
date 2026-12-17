@@ -1,7 +1,6 @@
 // Comportamiento común: tema, menú móvil, indicadores de progreso y botón "Copiar".
-import { percent, completedLessons, completedInPhase, isExamUnlocked, isExamPassed, emptyState } from '../lib/progress.js';
+import { percent, completedLessons, completedInPhase, totalLessons, isExamUnlocked, isExamPassed, emptyState } from '../lib/progress.js';
 import { onSession, refresh } from './session.js';
-import { LESSONS } from '../data/course.js';
 
 const $$ = (selector) => document.querySelectorAll(selector);
 
@@ -12,15 +11,15 @@ function renderProgress(state) {
     const long = document.createElement('span');
     long.className = 'long';
     long.textContent = ' lecciones';
-    el.replaceChildren(`${total}% · ${completedLessons(state)}/${LESSONS.length}`, long);
+    el.replaceChildren(`${total}% · ${completedLessons(state)}/${totalLessons()}`, long);
   });
   $$('[data-lesson]').forEach((el) => el.classList.toggle('done', state.lessons.includes(el.dataset.lesson)));
-  $$('[data-phase-done]').forEach((el) => { el.textContent = completedInPhase(state, Number(el.dataset.phaseDone)); });
+  $$('[data-phase-done]').forEach((el) => { el.textContent = completedInPhase(state, el.dataset.phaseDone); });
   $$('[data-exam-state]').forEach((el) => {
-    const number = Number(el.dataset.examState);
-    const score = state.exams[number];
-    let text = isExamUnlocked(state, number) ? 'Disponible' : 'Bloqueado';
-    if (score !== undefined) text = `${isExamPassed(state, number) ? 'Aprobado' : 'No aprobado'}: ${score}%`;
+    const key = el.dataset.examState;
+    const score = state.exams[key];
+    let text = isExamUnlocked(state, key) ? 'Disponible' : 'Bloqueado';
+    if (score !== undefined) text = `${isExamPassed(state, key) ? 'Aprobado' : 'No aprobado'}: ${score}%`;
     el.textContent = `(${text})`;
   });
 }
@@ -58,6 +57,8 @@ $$('[data-copy]').forEach((button) => button.addEventListener('click', async () 
 onSession(({ user, progress }) => {
   renderProgress(progress);
   $$('[data-account]').forEach((el) => { el.textContent = user ? user.name.split(' ')[0] : 'Entrar'; });
+  // El enlace es solo comodidad: el panel comprueba el permiso en el servidor.
+  $$('[data-admin-link]').forEach((el) => { el.hidden = !user || user.role === 'student'; });
 });
 renderProgress(emptyState());
 // Al volver atrás o a esta pestaña, pide de nuevo el estado al servidor.

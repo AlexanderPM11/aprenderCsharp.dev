@@ -1,10 +1,12 @@
-import { route, service, json, publicUrl } from '../../server/app.js';
+import { route, service, json, publicUrl, settings } from '../../server/app.js';
 import { certificatePdf } from '../../server/certificate-pdf.js';
-export const prerender = false;
 export const GET = route(async ({ context, user }) => {
-  const { certificate } = service.progress(user.id);
+  const progress = service.progress(user.id);
+  const course = context.url.searchParams.get('curso');
+  const certificate = course === null ? progress.certificate
+    : Object.hasOwn(progress.certificates, course) ? progress.certificates[course] : null;
   if (!certificate) return json({ error: 'Aún no has completado todo el curso.' }, 403);
-  const pdf = await certificatePdf(certificate, `${publicUrl(context)}/verificar/${certificate.code}`);
+  const pdf = await certificatePdf(certificate, `${publicUrl(context)}/verificar/${certificate.code}`, settings.get('site.name'));
   const disposition = context.url.searchParams.has('descargar') ? 'attachment' : 'inline';
   return new Response(pdf, {
     headers: {

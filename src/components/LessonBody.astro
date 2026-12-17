@@ -1,10 +1,9 @@
 ---
 // Plantilla de lección: fija el orden de las secciones (a-g); la evaluación la añade la página.
-// Slots: por defecto = explicación; "diagram" = SVG (opcional).
+// El HTML de explicación y diagrama se saneó al guardarlo (server/sanitize.js).
 import { Code } from 'astro:components';
 import Playground from './Playground.astro';
-import { RUNNABLE } from '../data/runnable.js';
-const { objectives, analogy, definition, code, output, warning } = Astro.props;
+const { objectives, explanation, analogy, definition, code, output, warning, diagram, runnable } = Astro.props.lesson;
 
 // Lenguaje para colorear el ejemplo, según cómo empieza.
 const lang = /^--/.test(code) ? 'sql'
@@ -12,43 +11,51 @@ const lang = /^--/.test(code) ? 'sql'
   : /^# .*\.yml/.test(code) ? 'yaml'
   : /^#/.test(code) ? 'bash'
   : 'csharp';
-
-const runnable = RUNNABLE.includes(Astro.url.pathname.replace(/^\/|\/$/g, ''));
 ---
-<section>
-  <h2>Qué vas a aprender</h2>
-  <ul>{objectives.map((objective) => <li>{objective}</li>)}</ul>
-</section>
-<section>
-  <h2>Explicación</h2>
-  <slot />
-</section>
-<section class="card">
-  <h2>Analogía de la vida diaria</h2>
-  <p>{analogy}</p>
-</section>
-<section class="card">
-  <h2>Definición técnica</h2>
-  <p>{definition}</p>
-</section>
-<section>
-  <div class="code-head">
-    <h2>Ejemplo de código</h2>
-    <span class="lang">{lang}</span>
-    <button type="button" class="secondary" data-copy={runnable ? '#codigo' : '#codigo code'}>Copiar</button>
-  </div>
-  {runnable
-    ? <Playground code={code.trimEnd()} />
-    : <div id="codigo"><Code code={code.trimEnd()} lang={lang} theme="github-dark-high-contrast" /></div>}
-  {output && (<><h3>Salida esperada</h3><pre tabindex="0"><code>{output}</code></pre></>)}
-</section>
-{Astro.slots.has('diagram') && (
-  <section class="diagram">
-    <h2>Diagrama</h2>
-    <slot name="diagram" />
+{objectives.length > 0 && (
+  <section>
+    <h2>Qué vas a aprender</h2>
+    <ul>{objectives.map((objective) => <li>{objective}</li>)}</ul>
   </section>
 )}
-<section class="card warning">
-  <h2>Cuidado:</h2>
-  <p>{warning}</p>
+<section>
+  <h2>Explicación</h2>
+  <Fragment set:html={explanation} />
 </section>
+{analogy && (
+  <section class="card">
+    <h2>Analogía de la vida diaria</h2>
+    <p>{analogy}</p>
+  </section>
+)}
+{definition && (
+  <section class="card">
+    <h2>Definición técnica</h2>
+    <p>{definition}</p>
+  </section>
+)}
+{code && (
+  <section>
+    <div class="code-head">
+      <h2>Ejemplo de código</h2>
+      <span class="lang">{lang}</span>
+      <button type="button" class="secondary" data-copy={runnable ? '#codigo' : '#codigo code'}>Copiar</button>
+    </div>
+    {runnable
+      ? <Playground code={code.trimEnd()} />
+      : <div id="codigo"><Code code={code.trimEnd()} lang={lang} theme="github-dark-high-contrast" /></div>}
+    {output && (<><h3>Salida esperada</h3><pre tabindex="0"><code>{output}</code></pre></>)}
+  </section>
+)}
+{diagram && (
+  <section class="diagram">
+    <h2>Diagrama</h2>
+    <Fragment set:html={diagram} />
+  </section>
+)}
+{warning && (
+  <section class="card warning">
+    <h2>Cuidado:</h2>
+    <p>{warning}</p>
+  </section>
+)}
