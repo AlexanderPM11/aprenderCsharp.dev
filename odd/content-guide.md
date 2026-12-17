@@ -57,3 +57,19 @@ Console.WriteLine("Hola");`;
 
 ## Report back (short)
 Files written; which examples were compiled and which were not; technical terms used that are missing from `src/data/glossary.js` (term + one-line plain definition).
+
+## Diagrams inside the explanation (second pass)
+Each explanation (default slot) needs diagrams placed right next to the idea they illustrate, not grouped at the end: at least 2 per lesson, ideally one per main idea or "Parte" (usually 3 or 4). Keep the existing `slot="diagram"` one.
+```astro
+<figure class="diagram">
+  <svg viewBox="0 0 600 180" role="img" aria-label="Descripción completa">...</svg>
+  <figcaption>Una frase sencilla que dice qué mirar.</figcaption>
+</figure>
+```
+- Each diagram teaches one thing: step-by-step flow, before/after, good vs bad, boxes and arrows, memory picture, timeline. Vary the kinds. No decoration-only art.
+- Few words, large text (font-size 17 or more), generous spacing. Text must fit its box (about 9.5 units per character at 17); no overlapping text; arrows do not cross text.
+- Same SVG rules as above (theme colors, unique ids with `fN-lM-` prefix, including markers). On `var(--accent)` fills use `var(--on-accent)` text.
+- A term must be defined in the text before a diagram uses it.
+
+## Review (second pass)
+While there, proofread the lesson as a total beginner: fix unclear sentences, undefined terms, factual mistakes and typos. Keep edits targeted; do not rewrite what works. Do not change quiz answers unless wrong (report it).

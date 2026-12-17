@@ -32,6 +32,13 @@ for (const lesson of LESSONS) {
     for (const heading of ['Explicación', 'Analogía de la vida diaria', 'Definición técnica', 'Ejemplo de código', 'Cuidado:', 'Mini quiz']) {
       assert.ok(html.includes(`${heading}</h2>`), heading);
     }
+    const explanation = html.split('Explicación</h2>')[1].split('Analogía de la vida diaria</h2>')[0];
+    const figures = explanation.match(/<figure class="diagram"[\s\S]*?<\/figure>/g) ?? [];
+    assert.ok(figures.length >= 2, `explanation needs 2 diagrams, has ${figures.length}`);
+    for (const figure of figures) {
+      assert.match(figure, /<svg[^>]*aria-label="[^"]+"/, 'diagram description');
+      assert.match(figure, /<figcaption/, 'diagram caption');
+    }
     const code = html.match(/id="codigo"[^>]*><pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/)?.[1].trimEnd();
     assert.ok(code, 'code');
     assert.ok(code.split('\n').length <= 25, `code has ${code.split('\n').length} lines`);
