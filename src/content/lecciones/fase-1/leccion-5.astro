@@ -1,0 +1,163 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`// Func recibe datos y devuelve un resultado
+Func<int, int, int> sumar = (a, b) => a + b;
+// Action hace algo y no devuelve nada
+Action<string> mostrar = texto => Console.WriteLine(texto);
+mostrar($"Suma: {sumar(2, 3)}");
+
+// Evento: el timbre avisa a quien esté suscrito
+var timbre = new Timbre();
+timbre.Sonó += () => mostrar("Alguien abre la puerta");
+timbre.Sonó += () => mostrar("El perro ladra");
+timbre.Tocar();
+
+// Genérico con restricción: T debe poder compararse
+T Mayor<T>(T a, T b) where T : IComparable<T> => a.CompareTo(b) >= 0 ? a : b;
+mostrar($"Mayor: {Mayor(8, 3)}");
+mostrar($"Mayor: {Mayor("pera", "uva")}");
+
+class Timbre
+{
+    public event Action? Sonó;
+    public void Tocar() => Sonó?.Invoke();   // avisa solo si hay alguien
+}`;
+
+const output = String.raw`Suma: 5
+Alguien abre la puerta
+El perro ladra
+Mayor: 8
+Mayor: uva`;
+
+const delegado = String.raw`// 1. Declaro la forma: recibe un int y devuelve un int
+delegate int Operacion(int numero);`;
+
+const pasar = String.raw`int Aplicar(int valor, Func<int, int> operacion) => operacion(valor);
+
+Console.WriteLine(Aplicar(5, n => n * 2));    // 10
+Console.WriteLine(Aplicar(5, n => n * n));    // 25
+
+Func<int, bool> esPar = n => n % 2 == 0;
+Console.WriteLine(esPar(4));                  // True`;
+
+const eventos = String.raw`var tienda = new Tienda();
+
+void AlVender(object? origen, int total) => Console.WriteLine($"Venta de {total}");
+
+tienda.Vendido += AlVender;    // me suscribo
+tienda.Vender(50);             // Venta de 50
+tienda.Vendido -= AlVender;    // me doy de baja
+tienda.Vender(70);             // ya no se imprime nada
+
+class Tienda
+{
+    public event EventHandler<int>? Vendido;
+    public void Vender(int total) => Vendido?.Invoke(this, total);
+}`;
+
+const genericos = String.raw`var numeros = new Caja<int>(7);
+var textos = new Caja<string>("hola");
+Console.WriteLine(numeros.Contenido + 1);        // 8
+Console.WriteLine(textos.Contenido.ToUpper());   // HOLA
+
+class Caja<T>(T contenido)
+{
+    public T Contenido { get; } = contenido;
+}`;
+---
+<LessonBody
+  objectives={[
+    'Guardar una función en una variable y pasarla como dato.',
+    'Avisar a otras partes del programa con eventos.',
+    'Escribir código que sirve para muchos tipos, poniendo condiciones a esos tipos.',
+  ]}
+  analogy="Un delegado es como un número de teléfono guardado: no es la persona, pero te permite llamarla cuando quieras. Un evento es como suscribirte a un canal: cuando hay novedad, todos los suscritos reciben el aviso."
+  definition="Un delegado es un tipo que guarda referencias a métodos con una forma determinada, y un evento es un delegado protegido al que otros solo pueden suscribirse o darse de baja."
+  code={code}
+  output={output}
+  warning="Si te suscribes a un evento de un objeto que vive mucho tiempo y nunca te das de baja con -=, ese objeto seguirá guardando tu referencia y la memoria no se libera. Date de baja cuando ya no necesites los avisos."
+  quiz={[
+    {
+      q: '¿Qué describe Func<int, string>?',
+      options: ['Una función que recibe un texto y devuelve un número', 'Una función que recibe dos valores y no devuelve nada', 'Una función que recibe un número y devuelve un texto'],
+      answer: 2,
+      why: 'En Func, el último tipo es el resultado. Los anteriores son los datos que recibe.',
+    },
+    {
+      q: 'Desde fuera de una clase, ¿qué puedes hacer con un evento suyo?',
+      options: ['Suscribirte con += o darte de baja con -=', 'Dispararlo cuando quieras', 'Borrar a todos los suscriptores'],
+      answer: 0,
+      why: 'La palabra event protege el delegado: solo la clase que lo declara puede dispararlo o reemplazarlo.',
+    },
+    {
+      q: '¿Para qué sirve where T : IComparable<T>?',
+      options: ['Para que T sea siempre un número', 'Para exigir que los valores de tipo T se puedan comparar', 'Para que el método sea más corto', 'Para filtrar una lista'],
+      answer: 1,
+      why: 'La restricción limita qué tipos se aceptan y permite usar CompareTo dentro del método.',
+    },
+  ]}
+>
+  <p>Un <strong>método</strong> o <strong>función</strong> es un bloque de instrucciones con nombre. Recibe datos, llamados <strong>parámetros</strong>, y puede devolver un resultado.</p>
+  <p>Recuerda también que una <strong>clase</strong> es un molde y un <strong>objeto</strong> es cada cosa creada con ese molde.</p>
+  <p>La idea nueva: en C# una función también se puede guardar en una variable. La lección va en dos partes.</p>
+
+  <h3>Parte 1: delegados, Func, Action y lambdas</h3>
+  <p>Un <strong>delegado</strong> es un tipo para guardar funciones. Dice qué forma deben tener: qué reciben y qué devuelven.</p>
+  <p>Podrías declarar uno propio así:</p>
+  <pre tabindex="0"><code>{delegado}</code></pre>
+  <p>Casi nunca hace falta, porque .NET (la plataforma de C#) ya trae dos listos para usar:</p>
+  <table>
+    <thead><tr><th>Tipo</th><th>Devuelve algo</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td><code>Func&lt;int, bool&gt;</code></td><td>Sí. El último tipo es el resultado</td><td>Recibe un <code>int</code> (número entero) y devuelve un <code>bool</code> (verdadero o falso)</td></tr>
+      <tr><td><code>Action&lt;string&gt;</code></td><td>No</td><td>Recibe un <code>string</code> (texto) y hace algo con él</td></tr>
+    </tbody>
+  </table>
+  <p>Una <strong>lambda</strong> es una función corta sin nombre. Se escribe con la flecha <code>=&gt;</code>: a la izquierda lo que recibe y a la derecha lo que hace.</p>
+  <p>Lo útil es pasar una función a otra:</p>
+  <pre tabindex="0"><code>{pasar}</code></pre>
+
+  <h3>Eventos</h3>
+  <p>Un <strong>evento</strong> es un aviso de que algo ocurrió. Quien avisa no necesita saber quién escucha.</p>
+  <p>Escuchar se llama <strong>suscribirse</strong> y se hace con <code>+=</code>. Para dejar de escuchar se usa <code>-=</code>.</p>
+  <p>La costumbre en .NET es usar <code>EventHandler&lt;T&gt;</code>. Entrega quién avisa (<code>this</code> significa «este objeto») y un dato extra.</p>
+  <pre tabindex="0"><code>{eventos}</code></pre>
+
+  <h3>Parte 2: genéricos y restricciones</h3>
+  <p><strong>Genéricos</strong> significa escribir una sola vez un código que sirve para muchos tipos. La letra <code>T</code> es un hueco que se rellena al usarlo.</p>
+  <pre tabindex="0"><code>{genericos}</code></pre>
+  <p>Ya conoces uno: <code>List&lt;T&gt;</code>, la lista de cualquier tipo.</p>
+  <p>Una <strong>restricción</strong> es una condición sobre <code>T</code>. Se escribe con <code>where</code>. Gracias a ella, C# sabe qué puedes hacer con <code>T</code>.</p>
+  <table>
+    <thead><tr><th>Restricción</th><th>Significa que T…</th></tr></thead>
+    <tbody>
+      <tr><td><code>where T : class</code></td><td>es un tipo por referencia (se comparte al asignarlo)</td></tr>
+      <tr><td><code>where T : struct</code></td><td>es un tipo por valor (se copia al asignarlo)</td></tr>
+      <tr><td><code>where T : new()</code></td><td>se puede crear con <code>new T()</code></td></tr>
+      <tr><td><code>where T : IComparable&lt;T&gt;</code></td><td>sabe compararse con otro de su tipo</td></tr>
+      <tr><td><code>where T : notnull</code></td><td>no admite <code>null</code>, el valor «no hay nada»</td></tr>
+    </tbody>
+  </table>
+  <p>En el ejemplo principal, <code>CompareTo</code> devuelve un número positivo si el primero es mayor, cero si son iguales y negativo si es menor. La expresión <code>condición ? a : b</code> significa «si se cumple, <code>a</code>; si no, <code>b</code>».</p>
+
+  <svg slot="diagram" viewBox="0 0 600 220" role="img" aria-label="Flujo de un evento: el timbre dispara el evento Sonó, y el aviso llega a dos suscriptores, uno que abre la puerta y otro que hace ladrar al perro.">
+    <defs>
+      <marker id="f1-l5-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g font-size="17" fill="currentColor" text-anchor="middle">
+      <rect x="20" y="80" width="150" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="95" y="106" font-weight="700">Timbre</text>
+      <text x="95" y="129">Tocar()</text>
+      <rect x="350" y="20" width="230" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="465" y="56">Abrir la puerta</text>
+      <rect x="350" y="140" width="230" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="465" y="176">El perro ladra</text>
+      <path d="M170 100L346 55" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-flecha)" />
+      <path d="M170 120L346 165" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l5-flecha)" />
+      <text x="262" y="115">evento Sonó</text>
+    </g>
+  </svg>
+</LessonBody>

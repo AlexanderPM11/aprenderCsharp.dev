@@ -1,0 +1,227 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+// El ejemplo principal une las ideas de D y O.
+const code = String.raw`var porCorreo = new Pedidos(new Correo());
+porCorreo.Confirmar();
+
+var porSms = new Pedidos(new Sms());   // Pedidos no cambia
+porSms.Confirmar();
+
+interface IAviso                       // el contrato
+{
+    void Enviar(string texto);
+}
+
+class Correo : IAviso
+{
+    public void Enviar(string texto) => Console.WriteLine($"Correo: {texto}");
+}
+
+class Sms : IAviso                     // canal nuevo: clase nueva
+{
+    public void Enviar(string texto) => Console.WriteLine($"SMS: {texto}");
+}
+
+class Pedidos(IAviso aviso)            // depende del contrato
+{
+    public void Confirmar() => aviso.Enviar("Pedido confirmado");
+}`;
+
+const output = String.raw`Correo: Pedido confirmado
+SMS: Pedido confirmado`;
+
+const srp = String.raw`// Antes: Factura calculaba el total, se guardaba sola e imprimía.
+// Después: cada clase tiene un solo motivo para cambiar.
+record Factura(decimal Monto, decimal Impuesto)
+{
+    public decimal Total => Monto + Impuesto;      // reglas de cálculo
+}
+
+class ImpresoraDeFacturas                          // forma de mostrar
+{
+    public string Texto(Factura f) => $"Total a pagar: {f.Total}";
+}
+
+class ArchivoDeFacturas                            // forma de guardar
+{
+    public void Guardar(Factura f) => File.AppendAllText("facturas.txt", $"{f.Total}\n");
+}`;
+
+const ocp = String.raw`interface IDescuento
+{
+    decimal Aplicar(decimal precio);
+}
+
+class SinDescuento : IDescuento
+{
+    public decimal Aplicar(decimal precio) => precio;
+}
+
+class DescuentoEstudiante : IDescuento             // nuevo caso: nueva clase
+{
+    public decimal Aplicar(decimal precio) => precio * 0.90m;
+}
+
+class Caja
+{
+    public decimal Cobrar(decimal precio, IDescuento descuento) => descuento.Aplicar(precio);
+}`;
+
+const lsp = String.raw`// Mal: Pinguino hereda un Volar() que no puede cumplir
+// class Ave { public virtual void Volar() { } }
+// class Pinguino : Ave { public override void Volar() => throw new NotSupportedException(); }
+
+// Bien: solo las aves que vuelan prometen volar
+class Ave
+{
+    public void Comer() => Console.WriteLine("Comiendo");
+}
+
+interface IVolador
+{
+    void Volar();
+}
+
+class Gaviota : Ave, IVolador
+{
+    public void Volar() => Console.WriteLine("Volando");
+}
+
+class Pinguino : Ave { }`;
+
+const isp = String.raw`// Mal: una sola interfaz enorme obliga a una impresora simple a "escanear"
+// interface IMaquina { void Imprimir(); void Escanear(); void EnviarFax(); }
+
+// Bien: contratos pequeños
+interface IImpresora { void Imprimir(); }
+interface IEscaner   { void Escanear(); }
+
+class ImpresoraSimple : IImpresora
+{
+    public void Imprimir() => Console.WriteLine("Imprimiendo");
+}
+
+class Multifuncion : IImpresora, IEscaner
+{
+    public void Imprimir() => Console.WriteLine("Imprimiendo");
+    public void Escanear() => Console.WriteLine("Escaneando");
+}`;
+
+const dip = String.raw`interface IRepositorioDeClientes
+{
+    void Guardar(string nombre);
+}
+
+class RepositorioEnMemoria : IRepositorioDeClientes   // detalle
+{
+    public List<string> Nombres { get; } = [];
+    public void Guardar(string nombre) => Nombres.Add(nombre);
+}
+
+class Registro(IRepositorioDeClientes repositorio)    // regla importante
+{
+    public void Registrar(string nombre) => repositorio.Guardar(nombre);
+}`;
+---
+<LessonBody
+  objectives={[
+    'Explicar con tus palabras las cinco letras de SOLID.',
+    'Reconocer un ejemplo de cada principio en código.',
+    'Saber cuándo seguirlos al pie de la letra solo complica las cosas.',
+  ]}
+  analogy="En una cocina bien organizada, cada persona tiene una tarea, las herramientas se pueden cambiar sin rehacer la cocina y el chef pide «un horno», no una marca concreta."
+  definition="SOLID es un conjunto de cinco principios de diseño orientado a objetos que ayudan a que el código sea fácil de entender, cambiar y probar."
+  code={code}
+  output={output}
+  warning="No apliques los cinco principios a todo desde el primer día. Crear una interfaz para cada clase «por si acaso» llena el proyecto de archivos sin beneficio. Espera a tener una razón real para cambiar."
+  quiz={[
+    {
+      q: 'Una clase calcula sueldos, genera un PDF y envía correos. ¿Qué principio rompe claramente?',
+      options: ['Responsabilidad única (S)', 'Sustitución de Liskov (L)', 'Segregación de interfaces (I)'],
+      answer: 0,
+      why: 'Tiene tres motivos distintos para cambiar: las reglas de sueldo, el formato del PDF y el envío de correos.',
+    },
+    {
+      q: 'Una clase hija lanza un error en un método que el padre prometía que funcionaba. ¿Qué principio se rompe?',
+      options: ['Abierto/cerrado (O)', 'Inversión de dependencias (D)', 'Sustitución de Liskov (L)'],
+      answer: 2,
+      why: 'El principio L dice que donde se usa el padre debe poder usarse el hijo sin sorpresas.',
+    },
+    {
+      q: '¿Cuándo es razonable no aplicar un principio SOLID?',
+      options: ['Nunca, son leyes del lenguaje', 'En un programa pequeño y de un solo uso, donde añadiría más complicación que ayuda', 'Siempre que haya prisa, sin pensar en el futuro', 'Solo si el programa no compila'],
+      answer: 1,
+      why: 'Son guías para facilitar cambios. Si no habrá cambios, la complicación extra no compensa.',
+    },
+  ]}
+>
+  <p><strong>SOLID</strong> son cinco consejos para escribir clases fáciles de cambiar. Cada letra es un consejo, con su nombre en inglés.</p>
+  <p>Primero, tres palabras. Una <strong>clase</strong> es un molde para crear objetos. Un <strong>método</strong> es una acción de ese objeto. Una <strong>interfaz</strong> es un contrato: la lista de métodos que una clase promete tener.</p>
+  <table>
+    <thead><tr><th>Letra</th><th>Nombre en inglés</th><th>Idea sencilla</th></tr></thead>
+    <tbody>
+      <tr><td>S</td><td>Single Responsibility (responsabilidad única)</td><td>Cada clase, un solo motivo para cambiar</td></tr>
+      <tr><td>O</td><td>Open/Closed (abierto/cerrado)</td><td>Añadir sin modificar lo que ya funciona</td></tr>
+      <tr><td>L</td><td>Liskov Substitution (sustitución de Liskov)</td><td>El hijo debe poder reemplazar al padre</td></tr>
+      <tr><td>I</td><td>Interface Segregation (separar interfaces)</td><td>Mejor varios contratos pequeños que uno gigante</td></tr>
+      <tr><td>D</td><td>Dependency Inversion (invertir dependencias)</td><td>Depender de contratos, no de piezas concretas</td></tr>
+    </tbody>
+  </table>
+  <p>Vamos por partes: primero S, O y L. Después I, D y cuándo romperlos.</p>
+
+  <h3>Parte 1: S, responsabilidad única</h3>
+  <p>Si cambia la forma de imprimir, no deberías tocar la forma de calcular.</p>
+  <pre tabindex="0"><code>{srp}</code></pre>
+
+  <h3>O, abierto/cerrado</h3>
+  <p>El código está <strong>abierto</strong> a crecer y <strong>cerrado</strong> a cambios en lo que ya funciona. Para un descuento nuevo, creas otra clase. <code>Caja</code> no se toca.</p>
+  <pre tabindex="0"><code>{ocp}</code></pre>
+
+  <h3>L, sustitución de Liskov</h3>
+  <p>Debe su nombre a Barbara Liskov, una científica de la computación. <strong>Herencia</strong> es crear una clase hija a partir de una clase padre. Si tu programa funciona con el padre, debe seguir funcionando con cualquier hijo.</p>
+  <pre tabindex="0"><code>{lsp}</code></pre>
+
+  <h3>Parte 2: I, separar interfaces</h3>
+  <p>Nadie debería estar obligado a prometer cosas que no sabe hacer.</p>
+  <pre tabindex="0"><code>{isp}</code></pre>
+
+  <h3>D, inversión de dependencias</h3>
+  <p>Una <strong>dependencia</strong> es algo que una clase necesita para trabajar. Las reglas importantes del programa no deben depender de detalles, como dónde se guardan los datos. Ambos dependen de un contrato.</p>
+  <pre tabindex="0"><code>{dip}</code></pre>
+  <p>Hoy se guarda en memoria. Mañana podrías guardar en una base de datos (un almacén permanente de datos) sin tocar <code>Registro</code>.</p>
+  <p>No confundas este principio con la <strong>inyección de dependencias</strong>. Esa es una técnica: entregar a la clase lo que necesita desde fuera. Sirve para cumplir el principio D.</p>
+
+  <h3>Cuándo romperlos</h3>
+  <ul>
+    <li><strong>Programas pequeños o de un solo uso</strong>: un archivo directo es más claro que diez clases.</li>
+    <li><strong>Interfaz con una sola clase y sin planes de otra</strong>: puedes esperar. Créala cuando la necesites.</li>
+    <li><strong>Separar demasiado</strong>: si para entender una acción abres ocho archivos, te pasaste.</li>
+    <li><strong>Código que casi nunca cambia</strong>: un <code>switch</code> (elegir entre varios casos) sencillo puede ser mejor que muchas clases.</li>
+  </ul>
+  <p>Lo que ganas al seguirlos: cambios más seguros y código fácil de probar. Lo que pagas: más clases y más saltos al leer.</p>
+  <p>Regla para decidir: aplica un principio cuando resuelva un problema que ya tienes o que sabes que viene pronto.</p>
+
+  <p>El ejemplo principal junta dos ideas: <code>Pedidos</code> depende de un contrato (D) y admite canales nuevos sin cambiar (O).</p>
+
+  <svg slot="diagram" viewBox="0 0 600 260" role="img" aria-label="Pedidos depende de la interfaz IAviso. Las clases Correo y Sms cumplen esa interfaz. Pedidos no conoce a Correo ni a Sms directamente.">
+    <defs>
+      <marker id="f1-l3-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g font-size="17" fill="currentColor" text-anchor="middle">
+      <rect x="180" y="10" width="240" height="56" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="300" y="44">Pedidos (la regla)</text>
+      <rect x="180" y="104" width="240" height="56" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="300" y="138" font-weight="700">IAviso (contrato)</text>
+      <rect x="40" y="198" width="200" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <rect x="360" y="198" width="200" height="50" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="140" y="229">Correo</text>
+      <text x="460" y="229">Sms</text>
+      <path d="M300 66L300 101" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l3-flecha)" />
+      <path d="M140 198L250 163" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#f1-l3-flecha)" />
+      <path d="M460 198L350 163" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#f1-l3-flecha)" />
+    </g>
+  </svg>
+</LessonBody>

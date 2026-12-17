@@ -1,0 +1,153 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`var numeros = new List<int> { 1, 2, 3 };
+
+// La consulta se prepara, pero todavía no se ejecuta
+var pares = numeros.Where(n => n % 2 == 0);
+numeros.Add(4);
+Console.WriteLine(string.Join(", ", pares));   // se ejecuta ahora
+
+var foto = numeros.Where(n => n % 2 == 0).ToList();  // se ejecuta ya
+numeros.Add(6);
+Console.WriteLine(string.Join(", ", foto));
+
+// Dictionary: busca un valor por su clave
+var precios = new Dictionary<string, int> { ["pan"] = 30, ["leche"] = 60 };
+Console.WriteLine(precios["leche"]);
+
+// HashSet: no admite repetidos
+var visitas = new HashSet<string> { "Ana", "Luis" };
+Console.WriteLine(visitas.Add("Ana"));         // False: ya estaba
+Console.WriteLine(visitas.Count);`;
+
+const output = String.raw`2, 4
+2, 4
+60
+False
+2`;
+
+const linq = String.raw`string[] nombres = ["Carlos", "Ana", "Beatriz"];
+
+var resultado = nombres
+    .Where(n => n.Length > 3)    // filtra: deja los de más de 3 letras
+    .OrderBy(n => n)             // ordena de la A a la Z
+    .Select(n => n.ToUpper());   // transforma a mayúsculas
+
+foreach (var n in resultado) Console.WriteLine(n);   // BEATRIZ, CARLOS`;
+
+const consulta = String.raw`// db.Clientes representa una tabla de una base de datos
+
+// IQueryable: el filtro viaja a la base de datos. Llegan pocas filas.
+var buenos = db.Clientes.Where(c => c.Ciudad == "Santiago").ToList();
+
+// IEnumerable: primero llegan TODOS y se filtra en tu programa.
+IEnumerable<Cliente> todos = db.Clientes;
+var lentos = todos.Where(c => c.Ciudad == "Santiago").ToList();`;
+---
+<LessonBody
+  objectives={[
+    'Elegir entre List, Dictionary y HashSet según lo que necesites hacer.',
+    'Consultar datos con LINQ y entender cuándo se ejecuta la consulta.',
+    'Distinguir IEnumerable de IQueryable para no traer datos de más.',
+  ]}
+  analogy="Una lista es una fila de casilleros numerados. Un diccionario es la agenda del teléfono: buscas un nombre y obtienes el número. Un HashSet es la lista de invitados: cada nombre aparece una sola vez."
+  definition="Una colección es un objeto que agrupa varios datos, y LINQ es la parte de C# que permite consultarlos, con consultas que normalmente no se ejecutan hasta que se piden sus resultados."
+  code={code}
+  output={output}
+  warning="Recorrer dos veces la misma consulta la ejecuta dos veces. Si el resultado sale de una base de datos o cuesta mucho calcularlo, guárdalo una vez con ToList() y usa esa lista."
+  quiz={[
+    {
+      q: 'Necesitas saber muchas veces si un código ya fue usado, sin guardar nada más. ¿Qué colección conviene?',
+      options: ['List', 'HashSet', 'Un solo texto con todos los códigos'],
+      answer: 1,
+      why: 'HashSet encuentra un elemento en tiempo casi constante. List tendría que revisar uno por uno.',
+    },
+    {
+      q: 'Escribes var mayores = edades.Where(e => e > 17); ¿Cuándo se filtra?',
+      options: ['Al recorrer mayores o convertirla con ToList', 'En ese mismo instante', 'Solo al cerrar el programa', 'Nunca, falta un punto y coma'],
+      answer: 0,
+      why: 'LINQ usa ejecución diferida: la línea solo describe la consulta. Se ejecuta al pedir los resultados.',
+    },
+    {
+      q: 'Con una base de datos, ¿qué ventaja tiene filtrar sobre IQueryable?',
+      options: ['Ordena el código alfabéticamente', 'Evita escribir condiciones', 'El filtro lo hace la base de datos y solo llegan las filas necesarias'],
+      answer: 2,
+      why: 'Con IQueryable la condición se convierte en parte de la consulta que ejecuta la base de datos.',
+    },
+  ]}
+>
+  <p>Una <strong>colección</strong> es un grupo de datos guardados juntos, como una lista de compras. Cada dato de la colección se llama <strong>elemento</strong>.</p>
+  <p>La lección tiene dos partes: primero las colecciones y después las consultas.</p>
+
+  <h3>Parte 1: List, Dictionary y HashSet</h3>
+  <ul>
+    <li><code>List&lt;T&gt;</code>: elementos en orden, cada uno con una posición que empieza en 0. La <code>T</code> es el tipo de dato: <code>List&lt;int&gt;</code> es una lista de números enteros.</li>
+    <li><code>Dictionary&lt;TKey, TValue&gt;</code>: parejas de <strong>clave</strong> y <strong>valor</strong>. Buscas por la clave. Las claves no se repiten.</li>
+    <li><code>HashSet&lt;T&gt;</code>: un conjunto sin repetidos.</li>
+  </ul>
+
+  <h3>Complejidad: cuánto trabajo cuesta cada operación</h3>
+  <p><strong>Complejidad</strong> es cómo crece el trabajo cuando hay más datos. Se escribe con la notación <strong>Big O</strong>. Aquí <code>n</code> es la cantidad de elementos.</p>
+  <ul>
+    <li><code>O(1)</code>: tarda más o menos lo mismo con 10 elementos o con un millón.</li>
+    <li><code>O(n)</code>: con el doble de elementos, el doble de trabajo.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Operación</th><th>List</th><th>Dictionary</th><th>HashSet</th></tr></thead>
+    <tbody>
+      <tr><td>Leer por posición</td><td>O(1)</td><td>No tiene</td><td>No tiene</td></tr>
+      <tr><td>Buscar un elemento (o una clave)</td><td>O(n)</td><td>O(1)</td><td>O(1)</td></tr>
+      <tr><td>Añadir</td><td>O(1) al final</td><td>O(1)</td><td>O(1)</td></tr>
+      <tr><td>Insertar o quitar en medio</td><td>O(n)</td><td>Quitar: O(1)</td><td>Quitar: O(1)</td></tr>
+    </tbody>
+  </table>
+  <p>El <code>O(1)</code> de Dictionary y HashSet es un <strong>promedio</strong>. En el peor caso puede ser <code>O(n)</code>, aunque es raro.</p>
+  <p>Al añadir, a veces la colección se queda sin espacio y tiene que crecer copiando todo. En promedio sigue siendo <code>O(1)</code>.</p>
+  <p>Regla para elegir: orden y posición, <code>List</code>. Buscar por una clave, <code>Dictionary</code>. Solo saber si algo está, <code>HashSet</code>. Con muy pocos datos la diferencia casi no se nota y <code>List</code> es suficiente.</p>
+
+  <h3>Parte 2: LINQ</h3>
+  <p><strong>LINQ</strong> (Language Integrated Query, consulta integrada en el lenguaje) permite filtrar, ordenar y transformar colecciones.</p>
+  <p>Verás <code>n =&gt; n.Length &gt; 3</code>. Es una <strong>lambda</strong>, una función corta sin nombre. Se lee: «dado <code>n</code>, ¿su largo es mayor que 3?».</p>
+  <pre tabindex="0"><code>{linq}</code></pre>
+
+  <h3>Ejecución diferida</h3>
+  <p><strong>Diferida</strong> significa «dejada para después». Escribir <code>Where</code> o <code>Select</code> no hace el trabajo. Solo guarda la receta.</p>
+  <p>El trabajo ocurre cuando pides los resultados: con un <code>foreach</code> (recorrer uno por uno), con <code>ToList()</code> o con <code>Count()</code>.</p>
+
+  <h3>IEnumerable vs IQueryable</h3>
+  <p>Las dos son <strong>interfaces</strong>, es decir, contratos que una colección cumple. Una <strong>base de datos</strong> es un programa que guarda datos de forma permanente, en tablas con filas.</p>
+  <ul>
+    <li><code>IEnumerable&lt;T&gt;</code>: recorre elementos uno por uno. El filtro lo hace <strong>tu programa</strong>, en memoria.</li>
+    <li><code>IQueryable&lt;T&gt;</code>: arma una descripción de la consulta. Otro sistema la traduce y la ejecuta, por ejemplo <strong>la base de datos</strong>.</li>
+  </ul>
+  <p>Este fragmento es ilustrativo: necesita una base de datos, así que no puedes ejecutarlo tal cual.</p>
+  <pre tabindex="0"><code>{consulta}</code></pre>
+  <p>Regla para elegir: mantén <code>IQueryable</code> mientras armas filtros para la base de datos. Usa <code>IEnumerable</code> para datos que ya están en memoria.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 250" role="img" aria-label="Comparación. Con IQueryable, la base de datos filtra y envía pocas filas a tu programa. Con IEnumerable, la base de datos envía todas las filas y tu programa filtra.">
+    <defs>
+      <marker id="f1-l4-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g font-size="17" fill="currentColor" text-anchor="middle">
+      <text x="300" y="24" font-weight="700">IQueryable</text>
+      <rect x="20" y="40" width="180" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="110" y="66">Base de datos</text>
+      <text x="110" y="89">filtra</text>
+      <rect x="400" y="40" width="180" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="490" y="76">Tu programa</text>
+      <path d="M200 70L396 70" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l4-flecha)" />
+      <text x="300" y="60">pocas filas</text>
+      <text x="300" y="150" font-weight="700">IEnumerable</text>
+      <rect x="20" y="166" width="180" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="110" y="202">Base de datos</text>
+      <rect x="400" y="166" width="180" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="490" y="192">Tu programa</text>
+      <text x="490" y="215">filtra</text>
+      <path d="M200 196L396 196" stroke="currentColor" stroke-width="8" fill="none" />
+      <text x="300" y="180">todas las filas</text>
+    </g>
+  </svg>
+</LessonBody>

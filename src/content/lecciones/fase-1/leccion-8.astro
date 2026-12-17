@@ -1,0 +1,176 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`int[] datos = [1, 3, 4, 7, 9, 11, 15];   // ordenados
+
+// Búsqueda binaria: descarta la mitad en cada paso
+int Buscar(int[] lista, int objetivo)
+{
+    int inicio = 0, fin = lista.Length - 1;
+    while (inicio <= fin)
+    {
+        int medio = inicio + (fin - inicio) / 2;
+        if (lista[medio] == objetivo) return medio;
+        if (lista[medio] < objetivo) inicio = medio + 1;
+        else fin = medio - 1;
+    }
+    return -1;   // no está
+}
+Console.WriteLine($"El 9 está en la posición {Buscar(datos, 9)}");
+
+// Two pointers: dos posiciones que se acercan hasta sumar 16
+int izq = 0, der = datos.Length - 1;
+while (izq < der && datos[izq] + datos[der] != 16)
+{
+    if (datos[izq] + datos[der] < 16) izq++; else der--;
+}
+if (izq < der) Console.WriteLine($"{datos[izq]} + {datos[der]} = 16");`;
+
+const output = String.raw`El 9 está en la posición 4
+1 + 15 = 16`;
+
+const pilaCola = String.raw`var pila = new Stack<string>();
+pila.Push("plato 1");
+pila.Push("plato 2");
+Console.WriteLine(pila.Pop());        // plato 2: el último que entró
+
+var cola = new Queue<string>();
+cola.Enqueue("Ana");
+cola.Enqueue("Luis");
+Console.WriteLine(cola.Dequeue());    // Ana: la primera que llegó`;
+
+const arbol = String.raw`var raiz = new Nodo(8,
+    new Nodo(3, new Nodo(1), new Nodo(6)),
+    new Nodo(10));
+
+int Sumar(Nodo? nodo) =>
+    nodo is null ? 0 : nodo.Valor + Sumar(nodo.Izquierdo) + Sumar(nodo.Derecho);
+
+Console.WriteLine(Sumar(raiz));   // 28
+
+record Nodo(int Valor, Nodo? Izquierdo = null, Nodo? Derecho = null);`;
+
+const grafo = String.raw`var amigos = new Dictionary<string, string[]>
+{
+    ["Ana"] = ["Luis", "Marta"],
+    ["Luis"] = ["Ana", "Pedro"],
+    ["Marta"] = ["Ana"],
+    ["Pedro"] = ["Luis"],
+};
+
+// Recorrido en anchura (BFS): primero los más cercanos
+var pendientes = new Queue<string>(["Ana"]);
+var vistos = new HashSet<string> { "Ana" };
+while (pendientes.Count > 0)
+{
+    var persona = pendientes.Dequeue();
+    Console.WriteLine(persona);            // Ana, Luis, Marta, Pedro
+    foreach (var amigo in amigos[persona])
+    {
+        if (vistos.Add(amigo)) pendientes.Enqueue(amigo);
+    }
+}`;
+
+const hashing = String.raw`// Contar cuántas veces aparece cada letra, en una sola pasada
+var conteo = new Dictionary<char, int>();
+foreach (char letra in "banana")
+{
+    conteo[letra] = conteo.GetValueOrDefault(letra) + 1;
+}
+Console.WriteLine(conteo['a']);   // 3`;
+---
+<LessonBody
+  objectives={[
+    'Comparar soluciones con la notación Big O.',
+    'Reconocer pilas, colas, árboles y grafos, y saber para qué sirven.',
+    'Aplicar búsqueda binaria, two pointers y hashing para buscar más rápido.',
+  ]}
+  analogy="Para hallar una palabra en un diccionario de papel no lees página por página: abres por la mitad, ves si te pasaste y descartas una mitad. Eso es búsqueda binaria."
+  definition="Una estructura de datos es una forma de organizar información y un algoritmo es una secuencia de pasos para resolver un problema, cuyo costo al crecer los datos se describe con Big O."
+  code={code}
+  output={output}
+  warning="La búsqueda binaria y este uso de two pointers solo funcionan con datos ordenados. Con datos desordenados no dan error: simplemente pueden responder mal."
+  quiz={[
+    {
+      q: 'En una fila del banco se atiende primero a quien llegó primero. ¿Qué estructura es?',
+      options: ['Pila', 'Cola', 'Árbol'],
+      answer: 1,
+      why: 'La cola sigue el orden: lo primero que entra es lo primero que sale. La pila hace lo contrario.',
+    },
+    {
+      q: 'Con un millón de datos ordenados, ¿cuántas comparaciones hace como mucho la búsqueda binaria, aproximadamente?',
+      options: ['Un millón', 'Quinientas mil', 'Mil', 'Veinte'],
+      answer: 3,
+      why: 'Cada paso descarta la mitad. Bastan unas 20 divisiones para pasar de un millón a uno: es O(log n).',
+    },
+    {
+      q: '¿Qué significa que un algoritmo sea O(n²)?',
+      options: ['Que si los datos se duplican, el trabajo se multiplica aproximadamente por cuatro', 'Que tarda exactamente dos segundos', 'Que solo sirve para dos datos'],
+      answer: 0,
+      why: 'El trabajo crece con el cuadrado de la cantidad de datos, y el doble al cuadrado es cuatro veces.',
+    },
+  ]}
+>
+  <p>Un <strong>algoritmo</strong> es una lista de pasos para resolver un problema, como una receta. Una <strong>estructura de datos</strong> es la forma en que organizas la información.</p>
+  <p>Hay mucho que ver, así que la lección tiene tres partes. Tómalas con calma, una por una.</p>
+
+  <h3>Parte 1: Big O</h3>
+  <p><strong>Big O</strong> (la «O grande») describe cuánto crece el trabajo cuando crecen los datos. No mide segundos. La letra <code>n</code> es la cantidad de datos.</p>
+  <table>
+    <thead><tr><th>Notación</th><th>Con 1 000 datos, pasos aproximados</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td><code>O(1)</code></td><td>1</td><td>Leer un elemento por su posición</td></tr>
+      <tr><td><code>O(log n)</code></td><td>10</td><td>Búsqueda binaria</td></tr>
+      <tr><td><code>O(n)</code></td><td>1 000</td><td>Revisar uno por uno</td></tr>
+      <tr><td><code>O(n log n)</code></td><td>10 000</td><td>Ordenar con buenos métodos</td></tr>
+      <tr><td><code>O(n²)</code></td><td>1 000 000</td><td>Comparar cada dato con todos los demás</td></tr>
+    </tbody>
+  </table>
+  <p><code>log n</code> (logaritmo) es, en la práctica, cuántas veces puedes partir <code>n</code> a la mitad hasta llegar a 1.</p>
+
+  <h3>Parte 2: pilas, colas, árboles y grafos</h3>
+  <p>Una <strong>pila</strong> (<em>stack</em>) entrega primero lo último que entró, como una pila de platos. Sirve, por ejemplo, para «deshacer».</p>
+  <p>Una <strong>cola</strong> (<em>queue</em>) entrega primero lo primero que entró, como una fila. Sirve para atender pedidos en orden.</p>
+  <pre tabindex="0"><code>{pilaCola}</code></pre>
+
+  <p>Un <strong>árbol</strong> organiza datos en ramas. Cada elemento se llama <strong>nodo</strong>. El primero es la <strong>raíz</strong> y cada nodo puede tener hijos. Las carpetas de tu computadora forman un árbol.</p>
+  <p>En un <strong>árbol binario de búsqueda</strong>, cada nodo tiene como máximo dos hijos: los menores van a la izquierda y los mayores a la derecha. Si está equilibrado, buscar cuesta <code>O(log n)</code>. Si se vuelve una sola rama larga, cuesta <code>O(n)</code>.</p>
+  <pre tabindex="0"><code>{arbol}</code></pre>
+  <p>La función <code>Sumar</code> se llama a sí misma con cada hijo. Eso se llama <strong>recursión</strong>.</p>
+
+  <p>Un <strong>grafo</strong> es un conjunto de nodos unidos por líneas, sin un orden de padre e hijo. Un mapa de carreteras o una red de amigos son grafos.</p>
+  <pre tabindex="0"><code>{grafo}</code></pre>
+  <p>El conjunto <code>vistos</code> evita visitar dos veces a la misma persona y dar vueltas sin fin.</p>
+
+  <h3>Parte 3: búsqueda binaria, two pointers y hashing</h3>
+  <p>La <strong>búsqueda binaria</strong> mira el elemento del medio. Si es menor que lo buscado, descarta la mitad izquierda; si es mayor, la derecha. Cuesta <code>O(log n)</code>.</p>
+  <p><strong>Two pointers</strong> (dos punteros) es usar dos posiciones que recorren los datos. En el ejemplo empiezan en los extremos. Si la suma es poca, avanza la izquierda; si es mucha, retrocede la derecha. Cuesta <code>O(n)</code>, mucho mejor que probar todas las parejas, que cuesta <code>O(n²)</code>.</p>
+  <p><strong>Hashing</strong> es convertir un dato en un número con una función. Ese número indica en qué casilla guardarlo, así se encuentra casi al instante. <code>Dictionary</code> y <code>HashSet</code> de C# usan esta idea.</p>
+  <p>Dos datos distintos pueden caer en la misma casilla. Se llama <strong>colisión</strong>. La colección lo resuelve sola, pero si hay muchas, se vuelve lenta.</p>
+  <pre tabindex="0"><code>{hashing}</code></pre>
+  <p>El precio del hashing es usar más memoria y no mantener los datos ordenados. Si necesitas orden, ordena y usa búsqueda binaria. Si solo necesitas encontrar, usa hashing.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 330" role="img" aria-label="Búsqueda binaria del 9 en los datos 1, 3, 4, 7, 9, 11, 15. Paso 1: mira el 7, es menor que 9 y descarta la izquierda. Paso 2: mira el 11, es mayor que 9 y descarta lo que está a su derecha. Paso 3: mira el 9 y lo encuentra.">
+    <g font-size="17" fill="currentColor" text-anchor="middle">
+      <text x="300" y="22" font-weight="700">Buscar el 9</text>
+      <text x="300" y="54">Paso 1: mira el 7. Es menor, descarta la izquierda.</text>
+      <g fill="var(--surface)" stroke="var(--border)">
+        <rect x="90" y="66" width="60" height="38" /><rect x="150" y="66" width="60" height="38" /><rect x="210" y="66" width="60" height="38" />
+        <rect x="270" y="66" width="60" height="38" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" />
+        <rect x="330" y="66" width="60" height="38" /><rect x="390" y="66" width="60" height="38" /><rect x="450" y="66" width="60" height="38" />
+      </g>
+      <text x="120" y="91">1</text><text x="180" y="91">3</text><text x="240" y="91">4</text><text x="300" y="91">7</text><text x="360" y="91">9</text><text x="420" y="91">11</text><text x="480" y="91">15</text>
+      <text x="300" y="150">Paso 2: mira el 11. Es mayor, descarta la derecha.</text>
+      <g fill="var(--surface)" stroke="var(--border)">
+        <rect x="330" y="162" width="60" height="38" />
+        <rect x="390" y="162" width="60" height="38" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" />
+        <rect x="450" y="162" width="60" height="38" />
+      </g>
+      <text x="360" y="187">9</text><text x="420" y="187">11</text><text x="480" y="187">15</text>
+      <text x="300" y="246">Paso 3: mira el 9. ¡Encontrado!</text>
+      <rect x="330" y="258" width="60" height="38" fill="var(--soft)" stroke="var(--accent)" stroke-width="3" />
+      <text x="360" y="283">9</text>
+      <text x="360" y="320">posición 4</text>
+    </g>
+  </svg>
+</LessonBody>

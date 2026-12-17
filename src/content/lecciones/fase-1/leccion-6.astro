@@ -1,0 +1,178 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`Console.WriteLine("Pido el café");
+Task<string> pedido = PrepararAsync("café", CancellationToken.None);
+Console.WriteLine("Mientras tanto, leo");
+Console.WriteLine(await pedido);      // espero sin bloquear
+
+// Cancelación: me canso de esperar a los 100 milisegundos
+using var cts = new CancellationTokenSource(100);
+try
+{
+    await PrepararAsync("pastel", cts.Token);
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("Pedido cancelado");
+}
+
+// Función asíncrona: simula algo lento
+async Task<string> PrepararAsync(string producto, CancellationToken token)
+{
+    await Task.Delay(500, token);     // obedece la cancelación
+    return $"Listo: {producto}";
+}`;
+
+const output = String.raw`Pido el café
+Mientras tanto, leo
+Listo: café
+Pedido cancelado`;
+
+const juntas = String.raw`Task<string> cafe = PrepararAsync("café");     // empieza
+Task<string> pan = PrepararAsync("pan");       // empieza sin esperar al café
+
+string[] listos = await Task.WhenAll(cafe, pan);   // espero los dos
+Console.WriteLine(string.Join(" y ", listos));     // café y pan
+
+async Task<string> PrepararAsync(string nombre)
+{
+    await Task.Delay(300);
+    return nombre;
+}`;
+
+const valueTask = String.raw`var precios = new Precios();
+Console.WriteLine(await precios.ObtenerAsync("pan"));   // tarda: lo busca
+Console.WriteLine(await precios.ObtenerAsync("pan"));   // al instante
+
+class Precios
+{
+    private readonly Dictionary<string, int> cache = new();
+
+    public async ValueTask<int> ObtenerAsync(string producto)
+    {
+        if (cache.TryGetValue(producto, out var precio)) return precio;
+
+        await Task.Delay(300);              // simula una búsqueda lenta
+        return cache[producto] = 30;
+    }
+}`;
+
+const configure = String.raw`// Dentro de una librería de uso general
+public async Task<string> LeerAsync(string ruta)
+{
+    var texto = await File.ReadAllTextAsync(ruta).ConfigureAwait(false);
+    return texto.Trim();
+}`;
+
+const bloqueo = String.raw`// MAL: bloquea el hilo mientras espera
+var texto = LeerAsync("datos.txt").Result;
+
+// BIEN: espera sin bloquear
+var texto2 = await LeerAsync("datos.txt");`;
+---
+<LessonBody
+  objectives={[
+    'Esperar tareas lentas sin dejar el programa bloqueado, con async y await.',
+    'Cancelar un trabajo que ya no interesa con CancellationToken.',
+    'Entender por qué .Result puede congelar tu programa y cómo se relaciona ConfigureAwait.',
+  ]}
+  analogy="En una cafetería pides y te dan un aparato que vibra cuando tu pedido está listo. No te quedas parado en el mostrador: puedes sentarte mientras tanto."
+  definition="La programación asíncrona con async y await permite que un método espere una operación lenta liberando el hilo, y continúe cuando la operación termine."
+  code={code}
+  output={output}
+  warning="No escribas métodos async void, salvo para manejar eventos de una interfaz visual o similar. Quien los llama no puede esperarlos ni atrapar sus errores, y un fallo puede cerrar el programa. Devuelve Task."
+  quiz={[
+    {
+      q: '¿Qué hace await ante una tarea que aún no termina?',
+      options: ['Detiene la computadora hasta que termine', 'Libera el hilo y continúa el método cuando la tarea acabe', 'Cancela la tarea'],
+      answer: 1,
+      why: 'El método se pausa y el hilo queda libre para hacer otras cosas. Al terminar la tarea, el método sigue donde iba.',
+    },
+    {
+      q: '¿Qué pasa al usar un CancellationToken?',
+      options: ['Apaga a la fuerza cualquier código en ejecución', 'Borra el resultado de la tarea', 'Pide detenerse, y el código debe revisar la señal y obedecer'],
+      answer: 2,
+      why: 'La cancelación es cooperativa: es un aviso. Solo funciona si el código pasa el token o lo revisa.',
+    },
+    {
+      q: '¿Por qué conviene await en lugar de .Result?',
+      options: ['Porque no bloquea el hilo y evita posibles bloqueos mutuos', 'Porque .Result no existe en C#', 'Porque await hace que la operación tarde menos'],
+      answer: 0,
+      why: '.Result deja el hilo detenido esperando. await lo libera. La operación en sí tarda lo mismo.',
+    },
+  ]}
+>
+  <p>Algunas cosas tardan: leer un archivo, pedir datos por internet o consultar una base de datos (un almacén permanente de datos).</p>
+  <p>Un <strong>hilo</strong> (en inglés, <em>thread</em>) es un trabajador que ejecuta las instrucciones de tu programa, una tras otra. Hay un número limitado de ellos.</p>
+  <p>Un <strong>método</strong> es un bloque de instrucciones con nombre, que puede recibir datos y devolver un resultado.</p>
+  <p><strong>Bloquear</strong> un hilo es dejarlo parado esperando, sin poder hacer nada más. <strong>Asíncrono</strong> significa esperar sin quedarse parado.</p>
+  <p>El tema es amplio, así que va en dos partes.</p>
+
+  <h3>Parte 1: Task, async y await</h3>
+  <p>Una <code>Task</code> (tarea) representa un trabajo que terminará más tarde. <code>Task&lt;string&gt;</code> es una tarea que al terminar entrega un texto.</p>
+  <ul>
+    <li><code>async</code> marca un método que puede esperar.</li>
+    <li><code>await</code> significa «espera este resultado sin bloquear el hilo».</li>
+  </ul>
+  <p>Por costumbre, los métodos asíncronos terminan su nombre en <code>Async</code>.</p>
+  <p><code>Task.Delay(500)</code> simula una espera de 500 milisegundos, medio segundo.</p>
+  <p>Si dos trabajos no dependen entre sí, inícialos primero y espéralos juntos:</p>
+  <pre tabindex="0"><code>{juntas}</code></pre>
+
+  <h3>Task vs ValueTask</h3>
+  <p><code>Task</code> es un objeto, y crear objetos consume un poco de memoria. <code>ValueTask</code> puede evitar ese gasto cuando el resultado muchas veces ya está listo.</p>
+  <p>El ejemplo usa una <strong>caché</strong>: un lugar donde se guarda una copia para no buscar dos veces.</p>
+  <pre tabindex="0"><code>{valueTask}</code></pre>
+  <table>
+    <thead><tr><th></th><th>Task</th><th>ValueTask</th></tr></thead>
+    <tbody>
+      <tr><td>Ventaja</td><td>Sencilla y flexible</td><td>Ahorra memoria si suele terminar al instante</td></tr>
+      <tr><td>Cuidado</td><td>Crea un objeto en muchos casos</td><td>Debe esperarse una sola vez</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: usa <code>Task</code>. Cambia a <code>ValueTask</code> solo si mediste el programa y ese gasto de memoria importa.</p>
+
+  <h3>Parte 2: CancellationToken</h3>
+  <p>Un <code>CancellationToken</code> es una señal para avisar que un trabajo ya no interesa. Por ejemplo, la persona cerró la página.</p>
+  <p><code>CancellationTokenSource</code> crea la señal y la activa. El <code>Token</code> es lo que entregas a las funciones.</p>
+  <p>La cancelación es <strong>cooperativa</strong>: solo avisa. El código debe pasar el token hacia abajo o revisarlo con <code>token.ThrowIfCancellationRequested()</code>.</p>
+  <p>Al cancelarse salta una <strong>excepción</strong>, que es un error que interrumpe el flujo normal. La atrapas con <code>try</code> y <code>catch</code>.</p>
+
+  <h3>ConfigureAwait</h3>
+  <p>Algunos programas tienen un <strong>contexto de sincronización</strong>: una regla que dice «el código debe continuar en este hilo». Pasa en aplicaciones de ventanas, porque solo un hilo puede cambiar la pantalla.</p>
+  <p>Por defecto, <code>await</code> intenta volver a ese contexto. <code>ConfigureAwait(false)</code> dice: «no hace falta volver».</p>
+  <pre tabindex="0"><code>{configure}</code></pre>
+  <ul>
+    <li>En una <strong>librería</strong> (código que otros programas reutilizan), suele convenir usarlo.</li>
+    <li>En una aplicación de ventanas, no lo uses si después vas a cambiar la pantalla.</li>
+    <li>En ASP.NET Core (la herramienta de .NET para crear sitios web) no hay ese contexto, así que normalmente no se necesita.</li>
+  </ul>
+
+  <h3>Deadlocks y por qué no usar .Result</h3>
+  <p>Un <strong>deadlock</strong> (bloqueo mutuo) ocurre cuando dos partes se esperan entre sí y ninguna avanza.</p>
+  <pre tabindex="0"><code>{bloqueo}</code></pre>
+  <p>En una aplicación de ventanas, <code>.Result</code> o <code>.Wait()</code> pueden crear un deadlock: el hilo principal espera a la tarea, y la tarea espera a que ese hilo quede libre para continuar.</p>
+  <p>En ASP.NET Core ese bloqueo concreto no suele ocurrir, pero <code>.Result</code> sigue siendo dañino. Deja hilos parados y, con muchas visitas, el sitio se queda sin trabajadores.</p>
+  <p>Además, los errores llegan envueltos en otro, llamado <code>AggregateException</code>, y cuestan más de entender.</p>
+  <p>Regla: si llamas algo asíncrono, usa <code>await</code> en toda la cadena.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 240" role="img" aria-label="Deadlock con .Result en una aplicación de ventanas: el hilo principal espera a que termine la tarea, y la tarea espera que el hilo principal quede libre. Las dos flechas forman un círculo sin salida.">
+    <defs>
+      <marker id="f1-l6-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g font-size="17" fill="currentColor" text-anchor="middle">
+      <rect x="20" y="90" width="180" height="60" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="110" y="126">Hilo principal</text>
+      <rect x="400" y="90" width="180" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="490" y="126">Tarea</text>
+      <path d="M140 90C220 20 380 20 460 86" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-flecha)" />
+      <text x="300" y="26">usa .Result: espera a la tarea</text>
+      <path d="M460 150C380 220 220 220 140 154" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l6-flecha)" />
+      <text x="300" y="227">espera que el hilo quede libre</text>
+      <text x="300" y="126" font-weight="700">Nadie avanza</text>
+    </g>
+  </svg>
+</LessonBody>

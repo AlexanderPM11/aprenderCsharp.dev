@@ -1,0 +1,156 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`// Una class se comparte; un struct se copia
+var caja1 = new CajaClase { Monedas = 5 };
+var caja2 = caja1;          // misma caja, dos nombres
+caja2.Monedas = 99;
+Console.WriteLine($"class: {caja1.Monedas}");
+
+var punto1 = new Punto { X = 5 };
+var punto2 = punto1;        // copia independiente
+punto2.X = 99;
+Console.WriteLine($"struct: {punto1.X}");
+
+// Un record se compara por su contenido
+Console.WriteLine(new Persona("Ana", 20) == new Persona("Ana", 20));
+
+string? apodo = null;       // el ? avisa: puede estar vacío
+Console.WriteLine(apodo ?? "Sin apodo");
+
+int edad = 15;              // pattern matching con switch
+string grupo = edad switch { < 13 => "niño", < 18 => "adolescente", _ => "adulto" };
+Console.WriteLine(grupo);
+
+// Los tipos propios van al final del archivo
+class CajaClase { public int Monedas { get; set; } }
+struct Punto { public int X { get; set; } }
+record Persona(string Nombre, int Edad);`;
+
+const output = String.raw`class: 99
+struct: 5
+True
+Sin apodo
+adolescente`;
+
+const nulos = String.raw`string nombre = "Luis";   // nunca debería ser null
+string? apodo = null;     // puede ser null
+
+// Console.WriteLine(apodo.Length);   // C# avisa: podría fallar
+Console.WriteLine(apodo?.Length);     // si es null, no hace nada
+Console.WriteLine(apodo ?? nombre);   // si es null, usa nombre`;
+
+const patrones = String.raw`object dato = 42;
+
+if (dato is int numero && numero > 10)   // ¿es un entero mayor que 10?
+{
+    Console.WriteLine($"Número grande: {numero}");
+}
+
+if (dato is not null)                    // ¿tiene algo?
+{
+    Console.WriteLine("Hay un dato");
+}`;
+---
+<LessonBody
+  objectives={[
+    'Saber cuándo al asignar un dato se copia y cuándo se comparte.',
+    'Elegir entre struct, class y record.',
+    'Protegerte de los valores vacíos (null) y revisar la forma de un dato con pattern matching.',
+  ]}
+  analogy="Un tipo por valor es como una fotocopia: si rayas la copia, el original queda igual. Un tipo por referencia es como compartir el enlace de un documento en línea: si alguien lo cambia, todos ven el cambio."
+  definition="En C#, los tipos por valor (como struct) copian el dato al asignarlo, mientras que los tipos por referencia (como class y record) copian solo la referencia, es decir, la dirección de un mismo objeto."
+  code={code}
+  output={output}
+  warning="Activar los avisos de null no impide que un valor llegue vacío mientras el programa se ejecuta. Son avisos al escribir el código. Si un dato viene de fuera (un usuario, un archivo, internet), compruébalo tú. Y no calles el aviso con el signo ! sin estar seguro."
+  quiz={[
+    {
+      q: 'Tienes una class y escribes var b = a; y luego cambias un dato usando b. ¿Qué pasa con a?',
+      options: ['No cambia, porque b es una copia', 'También muestra el cambio', 'El programa no compila'],
+      answer: 1,
+      why: 'Una class es un tipo por referencia: a y b apuntan al mismo objeto, así que el cambio se ve desde los dos nombres.',
+    },
+    {
+      q: '¿Qué significa el signo ? en string? apodo?',
+      options: ['Que apodo puede estar vacío (null)', 'Que el texto es opcional de leer', 'Que apodo es un número'],
+      answer: 0,
+      why: 'El signo ? declara que la variable admite null. Así C# te avisa si la usas sin comprobarla.',
+    },
+    {
+      q: 'Quieres un tipo para guardar datos que se compare por su contenido. ¿Cuál es la opción más cómoda?',
+      options: ['Una class normal', 'Un texto', 'Un record'],
+      answer: 2,
+      why: 'Un record ya trae la comparación por contenido. Una class normal compara si es exactamente el mismo objeto.',
+    },
+  ]}
+>
+  <p>Esta lección es larga, así que la dividimos en dos partes.</p>
+
+  <h3>Parte 1: variables, tipos, valor y referencia</h3>
+  <p>Un <strong>programa</strong> es una lista de instrucciones para la computadora. <strong>C#</strong> (se lee «si sharp») es un lenguaje para escribir esas instrucciones.</p>
+  <p>Una <strong>variable</strong> es un nombre que guarda un dato. Cada dato tiene un <strong>tipo</strong>, que dice qué clase de dato es: <code>int</code> es un número entero y <code>string</code> es un texto.</p>
+  <p>Además de los tipos que ya existen, puedes crear los tuyos. Un <strong>objeto</strong> es un dato concreto creado a partir de uno de esos tipos.</p>
+  <h3>Cómo leer los ejemplos</h3>
+  <ul>
+    <li><code>//</code> inicia un <strong>comentario</strong>: una nota para personas, que la computadora ignora.</li>
+    <li><code>var</code> crea una variable y deja que C# deduzca su tipo.</li>
+    <li><code>new</code> crea un objeto nuevo. Lo que va entre llaves le da valores iniciales.</li>
+    <li><code>Console.WriteLine</code> muestra un texto en pantalla. Si el texto empieza con <code>$</code>, lo que va entre llaves se reemplaza por su valor.</li>
+    <li><code>{'{ get; set; }'}</code> declara una <strong>propiedad</strong>: un dato del objeto que se puede leer y cambiar.</li>
+  </ul>
+
+  <h3>Valor o referencia</h3>
+  <p>La pregunta clave es: ¿qué pasa al escribir <code>b = a</code>?</p>
+  <ul>
+    <li><strong>Tipo por valor</strong>: se copia el dato completo. <code>int</code>, <code>bool</code> (verdadero o falso) y los <code>struct</code> funcionan así.</li>
+    <li><strong>Tipo por referencia</strong>: se copia la <strong>referencia</strong>, que es la dirección donde está el objeto. Las <code>class</code> funcionan así.</li>
+  </ul>
+
+  <h3>struct, class y record</h3>
+  <table>
+    <thead><tr><th>Tipo</th><th>Al asignar</th><th>Con <code>==</code></th><th>Úsalo para</th></tr></thead>
+    <tbody>
+      <tr><td><code>class</code></td><td>Se comparte</td><td>¿Es el mismo objeto?</td><td>Cosas con comportamiento que cambian, como una cuenta</td></tr>
+      <tr><td><code>struct</code></td><td>Se copia</td><td>No existe si no la creas</td><td>Datos muy pequeños, como un punto</td></tr>
+      <tr><td><code>record</code></td><td>Se comparte</td><td>¿Tienen el mismo contenido?</td><td>Datos que se transportan, como una ficha</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: empieza con <code>class</code>. Usa <code>record</code> si lo importante es el contenido. Usa <code>struct</code> solo si el dato es pequeño y no cambia después de creado.</p>
+  <p>Un <code>struct</code> evita pedir memoria aparte para cada dato. A cambio, si es grande, copiarlo una y otra vez cuesta tiempo.</p>
+  <p>También existe <code>record struct</code>: compara por contenido y se copia como un struct.</p>
+  <p>Con un record puedes crear una copia cambiando solo algo, usando <code>with</code>:</p>
+  <pre tabindex="0"><code>{'var ana = new Persona("Ana", 20);\nvar anaMayor = ana with { Edad = 21 };   // ana sigue teniendo 20'}</code></pre>
+
+  <h3>Parte 2: nullable reference types y pattern matching</h3>
+  <p><code>null</code> significa «aquí no hay nada». Si intentas usar algo que no existe, el programa falla con un error llamado <code>NullReferenceException</code>.</p>
+  <p><strong>Nullable reference types</strong> (tipos de referencia que pueden ser nulos) es una ayuda de C#. Tú dices qué variables pueden estar vacías y C# te avisa antes de ejecutar el programa. Los proyectos nuevos de .NET la traen activada. <strong>.NET</strong> es la plataforma que ejecuta los programas escritos en C#.</p>
+  <pre tabindex="0"><code>{nulos}</code></pre>
+
+  <p><strong>Pattern matching</strong> (comparación de patrones) significa preguntar qué forma tiene un dato y actuar según la respuesta.</p>
+  <pre tabindex="0"><code>{patrones}</code></pre>
+  <p>Con <code>switch</code> eliges entre varios casos. El signo <code>_</code> significa «cualquier otro caso». Los casos se revisan de arriba hacia abajo y gana el primero que encaje. En el ejemplo principal, <code>&lt; 13</code> significa «menor que 13» y la flecha <code>=&gt;</code> indica qué resultado da ese caso.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 290" role="img" aria-label="Arriba, tipo por referencia: las variables caja1 y caja2 apuntan con flechas al mismo objeto, que tiene 99 monedas. Abajo, tipo por valor: punto1 guarda 5 y punto2 guarda 99, cada uno con su propia copia.">
+    <defs>
+      <marker id="f1-l1-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g font-size="17" fill="currentColor">
+      <text x="20" y="24" font-weight="700">Por referencia (class)</text>
+      <rect x="20" y="40" width="150" height="40" rx="8" fill="var(--soft)" stroke="var(--border)" />
+      <rect x="20" y="96" width="150" height="40" rx="8" fill="var(--soft)" stroke="var(--border)" />
+      <text x="95" y="66" text-anchor="middle">caja1</text>
+      <text x="95" y="122" text-anchor="middle">caja2</text>
+      <rect x="380" y="60" width="200" height="56" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+      <text x="480" y="94" text-anchor="middle">Monedas = 99</text>
+      <path d="M170 60L376 80" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l1-flecha)" />
+      <path d="M170 116L376 96" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l1-flecha)" />
+      <text x="20" y="190" font-weight="700">Por valor (struct)</text>
+      <rect x="20" y="206" width="250" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" />
+      <rect x="330" y="206" width="250" height="56" rx="8" fill="var(--soft)" stroke="var(--border)" />
+      <text x="145" y="240" text-anchor="middle">punto1: X = 5</text>
+      <text x="455" y="240" text-anchor="middle">punto2: X = 99</text>
+    </g>
+  </svg>
+</LessonBody>

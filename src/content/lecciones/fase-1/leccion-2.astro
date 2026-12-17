@@ -1,0 +1,176 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`var animales = new List<Animal> { new Perro(), new Gato() };
+
+foreach (var animal in animales)
+{
+    Console.WriteLine(animal.Presentarse());   // polimorfismo
+}
+
+// Clase abstracta: un molde incompleto
+abstract class Animal
+{
+    public abstract string Sonido();           // cada hijo lo completa
+    public string Presentarse() => $"Soy un {GetType().Name}: {Sonido()}";
+}
+
+class Perro : Animal                           // herencia
+{
+    public override string Sonido() => "guau";
+}
+
+class Gato : Animal
+{
+    public override string Sonido() => "miau";
+}`;
+
+const output = String.raw`Soy un Perro: guau
+Soy un Gato: miau`;
+
+const encapsular = String.raw`var cuenta = new Cuenta();
+cuenta.Depositar(100);
+// cuenta.Saldo = 1000000;   // no compila: solo la clase cambia el saldo
+Console.WriteLine(cuenta.Saldo);
+
+class Cuenta
+{
+    public decimal Saldo { get; private set; }   // se lee fuera, se cambia dentro
+
+    public void Depositar(decimal monto)
+    {
+        if (monto <= 0) throw new ArgumentException("El monto debe ser positivo");
+        Saldo += monto;
+    }
+}`;
+
+const composicion = String.raw`var auto = new Auto(new Motor());
+auto.Arrancar();
+
+class Motor
+{
+    public void Encender() => Console.WriteLine("Motor encendido");
+}
+
+class Auto(Motor motor)              // el auto TIENE un motor
+{
+    public void Arrancar() => motor.Encender();
+}`;
+
+const interfaces = String.raw`IVolador[] voladores = [new Pato(), new Avion()];
+foreach (var v in voladores) v.Volar();
+
+interface IVolador
+{
+    void Volar();                    // solo la promesa, sin decir cómo
+}
+
+class Pato : IVolador
+{
+    public void Volar() => Console.WriteLine("El pato aletea");
+}
+
+class Avion : IVolador
+{
+    public void Volar() => Console.WriteLine("El avión usa sus motores");
+}`;
+---
+<LessonBody
+  objectives={[
+    'Proteger los datos de un objeto con encapsulamiento.',
+    'Decidir entre herencia (ser) y composición (tener).',
+    'Usar polimorfismo y saber cuándo conviene una clase abstracta o una interfaz.',
+  ]}
+  analogy="Un control remoto tiene botones: tú los usas sin abrirlo (encapsulamiento). El mismo botón de encender hace algo distinto en un televisor y en un ventilador (polimorfismo)."
+  definition="La programación orientada a objetos organiza el código en objetos que reúnen datos y acciones, y se apoya en el encapsulamiento, la herencia, la composición y el polimorfismo."
+  code={code}
+  output={output}
+  warning="No uses herencia solo para ahorrarte copiar unas líneas. Si la frase «B es un A» suena falsa (un auto no es un motor), usa composición. Una mala herencia obliga al hijo a cargar con cosas que no necesita."
+  quiz={[
+    {
+      q: '¿Por qué declarar el saldo con private set?',
+      options: ['Para que el programa sea más rápido', 'Para que nadie fuera de la clase pueda leerlo', 'Para que solo la propia clase pueda cambiarlo, respetando sus reglas'],
+      answer: 2,
+      why: 'El saldo se puede leer desde fuera, pero solo cambia mediante métodos de la clase, que comprueban las reglas.',
+    },
+    {
+      q: 'Un pedido necesita enviar correos. ¿Qué diseño es mejor?',
+      options: ['Pedido hereda de EnviadorDeCorreo', 'Pedido tiene un enviador de correo y lo usa', 'EnviadorDeCorreo hereda de Pedido', 'Pedido no puede usar otra clase'],
+      answer: 1,
+      why: 'Un pedido no es un enviador de correo. Lo usa, así que corresponde composición.',
+    },
+    {
+      q: 'Un pato y un avión pueden volar, pero no tienen nada más en común. ¿Qué conviene?',
+      options: ['Una interfaz IVolador', 'Una clase abstracta Volador con todo su código', 'Que el avión herede del pato'],
+      answer: 0,
+      why: 'Una interfaz describe una capacidad que pueden cumplir clases sin parentesco.',
+    },
+  ]}
+>
+  <p><strong>POO</strong> significa programación orientada a objetos. Es una forma de ordenar el código en «cosas» que tienen datos y saben hacer acciones.</p>
+  <p>Una <strong>clase</strong> es el molde. Un <strong>objeto</strong> es cada cosa creada con ese molde. A los datos visibles de un objeto se les llama <strong>propiedades</strong> y a sus acciones, <strong>métodos</strong>.</p>
+  <p>En los ejemplos, <code>new</code> crea un objeto, <code>//</code> inicia una nota que la computadora ignora y la flecha <code>=&gt;</code> es una forma corta de decir «este método hace o devuelve esto».</p>
+  <p>Para entenderlo bien, la lección tiene dos partes.</p>
+
+  <h3>Parte 1: encapsulamiento, herencia y composición</h3>
+  <p><strong>Encapsulamiento</strong> es esconder los detalles de un objeto y permitir cambios solo por caminos controlados.</p>
+  <p><code>private</code> significa «solo se usa dentro de la clase». <code>public</code> significa «se puede usar desde fuera».</p>
+  <pre tabindex="0"><code>{encapsular}</code></pre>
+  <p><code>decimal</code> es el tipo recomendado para dinero. <code>throw</code> detiene la operación y avisa de un error.</p>
+
+  <p><strong>Herencia</strong> es crear una clase a partir de otra. La clase hija recibe lo que tiene la clase padre. Se escribe con dos puntos: <code>class Perro : Animal</code>. Expresa la idea «es un».</p>
+  <p><strong>Composición</strong> es construir un objeto con otros objetos como piezas. Expresa la idea «tiene un».</p>
+  <pre tabindex="0"><code>{composicion}</code></pre>
+
+  <table>
+    <thead><tr><th></th><th>Herencia</th><th>Composición</th></tr></thead>
+    <tbody>
+      <tr><td>Ventaja</td><td>Reutiliza código del padre sin escribir nada</td><td>Puedes cambiar las piezas con facilidad</td></tr>
+      <tr><td>Desventaja</td><td>Un cambio en el padre afecta a todos los hijos</td><td>Escribes un poco más para conectar las piezas</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: usa composición por defecto. Usa herencia solo cuando la hija de verdad es un tipo del padre y puede hacer todo lo que él promete.</p>
+  <p>En C#, una clase solo puede heredar de una clase.</p>
+
+  <h3>Parte 2: polimorfismo, clases abstractas e interfaces</h3>
+  <p><strong>Polimorfismo</strong> significa «muchas formas». La misma orden produce un resultado distinto según el objeto que la recibe.</p>
+  <p>En el ejemplo de abajo, el bucle <code>foreach</code> (una repetición que recorre una lista) pide el sonido sin saber si es un perro o un gato. Cada uno responde a su manera.</p>
+  <p><code>override</code> significa «reemplazo lo que definió el padre». El padre lo permite con <code>abstract</code> (el hijo está obligado a escribirlo) o con <code>virtual</code> (hay una versión por defecto y el hijo puede cambiarla).</p>
+
+  <p>Una <strong>clase abstracta</strong> es un molde incompleto. No puedes crear un <code>new Animal()</code>: solo sirve para que otras clases la completen.</p>
+  <p>Una <strong>interfaz</strong> es un contrato: una lista de cosas que una clase promete saber hacer. Por costumbre su nombre empieza con <code>I</code>.</p>
+  <pre tabindex="0"><code>{interfaces}</code></pre>
+
+  <table>
+    <thead><tr><th></th><th>Clase abstracta</th><th>Interfaz</th></tr></thead>
+    <tbody>
+      <tr><td>Cuántas puede tener una clase</td><td>Solo una como padre</td><td>Muchas</td></tr>
+      <tr><td>Puede guardar datos propios de cada objeto</td><td>Sí</td><td>No</td></tr>
+      <tr><td>Puede traer código ya escrito</td><td>Sí</td><td>Sí, desde C# 8, pero se usa poco</td></tr>
+      <tr><td>Idea</td><td>«Es un tipo de…»</td><td>«Es capaz de…»</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: si varias clases de la misma familia comparten datos y código, usa una clase abstracta. Si solo quieres asegurar una capacidad, usa una interfaz.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 250" role="img" aria-label="Animal es una clase abstracta en la parte de arriba. Perro y Gato heredan de ella, con flechas que apuntan hacia Animal. Perro responde guau y Gato responde miau a la misma orden Sonido.">
+    <defs>
+      <marker id="f1-l2-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g font-size="17" fill="currentColor" text-anchor="middle">
+      <rect x="180" y="12" width="240" height="70" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+      <text x="300" y="42" font-weight="700">Animal (abstracta)</text>
+      <text x="300" y="68">Sonido() sin completar</text>
+      <rect x="40" y="160" width="220" height="70" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <rect x="340" y="160" width="220" height="70" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="150" y="190" font-weight="700">Perro</text>
+      <text x="150" y="216">Sonido(): guau</text>
+      <text x="450" y="190" font-weight="700">Gato</text>
+      <text x="450" y="216">Sonido(): miau</text>
+      <path d="M150 160L255 86" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-flecha)" />
+      <path d="M450 160L345 86" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l2-flecha)" />
+      <text x="300" y="130">heredan de</text>
+    </g>
+  </svg>
+</LessonBody>

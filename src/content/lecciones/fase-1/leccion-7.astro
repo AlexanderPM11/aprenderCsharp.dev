@@ -1,0 +1,146 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`Procesar();
+Console.WriteLine("Fin");
+
+void Procesar()
+{
+    int cantidad = 3;                      // variable local: stack
+    using var conexion = new Conexion();   // el objeto vive en el heap
+    conexion.Enviar(cantidad);
+}   // al salir del bloque, using llama a Dispose()
+
+class Conexion : IDisposable
+{
+    public Conexion() => Console.WriteLine("Conexión abierta");
+
+    public void Enviar(int cantidad) =>
+        Console.WriteLine($"Enviando {cantidad} datos");
+
+    public void Dispose() => Console.WriteLine("Conexión cerrada");
+}`;
+
+const output = String.raw`Conexión abierta
+Enviando 3 datos
+Conexión cerrada
+Fin`;
+
+const generaciones = String.raw`var objeto = new object();
+Console.WriteLine(GC.GetGeneration(objeto));   // 0: recién creado
+GC.Collect();                                  // fuerza una limpieza
+Console.WriteLine(GC.GetGeneration(objeto));   // 1: sobrevivió
+GC.Collect();
+Console.WriteLine(GC.GetGeneration(objeto));   // 2: veterano
+GC.KeepAlive(objeto);`;
+
+const usar = String.raw`// Forma con bloque: se cierra al llegar a la llave final
+using (var escritor = new StreamWriter("notas.txt"))
+{
+    escritor.WriteLine("Hola");
+}
+
+// Forma corta: se cierra al terminar el bloque donde está la variable
+using var lector = new StreamReader("notas.txt");
+Console.WriteLine(lector.ReadLine());`;
+---
+<LessonBody
+  objectives={[
+    'Distinguir las dos zonas de memoria: stack y heap.',
+    'Entender cómo el recolector de basura libera memoria usando generaciones.',
+    'Cerrar archivos y conexiones a tiempo con IDisposable y using.',
+  ]}
+  analogy="El stack es una pila de platos: pones y quitas por arriba, muy rápido. El heap es una bodega grande: guardas cosas donde haya sitio y, de vez en cuando, alguien limpia lo que ya nadie usa."
+  definition="En .NET, el stack guarda los datos de las llamadas en curso, el heap guarda los objetos que administra el recolector de basura, e IDisposable permite liberar de forma explícita los recursos que un objeto utiliza."
+  code={code}
+  output={output}
+  warning="El recolector de basura libera memoria, pero no sabe cuándo quieres cerrar un archivo o una conexión. Si olvidas using, el archivo puede quedar ocupado o las conexiones pueden agotarse."
+  quiz={[
+    {
+      q: '¿Dónde vive un objeto creado con new a partir de una class?',
+      options: ['En el heap', 'Solo en el stack', 'En el disco duro'],
+      answer: 0,
+      why: 'Los objetos de las clases se guardan en el heap. La variable local solo guarda la referencia que apunta a ellos.',
+    },
+    {
+      q: '¿Qué objetos revisa con más frecuencia el recolector de basura?',
+      options: ['Los más antiguos, de la generación 2', 'Todos por igual, siempre', 'Los recién creados, de la generación 0'],
+      answer: 2,
+      why: 'La mayoría de los objetos dejan de usarse pronto, así que revisar los nuevos recupera mucha memoria con poco trabajo.',
+    },
+    {
+      q: '¿Qué hace using con un objeto IDisposable?',
+      options: ['Borra el objeto de la memoria al instante', 'Llama a Dispose() al salir del bloque, incluso si hubo un error', 'Impide que ocurran errores'],
+      answer: 1,
+      why: 'using garantiza la llamada a Dispose, que libera el recurso. La memoria la recupera después el recolector.',
+    },
+  ]}
+>
+  <p>La <strong>memoria</strong> (RAM) es el espacio donde un programa guarda sus datos mientras está funcionando. Es limitada.</p>
+  <p>Recuerda: un <strong>objeto</strong> es un dato creado a partir de un molde llamado <strong>clase</strong>. Una <strong>referencia</strong> es la dirección donde está ese objeto.</p>
+
+  <h3>Stack y heap</h3>
+  <table>
+    <thead><tr><th></th><th>Stack (pila)</th><th>Heap (montón)</th></tr></thead>
+    <tbody>
+      <tr><td>Qué guarda</td><td>Datos de los métodos que se están ejecutando: variables locales y referencias</td><td>Los objetos de las clases</td></tr>
+      <tr><td>Cómo se libera</td><td>Solo, al terminar el método</td><td>El recolector de basura, más tarde</td></tr>
+      <tr><td>Velocidad</td><td>Muy rápido</td><td>Cuesta más, sobre todo limpiar</td></tr>
+      <tr><td>Tamaño</td><td>Pequeño</td><td>Grande</td></tr>
+    </tbody>
+  </table>
+  <p>Un <strong>método</strong> es un bloque de instrucciones con nombre. Una <strong>variable local</strong> es la que se crea dentro de él.</p>
+  <p>Ojo con una simplificación muy repetida: no todos los tipos por valor (los que se copian, como <code>int</code>) viven en el stack. Un número que forma parte de un objeto vive en el heap, dentro del objeto.</p>
+  <p>Si el stack se llena, por ejemplo con un método que se llama a sí mismo sin fin, el programa se cierra con un <code>StackOverflowException</code>.</p>
+
+  <h3>Garbage collector y generaciones</h3>
+  <p>El <strong>garbage collector</strong> (recolector de basura, o GC) es la parte de .NET que libera del heap los objetos que ya nadie puede alcanzar. No tienes que borrarlos tú.</p>
+  <p>Para no revisar todo cada vez, separa los objetos por antigüedad en <strong>generaciones</strong>:</p>
+  <ul>
+    <li><strong>Generación 0</strong>: objetos nuevos. Se revisa muy a menudo y es rápido.</li>
+    <li><strong>Generación 1</strong>: sobrevivieron a una limpieza. Es una zona intermedia.</li>
+    <li><strong>Generación 2</strong>: llevan mucho tiempo. Se revisa poco porque cuesta más.</li>
+  </ul>
+  <p>Los objetos muy grandes (desde 85 000 bytes; un byte es una unidad pequeña de memoria) van a un espacio aparte, el <em>Large Object Heap</em>, que se limpia junto con la generación 2.</p>
+  <p>Puedes ver cómo un objeto envejece. Esto es solo para aprender: en un programa real no llames a <code>GC.Collect()</code>, el recolector decide mejor que tú.</p>
+  <pre tabindex="0"><code>{generaciones}</code></pre>
+  <p>El recolector no puede liberar lo que todavía está referenciado. Una lista que crece sin parar y nunca se vacía es una <strong>fuga de memoria</strong>: memoria ocupada que ya no sirve.</p>
+
+  <h3>IDisposable y using</h3>
+  <p>Hay <strong>recursos</strong> que no son solo memoria: archivos abiertos, conexiones de red o conexiones a una base de datos (un almacén permanente de datos). Conviene soltarlos en cuanto terminas.</p>
+  <p><code>IDisposable</code> es una <strong>interfaz</strong>, es decir, un contrato. Obliga a tener un método <code>Dispose()</code> que libera el recurso.</p>
+  <p><code>using</code> llama a <code>Dispose()</code> por ti, aunque ocurra un error en medio. Tiene dos formas:</p>
+  <pre tabindex="0"><code>{usar}</code></pre>
+  <p>Regla: si un objeto tiene <code>Dispose()</code> y lo creaste tú, ponle <code>using</code>. Si te lo entregó otro, deja que ese otro lo cierre.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 270" role="img" aria-label="A la izquierda, el stack guarda la variable cantidad con valor 3 y la referencia conexion. La referencia apunta con una flecha al objeto Conexion, que está en el heap, a la derecha. Abajo, las generaciones 0, 1 y 2 del recolector de basura.">
+    <defs>
+      <marker id="f1-l7-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g font-size="17" fill="currentColor" text-anchor="middle">
+      <text x="130" y="24" font-weight="700">Stack</text>
+      <rect x="20" y="38" width="220" height="44" rx="6" fill="var(--soft)" stroke="var(--border)" />
+      <text x="130" y="66">cantidad = 3</text>
+      <rect x="20" y="88" width="220" height="44" rx="6" fill="var(--soft)" stroke="var(--border)" />
+      <text x="130" y="116">conexion (referencia)</text>
+      <text x="470" y="24" font-weight="700">Heap</text>
+      <rect x="360" y="88" width="220" height="44" rx="6" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+      <text x="470" y="116">objeto Conexion</text>
+      <path d="M240 110L356 110" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l7-flecha)" />
+      <text x="300" y="174" font-weight="700">Generaciones del heap</text>
+      <rect x="20" y="190" width="160" height="66" rx="6" fill="var(--surface)" stroke="var(--border)" />
+      <rect x="220" y="190" width="160" height="66" rx="6" fill="var(--surface)" stroke="var(--border)" />
+      <rect x="420" y="190" width="160" height="66" rx="6" fill="var(--surface)" stroke="var(--border)" />
+      <text x="100" y="217">Gen 0</text>
+      <text x="100" y="242">nuevos</text>
+      <text x="300" y="217">Gen 1</text>
+      <text x="300" y="242">sobrevivientes</text>
+      <text x="500" y="217">Gen 2</text>
+      <text x="500" y="242">antiguos</text>
+      <path d="M180 223L216 223" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l7-flecha)" />
+      <path d="M380 223L416 223" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#f1-l7-flecha)" />
+    </g>
+  </svg>
+</LessonBody>
