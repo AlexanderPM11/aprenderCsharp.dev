@@ -48,7 +48,11 @@ input[type='checkbox'], input[type='radio'] { width: auto; margin-right: .5rem; 
 .sidebar [aria-current='page'] { font-weight: 700; }
 .menu-button { display: none; }
 
-main { width: 100%; max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+main { width: 100%; min-width: 0; max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; overflow-wrap: anywhere; }
+fieldset { min-width: 0; }
+/* Las tablas anchas se desplazan dentro de su caja, no toda la página. */
+main table { display: block; overflow-x: auto; overflow-wrap: normal; }
+pre { overflow-wrap: normal; }
 footer { border-top: 1px solid var(--border); padding: 1.5rem; display: flex; flex-wrap: wrap; gap: 1.25rem; justify-content: center; }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem 1.25rem; margin: 1.25rem 0; }
