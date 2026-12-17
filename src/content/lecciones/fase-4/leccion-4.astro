@@ -72,11 +72,6 @@ builder.Services.AddSingleton<IReloj, Reloj>();`;
   code={code}
   output={'Calculando...\nCosto: 20'}
   warning="No metas patrones antes de tener el problema. Una clase simple es mejor que cinco clases 'por si algún día hacen falta'. Primero escribe lo sencillo y aplica el patrón cuando el dolor aparezca."
-  quiz={[
-    { q: 'Una librería externa tiene métodos que no encajan con tu interfaz y no puedes modificarla. ¿Qué usas?', options: ['Observer', 'Singleton', 'Adapter'], answer: 2, why: 'Adapter hace de traductor entre lo que tu código espera y lo que la librería ofrece.' },
-    { q: 'Quieres añadir registro de tiempos a un servicio sin cambiar su código. ¿Qué patrón encaja?', options: ['Decorator', 'Factory', 'Adapter'], answer: 0, why: 'Decorator envuelve al objeto, mantiene la misma interfaz y añade comportamiento.' },
-    { q: '¿Cuál es un riesgo de un Singleton con datos que cambian?', options: ['Se crea un objeto nuevo en cada petición', 'Varias peticiones lo usan a la vez y pueden estropear los datos', 'No se puede usar en C#'], answer: 1, why: 'Hay un solo objeto compartido. Si varias tareas lo modifican al mismo tiempo, necesita protección.' },
-  ]}
 >
   <p>Antes, dos palabras. Una <strong>clase</strong> es un molde para crear <strong>objetos</strong>. Una <strong>interfaz</strong> es una lista de cosas que una clase promete saber hacer.</p>
   <table>

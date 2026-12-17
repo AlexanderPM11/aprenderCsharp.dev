@@ -61,30 +61,6 @@ EXEC PedidosDeCliente @ClienteId = 1;`;
   code={code}
   output={output}
   warning="No pongas un índice en cada columna. Cada índice ocupa espacio y hay que actualizarlo en cada INSERT, UPDATE o DELETE. Crea los que tus consultas reales necesiten y compruébalo en el plan de ejecución."
-  quiz={[
-    {
-      q: 'Quieres ver todos los clientes, también los que no tienen pedidos. ¿Qué usas, con Clientes a la izquierda?',
-      options: ['INNER JOIN', 'LEFT JOIN', 'Un índice clustered'],
-      answer: 1,
-      why: 'LEFT JOIN conserva todas las filas de la tabla izquierda y pone NULL donde no hay pareja. INNER JOIN las descartaría.',
-    },
-    {
-      q: '¿Cuántos índices clustered puede tener una tabla?',
-      options: ['Todos los que quieras', 'Uno por cada columna', 'Como máximo uno'],
-      answer: 2,
-      why: 'El índice clustered es la propia tabla ordenada, y unas filas solo pueden estar ordenadas de una forma.',
-    },
-    {
-      q: '¿Qué ayuda a evitar deadlocks?',
-      options: [
-        'Que todas las operaciones modifiquen las tablas en el mismo orden y con transacciones cortas',
-        'Usar siempre el nivel de aislamiento más estricto',
-        'Alargar las transacciones para que nadie interrumpa',
-      ],
-      answer: 0,
-      why: 'Con el mismo orden, una operación espera a la otra en lugar de cruzarse. Las transacciones cortas retienen los bloqueos menos tiempo.',
-    },
-  ]}
 >
   <p>Este tema es amplio. Por eso está dividido en dos partes.</p>
 

@@ -54,11 +54,6 @@ const probar = String.raw`curl.exe -X POST http://localhost:5000/pedidos/7/envia
   definition="SignalR es una librería de ASP.NET Core que mantiene conexiones abiertas para que el servidor envíe mensajes a los clientes en el momento en que ocurren."
   code={code}
   warning="No dejes que cualquiera se una a cualquier grupo. En el ejemplo, alguien podría seguir un pedido ajeno. Exige inicio de sesión con [Authorize] y comprueba dentro de Seguir que el pedido pertenece a esa persona."
-  quiz={[
-    { q: '¿Qué ventaja da SignalR frente a preguntar cada pocos segundos?', options: ['No necesita servidor', 'El servidor avisa en cuanto hay algo nuevo, sin peticiones inútiles', 'Guarda los mensajes para siempre'], answer: 1, why: 'La conexión queda abierta y el aviso sale cuando ocurre el cambio.' },
-    { q: 'Un cliente estaba desconectado cuando se envió un aviso. ¿Qué pasa?', options: ['SignalR no lo guarda: la aplicación debe volver a consultar el estado actual', 'Llega automáticamente al reconectar', 'El servidor se detiene'], answer: 0, why: 'SignalR no almacena mensajes. Tras reconectar conviene pedir los datos actuales.' },
-    { q: '¿Qué es un grupo en SignalR?', options: ['Una tabla de la base de datos', 'Un tipo de usuario administrador', 'Un conjunto de conexiones a las que se puede enviar el mismo mensaje'], answer: 2, why: 'Los grupos permiten avisar solo a las conexiones interesadas.' },
-  ]}
 >
   <h3>El problema</h3>
   <p>En la web normal, el <strong>cliente</strong> (tu navegador) pregunta y el <strong>servidor</strong> (el programa que atiende) responde. El servidor no habla primero.</p>

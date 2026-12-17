@@ -48,26 +48,6 @@ const probar = `dotnet user-jwts create --role admin`;
   definition="La seguridad de una API consiste en comprobar quién llama, decidir qué puede hacer y limitar los abusos, usando mecanismos estándar en lugar de inventos propios."
   code={code}
   warning="Creer que CORS protege tu API. CORS solo lo aplica el navegador. Otro programa puede llamar a tu API sin hacerle caso. La protección real es la autenticación y la autorización."
-  quiz={[
-    {
-      q: 'Un usuario inició sesión, pero intenta ver un informe que es solo para administradores. ¿Qué falla y qué código recibe?',
-      options: ['La autenticación: 401', 'La autorización: 403', 'El límite de peticiones: 429'],
-      answer: 1,
-      why: 'Ya se sabe quién es (está autenticado), pero no tiene permiso. Eso es 403. El 401 indica que no se pudo comprobar quién es.',
-    },
-    {
-      q: '¿Qué es cierto sobre el contenido de un JWT firmado?',
-      options: ['Está cifrado y nadie puede leerlo', 'El cliente puede cambiarlo sin problema', 'Cualquiera que lo tenga puede leerlo, pero no modificarlo sin romper la firma'],
-      answer: 2,
-      why: 'La firma detecta cambios, no oculta datos. Por eso no se guardan secretos dentro.',
-    },
-    {
-      q: '¿Para qué sirve OIDC (OpenID Connect)?',
-      options: ['Para que la aplicación sepa quién es el usuario que inició sesión, sobre OAuth 2.0', 'Para limitar cuántas peticiones llegan', 'Para cifrar la base de datos'],
-      answer: 0,
-      why: 'OAuth 2.0 trata de dar permisos. OIDC añade la identidad, con un documento llamado ID token.',
-    },
-  ]}
 >
   <p>Este tema es largo. Lo dividimos en <strong>Parte 1</strong> (identidad y permisos) y <strong>Parte 2</strong> (proteger la API). Léelas en dos ratos.</p>
 

@@ -70,11 +70,6 @@ app.Run();`;
   definition="Optimizar el rendimiento es medir dónde un programa gasta tiempo o memoria y reducirlo sin cambiar lo que hace."
   code={code}
   warning="No midas en modo Debug ni con un reloj puesto a mano una sola vez: el resultado engaña. Usa modo Release y BenchmarkDotNet, y no optimices código que la medición no señala como lento."
-  quiz={[
-    { q: '¿En qué modo se ejecuta un benchmark?', options: ['Debug', 'Release', 'Da igual'], answer: 1, why: 'Release activa las optimizaciones del compilador, que son las que tendrá tu programa publicado.' },
-    { q: 'Tu API es lenta y no sabes en qué parte. ¿Qué haces primero?', options: ['Profiling para encontrar dónde se va el tiempo', 'Reescribir todo', 'Cambiar cada + por StringBuilder'], answer: 0, why: 'Sin medir no sabes qué arreglar. El profiling señala la parte que de verdad pesa.' },
-    { q: '¿Qué gana la compresión de respuestas?', options: ['La base de datos responde antes', 'El código se compila antes', 'Se envían menos bytes por la red, a cambio de algo de trabajo del procesador'], answer: 2, why: 'El servidor gasta un poco de CPU en comprimir para que viaje menos información.' },
-  ]}
 >
   <p>El <strong>rendimiento</strong> es cuánto tiempo y memoria gasta un programa para hacer su trabajo.</p>
   <p>Dos palabras para el ejemplo. Un <strong>método</strong> es un bloque de código con nombre. Un <strong>bucle</strong> (como <code>for</code>) repite instrucciones varias veces.</p>

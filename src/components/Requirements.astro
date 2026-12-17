@@ -1,0 +1,64 @@
+---
+// Evaluación y ejercicio obligatorios de la lección, y el botón para completarla.
+// El bloqueo real está en el servidor; aquí solo se muestra.
+const { lesson } = Astro.props;
+---
+<section class="card requirements" data-lesson-gate={lesson.id}>
+  <h2>Para completar esta lección</h2>
+  <p data-gate-login hidden><a data-login href="/cuenta">Inicia sesión o crea tu cuenta</a> para hacer la evaluación y guardar tu avance.</p>
+  <ul class="checklist">
+    <li data-requirement="quiz"><span data-mark aria-hidden="true">○</span> Aprobar la evaluación: 4 de 5 preguntas. <span class="exam-state" data-state>Pendiente</span></li>
+    <li data-requirement="exercise"><span data-mark aria-hidden="true">○</span> Resolver el ejercicio práctico. <span class="exam-state" data-state>Pendiente</span></li>
+  </ul>
+  <div class="actions">
+    <button type="button" data-start="quiz" disabled>Hacer la evaluación</button>
+    <button type="button" data-start="exercise" disabled>Hacer el ejercicio</button>
+  </div>
+  <div data-assessment></div>
+  <p role="status" data-gate-message></p>
+  <button type="button" data-complete disabled>Marcar como completada</button>
+</section>
+<script>
+  import { onSession, setProgress, api, loginUrl } from '../scripts/session.js';
+  import { startAssessment } from '../scripts/assessment.js';
+
+  const gate = document.querySelector<HTMLElement>('[data-lesson-gate]')!;
+  const id = gate.dataset.lessonGate!;
+  const complete = gate.querySelector<HTMLButtonElement>('[data-complete]')!;
+  const message = gate.querySelector<HTMLElement>('[data-gate-message]')!;
+  const container = gate.querySelector<HTMLElement>('[data-assessment]')!;
+  const names: Record<string, string> = { quiz: 'aprobar la evaluación', exercise: 'resolver el ejercicio' };
+
+  gate.querySelectorAll<HTMLButtonElement>('[data-start]').forEach((button) =>
+    button.addEventListener('click', () => startAssessment(container, button.dataset.start!, id)));
+
+  onSession(({ user, progress, offline }: any) => {
+    gate.querySelector<HTMLElement>('[data-gate-login]')!.hidden = Boolean(user);
+    gate.querySelector<HTMLAnchorElement>('[data-login]')!.href = loginUrl();
+    const missing = ['quiz', 'exercise'].filter((kind) => !progress[kind].includes(id));
+    gate.querySelectorAll<HTMLElement>('[data-requirement]').forEach((row) => {
+      const done = !missing.includes(row.dataset.requirement!);
+      row.querySelector('[data-mark]')!.textContent = done ? '✓' : '○';
+      row.querySelector('[data-state]')!.textContent = done ? 'Hecho' : 'Pendiente';
+      row.classList.toggle('met', done);
+    });
+    gate.querySelectorAll<HTMLButtonElement>('[data-start]').forEach((button) => { button.disabled = !user; });
+    const finished = progress.lessons.includes(id);
+    complete.disabled = !user || finished || missing.length > 0;
+    complete.textContent = finished ? 'Lección completada ✓' : 'Marcar como completada';
+    if (offline) message.textContent = 'No hay conexión con el servidor.';
+    else if (finished) message.textContent = '';
+    else if (!user) message.textContent = 'Bloqueado: necesitas iniciar sesión.';
+    else message.textContent = missing.length
+      ? `Bloqueado. Te falta: ${missing.map((kind) => names[kind]).join(' y ')}.`
+      : 'Ya cumples los requisitos. Puedes marcarla como completada.';
+  });
+
+  complete.addEventListener('click', async () => {
+    try {
+      setProgress((await api('/api/complete', { lesson: id })).progress);
+    } catch (error: any) {
+      message.textContent = error.message;
+    }
+  });
+</script>

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { PHASES, LESSONS } from '../../data/course.js';
+import Requirements from '../../components/Requirements.astro';
 
 export function getStaticPaths() {
   return LESSONS.map((lesson) => ({
@@ -22,31 +23,10 @@ const next = LESSONS[position + 1];
   <p class="eyebrow">Fase {phase.number} · {phase.title} · Lección {lesson.number} de {phase.lessons.length}</p>
   <h1>{lesson.title}</h1>
   {Content ? <Content /> : <p class="card">Esta lección está en preparación.</p>}
-  <div class="actions">
-    <button type="button" data-complete={lesson.id} aria-pressed="false">Marcar como completada</button>
-    {lesson.number === phase.lessons.length && <a class="button secondary" href={phase.examPath}>Ir al examen de la fase</a>}
-  </div>
+  <Requirements lesson={lesson} />
+  {lesson.number === phase.lessons.length && <p><a class="button secondary" href={phase.examPath}>Ir al examen de la fase</a></p>}
   <nav class="actions" aria-label="Lección anterior y siguiente">
     {previous && <a class="button secondary" href={previous.path}>← Anterior</a>}
     {next && <a class="button secondary next" href={next.path}>Siguiente →</a>}
   </nav>
 </Base>
-<script>
-  import { store } from '../../lib/progress.js';
-  import { renderProgress } from '../../scripts/ui.js';
-
-  const button = document.querySelector('[data-complete]') as HTMLButtonElement;
-  const id = button.dataset.complete!;
-  const paint = () => {
-    const done = store.get().lessons.includes(id);
-    button.textContent = done ? 'Completada ✓ (desmarcar)' : 'Marcar como completada';
-    button.setAttribute('aria-pressed', String(done));
-  };
-  button.addEventListener('click', () => {
-    store.setLesson(id, !store.get().lessons.includes(id));
-    paint();
-    renderProgress();
-  });
-  addEventListener('pageshow', paint);
-  paint();
-</script>

@@ -63,26 +63,6 @@ if (dato is not null)                    // ¿tiene algo?
   code={code}
   output={output}
   warning="Activar los avisos de null no impide que un valor llegue vacío mientras el programa se ejecuta. Son avisos al escribir el código. Si un dato viene de fuera (un usuario, un archivo, internet), compruébalo tú. Y no calles el aviso con el signo ! sin estar seguro."
-  quiz={[
-    {
-      q: 'Tienes una class y escribes var b = a; y luego cambias un dato usando b. ¿Qué pasa con a?',
-      options: ['No cambia, porque b es una copia', 'También muestra el cambio', 'El programa no compila'],
-      answer: 1,
-      why: 'Una class es un tipo por referencia: a y b apuntan al mismo objeto, así que el cambio se ve desde los dos nombres.',
-    },
-    {
-      q: '¿Qué significa el signo ? en string? apodo?',
-      options: ['Que apodo puede estar vacío (null)', 'Que el texto es opcional de leer', 'Que apodo es un número'],
-      answer: 0,
-      why: 'El signo ? declara que la variable admite null. Así C# te avisa si la usas sin comprobarla.',
-    },
-    {
-      q: 'Quieres un tipo para guardar datos que se compare por su contenido. ¿Cuál es la opción más cómoda?',
-      options: ['Una class normal', 'Un texto', 'Un record'],
-      answer: 2,
-      why: 'Un record ya trae la comparación por contenido. Una class normal compara si es exactamente el mismo objeto.',
-    },
-  ]}
 >
   <p>Esta lección es larga, así que la dividimos en dos partes.</p>
 

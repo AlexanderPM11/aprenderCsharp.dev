@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import { service } from '../../server/app.js';
+import { COURSE_NAME } from '../../data/course.js';
+export const prerender = false;
+
+const certificate = service.verify(Astro.params.code ?? '');
+if (!certificate) Astro.response.status = 404;
+---
+<Base title="Verificación de certificado">
+  <h1>Verificación de certificado</h1>
+  {certificate ? (
+    <div class="card">
+      <h2>✓ Certificado válido</h2>
+      <p><strong>{certificate.name}</strong> completó el curso <strong>{COURSE_NAME}</strong>.</p>
+      <p>Fecha: {new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(certificate.issuedAt)}</p>
+      <p>Identificador: {certificate.code}</p>
+    </div>
+  ) : (
+    <p class="card warning">No existe ningún certificado con ese identificador.</p>
+  )}
+  <p><a href="/verificar">Verificar otro</a></p>
+</Base>

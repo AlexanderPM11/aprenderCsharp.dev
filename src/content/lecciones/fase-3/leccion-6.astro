@@ -56,34 +56,6 @@ Console.WriteLine(respuesta.RequestCharge); // costo en RU`;
   code={code}
   output={output}
   warning="Que una base de documentos no exija un esquema no significa que no haya estructura. Tu código espera ciertos campos. Si guardas formas distintas sin control, fallará al leer datos antiguos. Valida lo que guardas y planifica los cambios."
-  quiz={[
-    {
-      q: '¿Qué guarda MongoDB?',
-      options: ['Filas en tablas con columnas fijas', 'Documentos agrupados en colecciones', 'Solo archivos de imágenes'],
-      answer: 1,
-      why: 'MongoDB guarda documentos, con campos y listas anidadas, dentro de colecciones.',
-    },
-    {
-      q: 'Un sistema bancario mueve dinero entre cuentas, con muchas relaciones y reportes. ¿Qué eliges primero?',
-      options: [
-        'Una base relacional como SQL Server',
-        'Una caché en memoria como único almacén',
-        'Un archivo de texto',
-      ],
-      answer: 0,
-      why: 'Las transacciones, las reglas entre tablas y las consultas variadas son el punto fuerte de las bases relacionales.',
-    },
-    {
-      q: '¿Por qué importa tanto la clave de partición en Cosmos DB?',
-      options: [
-        'Es la contraseña de la base de datos',
-        'Define el color del documento',
-        'Decide cómo se reparten los datos y cuánto cuesta consultarlos',
-      ],
-      answer: 2,
-      why: 'Las consultas que indican la clave de partición van a un solo grupo de datos. Las que no, pueden recorrer varios y cuestan más.',
-    },
-  ]}
 >
   <p>Una <strong>base de datos relacional</strong>, como SQL Server, guarda tablas con columnas definidas. Se le pregunta con el lenguaje <strong>SQL</strong>. El conjunto de tablas y columnas se llama <strong>esquema</strong>.</p>
   <p><strong>NoSQL</strong> agrupa las bases que trabajan de otra forma. Se suele leer como "no solo SQL".</p>

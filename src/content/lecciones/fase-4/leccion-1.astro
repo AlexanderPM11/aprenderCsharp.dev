@@ -43,11 +43,6 @@ Tienda.Api             (depende de Application e Infrastructure)`;
   code={code}
   output={'Pedido guardado\nRechazado: total no válido'}
   warning="No pongas en Domain nada de bases de datos ni de web, por ejemplo código de Entity Framework (para bases de datos) o de ASP.NET Core (para la web). Si el centro depende de la tecnología, las capas solo son carpetas con nombres bonitos."
-  quiz={[
-    { q: '¿Qué capa contiene las reglas del negocio y no depende de ninguna otra?', options: ['API', 'Domain', 'Infrastructure', 'Application'], answer: 1, why: 'Domain es el centro. Las demás capas dependen de ella y ella no depende de nadie.' },
-    { q: 'En la arquitectura hexagonal, ¿qué es un puerto?', options: ['Un número de red', 'La base de datos', 'Una interfaz que dice lo que el centro necesita o ofrece'], answer: 2, why: 'El puerto es un contrato. Un adaptador es la pieza concreta que lo cumple.' },
-    { q: 'Tienes una aplicación pequeña que solo guarda y muestra una lista. ¿Qué conviene?', options: ['Una estructura simple, sin cuatro capas', 'Cuatro proyectos separados desde el primer día', 'Poner todas las reglas en la base de datos'], answer: 0, why: 'Las capas tienen un coste: más archivos y más pasos. Valen la pena cuando hay reglas de negocio que proteger.' },
-  ]}
 >
   <h3>El problema</h3>
   <p>Imagina que las reglas de tu tienda están mezcladas con la pantalla y con la base de datos. Cambiar una cosa rompe las otras. Probar una regla obliga a encender todo.</p>

@@ -82,26 +82,6 @@ var texto2 = await LeerAsync("datos.txt");`;
   code={code}
   output={output}
   warning="No escribas métodos async void, salvo para manejar eventos de una interfaz visual o similar. Quien los llama no puede esperarlos ni atrapar sus errores, y un fallo puede cerrar el programa. Devuelve Task."
-  quiz={[
-    {
-      q: '¿Qué hace await ante una tarea que aún no termina?',
-      options: ['Detiene la computadora hasta que termine', 'Libera el hilo y continúa el método cuando la tarea acabe', 'Cancela la tarea'],
-      answer: 1,
-      why: 'El método se pausa y el hilo queda libre para hacer otras cosas. Al terminar la tarea, el método sigue donde iba.',
-    },
-    {
-      q: '¿Qué pasa al usar un CancellationToken?',
-      options: ['Apaga a la fuerza cualquier código en ejecución', 'Borra el resultado de la tarea', 'Pide detenerse, y el código debe revisar la señal y obedecer'],
-      answer: 2,
-      why: 'La cancelación es cooperativa: es un aviso. Solo funciona si el código pasa el token o lo revisa.',
-    },
-    {
-      q: '¿Por qué conviene await en lugar de .Result?',
-      options: ['Porque no bloquea el hilo y evita posibles bloqueos mutuos', 'Porque .Result no existe en C#', 'Porque await hace que la operación tarde menos'],
-      answer: 0,
-      why: '.Result deja el hilo detenido esperando. await lo libera. La operación en sí tarda lo mismo.',
-    },
-  ]}
 >
   <p>Algunas cosas tardan: leer un archivo, pedir datos por internet o consultar una base de datos (un almacén permanente de datos).</p>
   <p>Un <strong>hilo</strong> (en inglés, <em>thread</em>) es un trabajador que ejecuta las instrucciones de tu programa, una tras otra. Hay un número limitado de ellos.</p>

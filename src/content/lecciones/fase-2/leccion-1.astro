@@ -52,26 +52,6 @@ app.MapControllers();              // 8. los endpoints`;
   code={code}
   output={output}
   warning="Poner los middleware en el orden equivocado. Si UseAuthorization va antes de UseAuthentication, el programa intenta decidir qué puedes hacer sin saber todavía quién eres, y rechaza a usuarios que sí tenían permiso."
-  quiz={[
-    {
-      q: 'Tienes el middleware A registrado antes que el B. ¿En qué orden se ejecutan?',
-      options: ['A entra, A sale, B entra, B sale', 'A entra, B entra, B sale, A sale', 'B entra, A entra, A sale, B sale'],
-      answer: 1,
-      why: 'La petición entra en el orden de registro y la respuesta vuelve en el orden contrario, como capas de una cebolla.',
-    },
-    {
-      q: '¿Qué pasa si un middleware no llama a next?',
-      options: ['La petición se detiene ahí y los pasos siguientes no se ejecutan', 'El programa se cierra', 'El siguiente paso se ejecuta igualmente'],
-      answer: 0,
-      why: 'Llamar a next es lo que pasa la petición adelante. Sin esa llamada, el middleware responde él mismo. A esto se le llama cortocircuito.',
-    },
-    {
-      q: '¿Cuándo conviene un filtro en lugar de un middleware?',
-      options: ['Cuando la lógica debe aplicarse a todos los archivos', 'Cuando quieres arrancar el servidor', 'Cuando la lógica es solo para algunos endpoints y necesita ver sus parámetros'],
-      answer: 2,
-      why: 'El filtro está pegado al endpoint: conoce sus parámetros ya convertidos y su resultado.',
-    },
-  ]}
 >
   <p>Este tema tiene bastante teoría. Lo dividimos en <strong>Parte 1</strong> (el recorrido) y <strong>Parte 2</strong> (los filtros).</p>
 

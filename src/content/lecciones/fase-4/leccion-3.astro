@@ -53,11 +53,6 @@ await db.SaveChangesAsync(ct);     // Unit of Work: todo o nada`;
   code={code}
   output="1 producto: Teclado"
   warning="No crees un repositorio genérico, un handler y varias clases para una pantalla que solo lee una tabla. Cada capa extra debe resolver un problema real. Además, MediatR tiene licencia comercial desde su versión 13: revisa sus condiciones antes de actualizar."
-  quiz={[
-    { q: '¿Cuál de estas es una consulta (query) en CQRS?', options: ['Cancelar un pedido', 'Ver la lista de pedidos de un cliente', 'Cambiar la dirección de envío'], answer: 1, why: 'Una consulta solo lee y no modifica nada. Las otras dos cambian datos.' },
-    { q: '¿Qué hace MediatR cuando llamas a Send?', options: ['Busca el manejador registrado para esa petición y lo ejecuta', 'Envía el mensaje a otro servidor', 'Guarda automáticamente en la base de datos'], answer: 0, why: 'MediatR trabaja dentro de tu propio programa: conecta cada petición con su manejador.' },
-    { q: '¿Cuál es una crítica común al usar un Repository sobre Entity Framework Core?', options: ['Impide hacer pruebas', 'Obliga a usar MongoDB', 'Repite algo que DbContext y DbSet ya ofrecen'], answer: 2, why: 'DbSet ya se parece a un repositorio y SaveChanges ya es una unidad de trabajo. Una capa más puede no aportar nada.' },
-  ]}
 >
   <h3>Parte 1: CQRS y MediatR</h3>
   <p><strong>CQRS</strong> viene del inglés "separación de responsabilidades entre comandos y consultas". Un <strong>comando</strong> pide un cambio: crear, pagar, cancelar. Una <strong>consulta</strong> (query) solo pregunta y no cambia nada.</p>

@@ -55,26 +55,6 @@ Console.WriteLine(lector.ReadLine());`;
   code={code}
   output={output}
   warning="El recolector de basura libera memoria, pero no sabe cuándo quieres cerrar un archivo o una conexión. Si olvidas using, el archivo puede quedar ocupado o las conexiones pueden agotarse."
-  quiz={[
-    {
-      q: '¿Dónde vive un objeto creado con new a partir de una class?',
-      options: ['En el heap', 'Solo en el stack', 'En el disco duro'],
-      answer: 0,
-      why: 'Los objetos de las clases se guardan en el heap. La variable local solo guarda la referencia que apunta a ellos.',
-    },
-    {
-      q: '¿Qué objetos revisa con más frecuencia el recolector de basura?',
-      options: ['Los más antiguos, de la generación 2', 'Todos por igual, siempre', 'Los recién creados, de la generación 0'],
-      answer: 2,
-      why: 'La mayoría de los objetos dejan de usarse pronto, así que revisar los nuevos recupera mucha memoria con poco trabajo.',
-    },
-    {
-      q: '¿Qué hace using con un objeto IDisposable?',
-      options: ['Borra el objeto de la memoria al instante', 'Llama a Dispose() al salir del bloque, incluso si hubo un error', 'Impide que ocurran errores'],
-      answer: 1,
-      why: 'using garantiza la llamada a Dispose, que libera el recurso. La memoria la recupera después el recolector.',
-    },
-  ]}
 >
   <p>La <strong>memoria</strong> (RAM) es el espacio donde un programa guarda sus datos mientras está funcionando. Es limitada.</p>
   <p>Recuerda: un <strong>objeto</strong> es un dato creado a partir de un molde llamado <strong>clase</strong>. Una <strong>referencia</strong> es la dirección donde está ese objeto.</p>

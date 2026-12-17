@@ -49,11 +49,6 @@ ALTER ROLE db_datawriter ADD MEMBER [mi-tienda-api];  -- escribir`;
   definition="Azure es la nube de Microsoft, donde alquilas por internet computadoras y servicios ya administrados y pagas según lo que usas."
   code={code}
   warning="La nube cobra mientras los recursos existan, aunque nadie los use. Antes de practicar, crea una alerta de presupuesto (avisa, pero no detiene el gasto) y borra el grupo de recursos cuando termines."
-  quiz={[
-    { q: '¿Dónde guardarías las fotos que suben los usuarios?', options: ['En Key Vault', 'En Blob Storage', 'En Application Insights'], answer: 1, why: 'Blob Storage está hecho para archivos. Key Vault guarda secretos y Application Insights guarda información de funcionamiento.' },
-    { q: '¿Qué es una identidad administrada?', options: ['Una identidad que Azure da a tu aplicación para entrar en otros servicios sin contraseña', 'La contraseña del administrador escrita en appsettings', 'El nombre de usuario de cada cliente'], answer: 0, why: 'Azure se encarga de las credenciales. Tú solo decides qué permisos tiene esa identidad.' },
-    { q: 'La aplicación funciona lenta a veces. ¿Qué servicio te ayuda a ver por qué?', options: ['Blob Storage', 'Key Vault', 'Application Insights'], answer: 2, why: 'Application Insights registra cuánto tarda cada petición y cada llamada a la base de datos, además de los errores.' },
-  ]}
 >
   <h3>Palabras que necesitas</h3>
   <ul>

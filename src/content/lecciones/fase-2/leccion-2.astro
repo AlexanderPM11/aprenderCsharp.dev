@@ -75,26 +75,6 @@ const arreglo = String.raw`class Limpiador(IServiceScopeFactory fabrica) // es S
   code={code}
   output={output}
   warning="Guardar un servicio Scoped dentro de un Singleton. El objeto corto queda atrapado y se comparte entre todas las peticiones, con datos viejos o mezclados entre usuarios."
-  quiz={[
-    {
-      q: '¿Qué vida de servicio crea un objeto nuevo por cada petición web y lo comparte dentro de ella?',
-      options: ['Singleton', 'Transient', 'Scoped'],
-      answer: 2,
-      why: 'Scoped significa un objeto por ámbito, y en ASP.NET Core cada petición tiene su propio ámbito.',
-    },
-    {
-      q: '¿Qué es una captive dependency?',
-      options: ['Un servicio de vida larga que retiene a otro de vida corta', 'Un servicio que nadie ha registrado', 'Dos servicios con el mismo nombre'],
-      answer: 0,
-      why: 'El de vida larga solo recibe sus piezas una vez, así que la pieza corta vive tanto como él.',
-    },
-    {
-      q: '¿Qué ventaja da pedir una interfaz en el constructor?',
-      options: ['El programa ocupa menos memoria', 'Puedes cambiar la implementación, por ejemplo en las pruebas, sin tocar la clase', 'Ya no hace falta registrar nada'],
-      answer: 1,
-      why: 'La clase solo depende del contrato. Quién lo cumple se decide en el registro.',
-    },
-  ]}
 >
   <h3>Qué es una dependencia</h3>
   <p>Una <strong>clase</strong> es un molde para crear objetos. Un <strong>objeto</strong> agrupa datos y acciones.</p>

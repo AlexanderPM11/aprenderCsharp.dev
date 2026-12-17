@@ -73,11 +73,6 @@ docker compose down -v         # apaga y BORRA los datos`;
   definition="Un multi-stage build es un Dockerfile con varias etapas, en el que la imagen final copia solo los archivos que necesita de las etapas anteriores."
   code={code}
   warning="Nunca escribas contraseñas dentro del Dockerfile ni las copies a la imagen: cualquiera que tenga la imagen puede leerlas. Entrégalas al encender el contenedor, con variables de entorno o un almacén de secretos."
-  quiz={[
-    { q: '¿Para qué sirve usar dos etapas?', options: ['Para tener dos aplicaciones encendidas', 'Para que la imagen final no lleve el SDK ni el código fuente', 'Para compilar el doble de rápido siempre'], answer: 1, why: 'La imagen final solo copia el programa ya publicado. Queda más pequeña y con menos cosas que atacar.' },
-    { q: '¿Por qué se copia primero el archivo .csproj y se hace restore?', options: ['Para que Docker reutilice esa capa mientras las dependencias no cambien', 'Porque C# no compila sin ese orden', 'Para que la imagen quede cifrada'], answer: 0, why: 'Si solo cambias código, Docker aprovecha lo guardado y no vuelve a descargar las librerías.' },
-    { q: 'Dentro de compose, ¿qué dirección usa la API para llegar a la base de datos del servicio db?', options: ['localhost', 'La dirección IP de tu PC', 'db'], answer: 2, why: 'Compose crea una red donde cada servicio se encuentra por su nombre. localhost sería el propio contenedor de la API.' },
-  ]}
 >
   <h3>Lo básico</h3>
   <p><strong>Docker</strong> empaqueta tu programa con todo lo que necesita. Así funciona igual en tu PC y en un servidor. Un servidor es una computadora que atiende a otras.</p>

@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Verificar certificado">
+  <h1>Verificar un certificado</h1>
+  <form data-verify-form>
+    <p><label>Identificador de validación<input name="code" placeholder="CS-XXXX-XXXX-XXXX" required /></label></p>
+    <button type="submit">Verificar</button>
+  </form>
+</Base>
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-verify-form]')!;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    location.href = `/verificar/${encodeURIComponent(String(new FormData(form).get('code')).trim())}`;
+  });
+</script>

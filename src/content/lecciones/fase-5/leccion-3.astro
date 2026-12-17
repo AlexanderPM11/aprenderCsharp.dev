@@ -83,11 +83,6 @@ dotnet list package --vulnerable              # librerías con fallos conocidos`
   definition="CI/CD es la práctica de compilar, probar y publicar el software de forma automática cada vez que cambia el código."
   code={code}
   warning="No escribas claves ni contraseñas en el archivo del flujo: queda guardado en el historial para siempre. Usa los secretos de GitHub y, para Azure, inicio de sesión con OIDC (identidad temporal, sin contraseña guardada)."
-  quiz={[
-    { q: '¿Qué hace needs: build en el segundo job?', options: ['Instala .NET', 'Espera a que el job build termine bien antes de empezar', 'Ejecuta los dos jobs a la vez'], answer: 1, why: 'Sin needs, los jobs se ejecutan en paralelo. Con needs, si build falla no se publica nada.' },
-    { q: '¿Cuál es la diferencia entre entrega continua y despliegue continuo?', options: ['No hay ninguna', 'En la entrega continua no se ejecutan pruebas', 'En la entrega continua una persona aprueba la publicación; en el despliegue continuo es automática'], answer: 2, why: 'En ambos el programa queda listo para publicarse. Cambia quién da el último paso.' },
-    { q: '¿Qué pasa si dotnet test falla en el flujo?', options: ['El job se detiene y queda marcado en rojo', 'Se publica igualmente', 'GitHub corrige el código'], answer: 0, why: 'Cuando un comando termina con error, los pasos siguientes no se ejecutan.' },
-  ]}
 >
   <h3>Las palabras básicas</h3>
   <p><strong>Compilar</strong> es traducir tu código a un programa que la máquina puede ejecutar. Un <strong>repositorio</strong> es la carpeta de tu proyecto con toda su historia. Una <strong>rama</strong> es una línea de trabajo dentro de él; la oficial suele llamarse <code>main</code>.</p>

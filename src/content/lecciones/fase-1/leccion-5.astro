@@ -77,26 +77,6 @@ class Caja<T>(T contenido)
   code={code}
   output={output}
   warning="Si te suscribes a un evento de un objeto que vive mucho tiempo y nunca te das de baja con -=, ese objeto seguirá guardando tu referencia y la memoria no se libera. Date de baja cuando ya no necesites los avisos."
-  quiz={[
-    {
-      q: '¿Qué describe Func<int, string>?',
-      options: ['Una función que recibe un texto y devuelve un número', 'Una función que recibe dos valores y no devuelve nada', 'Una función que recibe un número y devuelve un texto'],
-      answer: 2,
-      why: 'En Func, el último tipo es el resultado. Los anteriores son los datos que recibe.',
-    },
-    {
-      q: 'Desde fuera de una clase, ¿qué puedes hacer con un evento suyo?',
-      options: ['Suscribirte con += o darte de baja con -=', 'Dispararlo cuando quieras', 'Borrar a todos los suscriptores'],
-      answer: 0,
-      why: 'La palabra event protege el delegado: solo la clase que lo declara puede dispararlo o reemplazarlo.',
-    },
-    {
-      q: '¿Para qué sirve where T : IComparable<T>?',
-      options: ['Para que T sea siempre un número', 'Para exigir que los valores de tipo T se puedan comparar', 'Para que el método sea más corto', 'Para filtrar una lista'],
-      answer: 1,
-      why: 'La restricción limita qué tipos se aceptan y permite usar CompareTo dentro del método.',
-    },
-  ]}
 >
   <p>Un <strong>método</strong> o <strong>función</strong> es un bloque de instrucciones con nombre. Recibe datos, llamados <strong>parámetros</strong>, y puede devolver un resultado.</p>
   <p>Recuerda también que una <strong>clase</strong> es un molde y un <strong>objeto</strong> es cada cosa creada con ese molde.</p>

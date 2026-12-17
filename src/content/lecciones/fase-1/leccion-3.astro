@@ -135,26 +135,6 @@ class Registro(IRepositorioDeClientes repositorio)    // regla importante
   code={code}
   output={output}
   warning="No apliques los cinco principios a todo desde el primer día. Crear una interfaz para cada clase «por si acaso» llena el proyecto de archivos sin beneficio. Espera a tener una razón real para cambiar."
-  quiz={[
-    {
-      q: 'Una clase calcula sueldos, genera un PDF y envía correos. ¿Qué principio rompe claramente?',
-      options: ['Responsabilidad única (S)', 'Sustitución de Liskov (L)', 'Segregación de interfaces (I)'],
-      answer: 0,
-      why: 'Tiene tres motivos distintos para cambiar: las reglas de sueldo, el formato del PDF y el envío de correos.',
-    },
-    {
-      q: 'Una clase hija lanza un error en un método que el padre prometía que funcionaba. ¿Qué principio se rompe?',
-      options: ['Abierto/cerrado (O)', 'Inversión de dependencias (D)', 'Sustitución de Liskov (L)'],
-      answer: 2,
-      why: 'El principio L dice que donde se usa el padre debe poder usarse el hijo sin sorpresas.',
-    },
-    {
-      q: '¿Cuándo es razonable no aplicar un principio SOLID?',
-      options: ['Nunca, son leyes del lenguaje', 'En un programa pequeño y de un solo uso, donde añadiría más complicación que ayuda', 'Siempre que haya prisa, sin pensar en el futuro', 'Solo si el programa no compila'],
-      answer: 1,
-      why: 'Son guías para facilitar cambios. Si no habrá cambios, la complicación extra no compensa.',
-    },
-  ]}
 >
   <p><strong>SOLID</strong> son cinco consejos para escribir clases fáciles de cambiar. Cada letra es un consejo, con su nombre en inglés.</p>
   <p>Primero, tres palabras. Una <strong>clase</strong> es un molde para crear objetos. Un <strong>método</strong> es una acción de ese objeto. Una <strong>interfaz</strong> es un contrato: la lista de métodos que una clase promete tener.</p>

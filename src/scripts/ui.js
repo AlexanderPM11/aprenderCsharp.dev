@@ -1,11 +1,11 @@
 // Comportamiento común: tema, menú móvil, indicadores de progreso y botón "Copiar".
-import { store, percent, completedLessons, completedInPhase, isExamUnlocked, isExamPassed } from '../lib/progress.js';
+import { percent, completedLessons, completedInPhase, isExamUnlocked, isExamPassed, emptyState } from '../lib/progress.js';
+import { onSession, refresh } from './session.js';
 import { LESSONS } from '../data/course.js';
 
 const $$ = (selector) => document.querySelectorAll(selector);
 
-export function renderProgress() {
-  const state = store.get();
+function renderProgress(state) {
   const total = percent(state);
   $$('[data-progress-bar]').forEach((el) => { el.value = total; });
   $$('[data-progress-label]').forEach((el) => {
@@ -23,7 +23,6 @@ export function renderProgress() {
     if (score !== undefined) text = `${isExamPassed(state, number) ? 'Aprobado' : 'No aprobado'}: ${score}%`;
     el.textContent = `(${text})`;
   });
-  $$('[data-storage-warning]').forEach((el) => { el.hidden = store.persistent; });
 }
 
 const themeButton = document.querySelector('[data-theme-toggle]');
@@ -56,8 +55,11 @@ $$('[data-copy]').forEach((button) => button.addEventListener('click', async () 
   setTimeout(() => { button.textContent = 'Copiar'; }, 2000);
 }));
 
-// Al volver atrás o cambiar de pestaña, refleja lo guardado.
-const refresh = () => { store.reload(); renderProgress(); };
-addEventListener('pageshow', refresh);
-addEventListener('storage', refresh);
-renderProgress();
+onSession(({ user, progress }) => {
+  renderProgress(progress);
+  $$('[data-account]').forEach((el) => { el.textContent = user ? user.name.split(' ')[0] : 'Entrar'; });
+});
+renderProgress(emptyState());
+// Al volver atrás o a esta pestaña, pide de nuevo el estado al servidor.
+addEventListener('pageshow', (event) => { if (event.persisted) refresh(); });
+addEventListener('focus', () => refresh());

@@ -56,26 +56,6 @@ var lentos = todos.Where(c => c.Ciudad == "Santiago").ToList();`;
   code={code}
   output={output}
   warning="Recorrer dos veces la misma consulta la ejecuta dos veces. Si el resultado sale de una base de datos o cuesta mucho calcularlo, guárdalo una vez con ToList() y usa esa lista."
-  quiz={[
-    {
-      q: 'Necesitas saber muchas veces si un código ya fue usado, sin guardar nada más. ¿Qué colección conviene?',
-      options: ['List', 'HashSet', 'Un solo texto con todos los códigos'],
-      answer: 1,
-      why: 'HashSet encuentra un elemento en tiempo casi constante. List tendría que revisar uno por uno.',
-    },
-    {
-      q: 'Escribes var mayores = edades.Where(e => e > 17); ¿Cuándo se filtra?',
-      options: ['Al recorrer mayores o convertirla con ToList', 'En ese mismo instante', 'Solo al cerrar el programa', 'Nunca, falta un punto y coma'],
-      answer: 0,
-      why: 'LINQ usa ejecución diferida: la línea solo describe la consulta. Se ejecuta al pedir los resultados.',
-    },
-    {
-      q: 'Con una base de datos, ¿qué ventaja tiene filtrar sobre IQueryable?',
-      options: ['Ordena el código alfabéticamente', 'Evita escribir condiciones', 'El filtro lo hace la base de datos y solo llegan las filas necesarias'],
-      answer: 2,
-      why: 'Con IQueryable la condición se convierte en parte de la consulta que ejecuta la base de datos.',
-    },
-  ]}
 >
   <p>Una <strong>colección</strong> es un grupo de datos guardados juntos, como una lista de compras. Cada dato de la colección se llama <strong>elemento</strong>.</p>
   <p>La lección tiene dos partes: primero las colecciones y después las consultas.</p>

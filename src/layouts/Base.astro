@@ -33,6 +33,7 @@ const { title, wide = false, bare = false } = Astro.props;
       </a>
       <span class="status" data-progress-label>0%</span>
       <progress max="100" value="0" data-progress-bar aria-label="Progreso total del curso"></progress>
+      <a class="account" href="/cuenta" data-account>Entrar</a>
       <button type="button" class="icon-button" data-theme-toggle aria-label="Cambiar tema" title="Cambiar tema">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
@@ -46,7 +47,6 @@ const { title, wide = false, bare = false } = Astro.props;
     </header>
     {!bare && <Sidebar />}
     <main id="contenido" tabindex="-1" style={wide || bare ? 'max-width: none; padding: 0' : undefined}>
-      <p class="card warning" data-storage-warning hidden>Tu navegador no permite guardar. Puedes seguir el curso, pero el progreso se perderá al cambiar de página.</p>
       <slot />
     </main>
     {!bare && <footer>
@@ -55,6 +55,7 @@ const { title, wide = false, bare = false } = Astro.props;
       <a href="/reportar">Reportar un error</a>
       <a href="/proyectos">Proyectos</a>
       <a href="/progreso">Mi progreso</a>
+      <a href="/verificar">Verificar certificado</a>
     </footer>}
     <script>
       import '../scripts/ui.js';

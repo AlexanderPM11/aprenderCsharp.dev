@@ -1,29 +1,37 @@
 # Backend con C# y .NET, de cero a profesional
 
-Curso web en español, hecho con Astro. Requiere Node.js 22.23.4 o superior.
+Curso web en español, hecho con Astro. Requiere Node.js 22.23.4 o superior y, para el ejecutor de C#, el SDK de .NET 10.
 
 ```bash
 npm install
-npm run dev       # desarrollo, en http://localhost:4400
-npm run build     # genera el sitio estático en dist/
-npm run preview   # sirve dist/
-npm test          # pruebas del motor de progreso
-npm run check:links   # enlaces, rutas y orden (después de build)
-```
-
-## Ejecutor de C# en el navegador
-
-Las lecciones de C# sin paquetes externos tienen un editor para ejecutar el código. El compilador
-está en `playground/` (.NET, WebAssembly) y **no se guarda en git**. Genéralo una vez, con el SDK de
-.NET 10, antes de `npm run build`:
-
-```bash
-npm run build:playground   # crea public/playground/_framework (unos 33 MB; 9,6 MB con brotli)
+npm run build:playground   # una vez: compilador de C# para el navegador (unos 33 MB, no va a git)
 npm run build
+npm run preview            # http://localhost:4400
+npm test                   # después de build
+npm run check:links        # después de build
 ```
 
-Sin ese paso el curso funciona igual, pero "Ejecutar" avisa de que falta el compilador.
-Qué lecciones lo muestran: `src/data/runnable.js`. Al publicar, activa la compresión en el servidor.
+`npm run dev` sirve para desarrollar. En un servidor real: `npm run build` y `npm start`.
+
+## Cuentas, evaluaciones y certificado
+
+- Las páginas son estáticas. La API (`src/pages/api`), la verificación de certificados y las reglas
+  (`src/server`) se ejecutan en el servidor: **hace falta un hosting con Node**, no solo archivos.
+- Los datos viven en SQLite (`data/course.db`). Haz copias de ese archivo.
+- Una lección se completa al aprobar su evaluación (4 de 5) y resolver su ejercicio. El examen de fase
+  se abre con todas sus lecciones (aprobado: 70%). El certificado se emite solo al completar todo.
+- Las respuestas están en `src/server/bank/` y nunca se envían al navegador antes de aprobar.
+
+| Variable | Uso | Por defecto |
+| --- | --- | --- |
+| `DATABASE_PATH` | archivo de la base de datos | `data/course.db` |
+| `QUIZ_COOLDOWN_SECONDS` | espera tras un intento fallido | `30` |
+| `PORT`, `HOST` | dónde escucha `npm start` | Astro |
+
+Al publicar: usa HTTPS. Si hay un proxy delante, el límite de intentos de acceso ve la dirección del
+proxy y se comparte entre todos; limita también en el proxy.
+
+No hay recuperación de contraseña ni verificación de correo.
 
 ## Dónde va el contenido
 
@@ -31,7 +39,6 @@ Qué lecciones lo muestran: `src/data/runnable.js`. Al publicar, activa la compr
 | --- | --- |
 | Temario (títulos y orden) | `src/data/course.js` |
 | Lección | `src/content/lecciones/fase-N/leccion-M.astro`, usando `src/components/LessonBody.astro` |
-| Examen | `src/content/examenes/fase-N.js`: `export default [{ q, options, answer, why }]` |
+| Evaluaciones | `src/server/bank/fase-N.js` (formato en `odd/bank-guide.md`) |
 | Proyectos y glosario | `src/data/` |
-
-`answer` es la posición (desde 0) de la opción correcta.
+| Lecciones con ejemplo ejecutable | `src/data/runnable.js` |

@@ -42,11 +42,6 @@ git push --force-with-lease`;
   definition="Git es una herramienta que guarda la historia de los cambios de un proyecto y permite a varias personas trabajar en paralelo y juntar su trabajo."
   code={code}
   warning="No hagas rebase de una rama que otras personas también usan: cambia su historia y les rompe el trabajo. En tu propia rama, si tienes que subirla de nuevo, usa --force-with-lease en lugar de --force."
-  quiz={[
-    { q: '¿Qué hace git rebase origin/main en tu rama?', options: ['Borra la rama main', 'Vuelve a aplicar tus commits encima de la versión más nueva de main', 'Sube tu rama al servidor'], answer: 1, why: 'Rebase cambia la base de tu rama. La historia queda en línea recta, con commits nuevos equivalentes a los tuyos.' },
-    { q: '¿Cuál es la idea central de trunk-based?', options: ['Ramas muy cortas que se unen a la principal a menudo', 'Muchas ramas que viven meses', 'No usar ramas ni pruebas'], answer: 0, why: 'Integrar poco y seguido reduce los conflictos. Se apoya en pruebas automáticas.' },
-    { q: '¿Qué comentario de revisión es el más útil?', options: ['Esto está mal.', 'Yo lo haría todo distinto.', 'Si la lista viene vacía, aquí falla al dividir entre cero. ¿Validamos antes?'], answer: 2, why: 'Señala el problema concreto, explica la consecuencia y propone cómo seguir, sin atacar a la persona.' },
-  ]}
 >
   <h3>Lo básico</h3>
   <ul>

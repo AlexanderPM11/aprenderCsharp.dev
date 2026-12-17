@@ -47,26 +47,6 @@ const idempotente = String.raw`app.MapPost("/pagos", (Pago pago, HttpRequest pet
   definition="REST es un estilo para diseñar APIs en el que cada cosa tiene una dirección y se maneja con los verbos y códigos estándar de HTTP."
   code={code}
   warning="Responder 200 (todo bien) cuando algo falló, con el error escrito dentro. Los programas y las herramientas miran primero el código: creerán que la operación funcionó."
-  quiz={[
-    {
-      q: '¿Cuál de estos verbos NO es idempotente por definición?',
-      options: ['PUT', 'DELETE', 'POST'],
-      answer: 2,
-      why: 'Repetir un POST puede crear dos cosas. PUT y DELETE dejan el servidor igual aunque se repitan.',
-    },
-    {
-      q: 'Creas un recurso nuevo correctamente. ¿Qué código es el más adecuado?',
-      options: ['201 Created', '204 No Content', '404 Not Found'],
-      answer: 0,
-      why: '201 significa “creado”, y suele incluir la dirección de lo nuevo en la cabecera Location.',
-    },
-    {
-      q: '¿Para qué sirve paginar una lista?',
-      options: ['Para cifrar los datos', 'Para entregar los resultados por partes y no saturar al servidor ni al cliente', 'Para que la lista se ordene sola'],
-      answer: 1,
-      why: 'Devolver millones de filas de una vez consume memoria, red y tiempo.',
-    },
-  ]}
 >
   <h3>Qué es REST</h3>
   <p><strong>HTTP</strong> es el idioma con el que un <strong>cliente</strong> (quien pide) y un <strong>servidor</strong> (quien responde) se comunican.</p>

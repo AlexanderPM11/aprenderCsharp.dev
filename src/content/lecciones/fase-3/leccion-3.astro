@@ -56,34 +56,6 @@ var filas = await conexion.QueryAsync<VentaMensual>(
   code={code}
   output={output}
   warning="Nunca construyas el SQL pegando texto que escribió un usuario. Permite la inyección SQL: que alguien cuele órdenes para leer o borrar datos. Usa siempre parámetros como @nombre."
-  quiz={[
-    {
-      q: '¿Quién escribe el SQL cuando usas Dapper?',
-      options: ['Dapper lo genera a partir de tus clases', 'Lo escribes tú', 'SQL Server lo inventa al ejecutar'],
-      answer: 1,
-      why: 'Dapper solo envía tu SQL, agrega los parámetros y convierte el resultado en objetos.',
-    },
-    {
-      q: '¿Para qué sirve @Minimo en la consulta del ejemplo?',
-      options: [
-        'Es un parámetro: el valor viaja separado del texto SQL',
-        'Crea un índice sobre la columna',
-        'Obliga a devolver una sola fila',
-      ],
-      answer: 0,
-      why: 'Al viajar aparte, el valor se trata como dato y no como órdenes. Así se evita la inyección SQL.',
-    },
-    {
-      q: '¿Cuándo tiene más sentido usar Dapper?',
-      options: [
-        'En cualquier proyecto, porque EF Core siempre es lento',
-        'Para crear las tablas a partir de tus clases',
-        'En un reporte complejo que ya mediste y necesita un SQL afinado a mano',
-      ],
-      answer: 2,
-      why: 'Dapper brilla cuando necesitas controlar el SQL exacto. EF Core es suficientemente rápido para la mayoría de operaciones.',
-    },
-  ]}
 >
   <p>Una <strong>base de datos</strong> relacional guarda información en tablas. Se le habla con <strong>SQL</strong>; la versión de SQL Server se llama <strong>T-SQL</strong>.</p>
   <p><strong>Dapper</strong> es una librería (código ya hecho que añades a tu proyecto). Toma tu SQL, lo ejecuta y arma objetos con las filas que vuelven. A esta clase de herramienta se le llama <strong>micro-ORM</strong>.</p>

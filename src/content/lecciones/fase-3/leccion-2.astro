@@ -74,30 +74,6 @@ db.SaveChanges();`;
   code={code}
   output={output}
   warning="No uses carga perezosa (lazy loading) sin pensarlo: acceder a una propiedad dentro de un bucle puede lanzar una consulta en cada vuelta sin que lo veas. Revisa en los registros (los mensajes que escribe tu programa al trabajar) qué SQL genera tu código."
-  quiz={[
-    {
-      q: 'Vas a mostrar una lista de 500 productos sin modificarlos. ¿Qué conviene?',
-      options: ['AsNoTracking', 'Carga perezosa', 'Una migración', 'RowVersion'],
-      answer: 0,
-      why: 'Si no vas a guardar cambios, vigilar los objetos solo gasta memoria y tiempo. AsNoTracking lo evita.',
-    },
-    {
-      q: 'Lees 100 clientes y luego consultas los pedidos de cada uno en un bucle. ¿Cuántas consultas haces?',
-      options: ['1', '2', '101'],
-      answer: 2,
-      why: 'Es una consulta para los clientes y una más por cada uno de los 100. Ese es el problema N+1.',
-    },
-    {
-      q: '¿Qué pasa si la fila cambió desde que la leíste y tiene RowVersion?',
-      options: [
-        'Tu cambio pisa al otro sin avisar',
-        'SaveChanges lanza DbUpdateConcurrencyException',
-        'La fila queda bloqueada hasta que la cierres',
-      ],
-      answer: 1,
-      why: 'EF Core exige que la versión siga siendo la misma al actualizar. Si no coincide, no cambia ninguna fila y lanza esa excepción.',
-    },
-  ]}
 >
   <p>Este tema es amplio. Por eso está dividido en dos partes.</p>
 

@@ -37,11 +37,6 @@ public class Pedido(Guid id)
   code={code}
   output={'Total: 5, eventos: 1\nTrue'}
   warning="No crees clases que solo tengan datos con get y set públicos, mientras las reglas viven repartidas en otros sitios. Así cualquiera puede dejar un pedido en un estado imposible. Pon la regla dentro del objeto que la necesita."
-  quiz={[
-    { q: 'Dos objetos Dinero tienen el mismo monto y la misma moneda. ¿Cómo se consideran?', options: ['Distintos, porque son dos objetos', 'Iguales, porque un value object se compara por su contenido', 'Depende de cuál se creó primero'], answer: 1, why: 'Un value object no tiene identidad propia: solo importan sus valores. El tipo record de C# compara así.' },
-    { q: '¿Cómo se agrega una línea a un pedido que es un agregado?', options: ['Pidiéndoselo al pedido, que es la raíz', 'Modificando la lista de líneas desde fuera', 'Escribiendo la línea directamente en la base de datos'], answer: 0, why: 'La raíz controla todos los cambios y así puede comprobar las reglas del conjunto.' },
-    { q: '¿Cuál es un buen nombre para un evento de dominio?', options: ['ConfirmarPedido', 'PedidoManager', 'PedidoConfirmado'], answer: 2, why: 'Un evento cuenta algo que ya ocurrió, por eso se nombra en pasado.' },
-  ]}
 >
   <h3>Parte 1: las piezas</h3>
   <p><strong>DDD</strong> significa "diseño guiado por el dominio". El <strong>dominio</strong> es el tema que resuelve tu programa: ventas, bancos, hoteles. La idea es que el código use las mismas palabras que la gente del negocio.</p>

@@ -86,26 +86,6 @@ class Avion : IVolador
   code={code}
   output={output}
   warning="No uses herencia solo para ahorrarte copiar unas líneas. Si la frase «B es un A» suena falsa (un auto no es un motor), usa composición. Una mala herencia obliga al hijo a cargar con cosas que no necesita."
-  quiz={[
-    {
-      q: '¿Por qué declarar el saldo con private set?',
-      options: ['Para que el programa sea más rápido', 'Para que nadie fuera de la clase pueda leerlo', 'Para que solo la propia clase pueda cambiarlo, respetando sus reglas'],
-      answer: 2,
-      why: 'El saldo se puede leer desde fuera, pero solo cambia mediante métodos de la clase, que comprueban las reglas.',
-    },
-    {
-      q: 'Un pedido necesita enviar correos. ¿Qué diseño es mejor?',
-      options: ['Pedido hereda de EnviadorDeCorreo', 'Pedido tiene un enviador de correo y lo usa', 'EnviadorDeCorreo hereda de Pedido', 'Pedido no puede usar otra clase'],
-      answer: 1,
-      why: 'Un pedido no es un enviador de correo. Lo usa, así que corresponde composición.',
-    },
-    {
-      q: 'Un pato y un avión pueden volar, pero no tienen nada más en común. ¿Qué conviene?',
-      options: ['Una interfaz IVolador', 'Una clase abstracta Volador con todo su código', 'Que el avión herede del pato'],
-      answer: 0,
-      why: 'Una interfaz describe una capacidad que pueden cumplir clases sin parentesco.',
-    },
-  ]}
 >
   <p><strong>POO</strong> significa programación orientada a objetos. Es una forma de ordenar el código en «cosas» que tienen datos y saben hacer acciones.</p>
   <p>Una <strong>clase</strong> es el molde. Un <strong>objeto</strong> es cada cosa creada con ese molde. A los datos visibles de un objeto se les llama <strong>propiedades</strong> y a sus acciones, <strong>métodos</strong>.</p>

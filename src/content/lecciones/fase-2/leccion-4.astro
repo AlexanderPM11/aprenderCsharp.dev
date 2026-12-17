@@ -53,26 +53,6 @@ export Correo__Puerto=2525`;
   code={code}
   output={output}
   warning="Escribir contraseñas en appsettings.json y subirlo a Git (el programa que guarda el historial del código). Aunque después la borres, sigue en el historial. Si ocurre, cambia la contraseña de inmediato."
-  quiz={[
-    {
-      q: 'appsettings.json dice Puerto 587 y la variable de entorno Correo__Puerto dice 2525. ¿Qué valor usa la aplicación?',
-      options: ['587', '2525', 'Ninguno: da error'],
-      answer: 1,
-      why: 'Las variables de entorno se cargan después de los archivos, y la última fuente gana.',
-    },
-    {
-      q: '¿Qué hace ValidateOnStart?',
-      options: ['Revisa los ajustes al arrancar y detiene la aplicación si están mal', 'Cifra los ajustes', 'Recarga los ajustes cada minuto'],
-      answer: 0,
-      why: 'Así el error aparece al arrancar y no horas después, cuando un usuario usa esa función.',
-    },
-    {
-      q: '¿Qué es cierto sobre los user secrets?',
-      options: ['Sirven para proteger las claves en producción', 'Se guardan cifrados dentro del proyecto', 'Son solo para desarrollo y se guardan fuera del proyecto, sin cifrar'],
-      answer: 2,
-      why: 'Evitan que la clave acabe en el repositorio, pero son un archivo de texto en tu usuario.',
-    },
-  ]}
 >
   <h3>appsettings.json</h3>
   <p>La <strong>configuración</strong> son los datos que cambian entre un lugar y otro sin cambiar el código: direcciones, puertos, límites.</p>

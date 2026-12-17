@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Mi cuenta">
+  <h1>Mi cuenta</h1>
+  <div data-signed-in hidden>
+    <p>Has iniciado sesión como <strong data-user></strong>.</p>
+    <div class="actions">
+      <a class="button" href="/progreso">Ver mi progreso</a>
+      <button type="button" class="secondary" data-logout>Cerrar sesión</button>
+    </div>
+  </div>
+  <div data-signed-out hidden>
+    <form class="card" data-form="login">
+      <h2>Entrar</h2>
+      <p><label>Correo<input type="email" name="email" autocomplete="email" required /></label></p>
+      <p><label>Contraseña<input type="password" name="password" autocomplete="current-password" required /></label></p>
+      <button type="submit">Entrar</button>
+    </form>
+    <form class="card" data-form="register">
+      <h2>Crear cuenta</h2>
+      <p><label>Nombre completo (saldrá en tu certificado)<input name="name" autocomplete="name" minlength="3" maxlength="60" required /></label></p>
+      <p><label>Correo<input type="email" name="email" autocomplete="email" required /></label></p>
+      <p><label>Contraseña (10 caracteres o más)<input type="password" name="password" autocomplete="new-password" minlength="10" maxlength="128" required /></label></p>
+      <button type="submit">Crear cuenta</button>
+    </form>
+    <p class="muted">Todavía no hay recuperación de contraseña: guárdala en un lugar seguro.</p>
+  </div>
+  <p role="status" data-error></p>
+</Base>
+<script>
+  import { onSession, api, refresh } from '../scripts/session.js';
+
+  const signedIn = document.querySelector<HTMLElement>('[data-signed-in]')!;
+  const signedOut = document.querySelector<HTMLElement>('[data-signed-out]')!;
+  const error = document.querySelector<HTMLElement>('[data-error]')!;
+  onSession(({ user }: any) => {
+    signedIn.hidden = !user;
+    signedOut.hidden = Boolean(user);
+    document.querySelector('[data-user]')!.textContent = user ? `${user.name} (${user.email})` : '';
+  });
+
+  document.querySelectorAll<HTMLFormElement>('[data-form]').forEach((form) => form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    error.textContent = '';
+    try {
+      await api(`/api/auth/${form.dataset.form}`, Object.fromEntries(new FormData(form)));
+      // Solo se vuelve a rutas de este sitio.
+      const back = new URLSearchParams(location.search).get('volver') ?? '';
+      if (/^\/(?!\/)[\w\-\/]*$/.test(back)) location.href = back;
+      else await refresh();
+      form.reset();
+    } catch (failure: any) {
+      error.textContent = failure.message;
+    }
+  }));
+
+  document.querySelector('[data-logout]')!.addEventListener('click', async () => {
+    await api('/api/auth/logout', {});
+    await refresh();
+  });
+</script>

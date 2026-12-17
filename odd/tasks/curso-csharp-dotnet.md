@@ -126,3 +126,14 @@ L10 (verbatim): "Si, Termianndo lo diagrams e implementa lo siguiente. Hhaz todo
 L11 (2026-12-17, verbatim): "La idea del Playground, es que yo puedo ejecutar y tambien modificar el codigo". Done: the lesson example itself is now the editor (11 lessons). 50/50, check:links, real typing + run shows modified output. Push pending user.
 L12 (2026-12-17, verbatim): "Ponlo que yo puedo abrir como en otra pantalla en grande". Done: /playground full-width page and 'Abrir en grande' popup carrying the current code. RED 1 fail, GREEN 51/51, check:links 48 pages, 1920 and 375 OK. Popup on a second monitor not tested. Push pending user.
 L13 (2026-12-17, verbatim): "Mejora el diseno @image.png  del editor. Que se parezca a visual studio code. Ademas, debe abrir en una ventana, no abrir otro navegaodr". Done: VS Code style editor (line numbers, own highlighter, terminal, status bar), enlarges as a modal window in the same page; popup removed. RED 2 fail, GREEN 54/54; browser: aligned, modal, Esc, error line, 375px OK. Push pending user.
+
+## Feature 2: accounts, server-side assessments, certificate (branch feat/accounts-assessments)
+S8 Certificate auto-issued on full completion: student name, course, date, unique verification id; view and download PDF.
+S9 Much harder per-lesson evaluations and exams: analysis/application; choice, true/false with justification, cases, exercises.
+S10 A lesson cannot be completed with pending requirements (quiz passed, exercise solved); button locked; show what is missing; no bypass by navigation, reload or direct API calls.
+S11 Progress depends on real activity; certificate only with all lessons and exams approved. Enforced in UI AND backend; keep existing features.
+Decisions: email+password accounts (user choice), Astro node adapter + node:sqlite, pages stay prerendered, answers server-only, lesson pass 4/5, exercise exact, exam 70%. Old localStorage progress is not trusted.
+T7 bank (5 writers) | T8 backend + tests (inline) | T9 UI (inline) | T10 verification.
+L14 (verbatim request): "Generación de certificados [...] Mayor dificultad en ejercicios y evaluaciones [...] Control obligatorio de finalización de lecciones [...] Validación del progreso [...] Antes de implementar, revisa el funcionamiento actual [...] No elimines funcionalidades [...] estas reglas se apliquen tanto en la interfaz como en el backend. La validación debe ser obligatoria y segura, no simplemente visual."
+L15 user chose "Cuentas con correo (Recommended)".
+L16 (2026-12-17): T7-T9 done. 61/61, check:links 50 pages, browser: register, blocked button, grading, 409 on forced completion, certificate, verification, PDF, 375px. Fixed $$ bug in ui.js found in browser. Next: independent verifier (high risk item 2), push pending user.

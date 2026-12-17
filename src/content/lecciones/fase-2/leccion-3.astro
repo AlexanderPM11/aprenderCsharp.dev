@@ -68,26 +68,6 @@ api.MapGet("/saludo", () => new { mensaje = "Hola" }).MapToApiVersion(2);`;
   definition="Una API de ASP.NET Core se puede escribir con Minimal APIs o con Controllers, y en ambos casos conviene versionarla, validar lo que recibe y responder los errores con ProblemDetails."
   code={code}
   warning="Confiar en los datos que envía el cliente. La página web puede revisar el formulario, pero cualquiera puede llamar a tu API sin usar esa página. Valida siempre en el servidor."
-  quiz={[
-    {
-      q: '¿Qué es ProblemDetails?',
-      options: ['Una herramienta para encontrar fallos en el código', 'Un formato estándar para describir un error en la respuesta', 'Una forma de guardar errores en la base de datos'],
-      answer: 1,
-      why: 'Es un formato definido por un estándar de internet (RFC 9457), con campos como title y status, para que todos los errores se lean igual.',
-    },
-    {
-      q: 'Cambias los datos que devuelve tu API y ya hay programas que la usan. ¿Qué haces?',
-      options: ['Publico una versión 2 y mantengo la 1 por un tiempo', 'Cambio la versión 1 y aviso después', 'Borro la dirección antigua'],
-      answer: 0,
-      why: 'Con dos versiones, quien ya usa la API no se rompe y puede cambiar cuando esté listo.',
-    },
-    {
-      q: '¿Qué afirmación sobre Minimal APIs y Controllers es correcta?',
-      options: ['Las Minimal APIs solo sirven para hacer pruebas', 'Los Controllers ya no existen en .NET 8', 'Las dos sirven para aplicaciones reales y usan el mismo pipeline'],
-      answer: 2,
-      why: 'Cambia la forma de escribir los endpoints, no la base de ASP.NET Core sobre la que funcionan.',
-    },
-  ]}
 >
   <p>Este tema tiene dos partes. <strong>Parte 1</strong>: cómo escribir la API y darle versiones. <strong>Parte 2</strong>: cómo revisar datos y responder errores.</p>
 

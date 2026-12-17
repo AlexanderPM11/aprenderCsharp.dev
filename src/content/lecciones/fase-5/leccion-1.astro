@@ -120,11 +120,6 @@ public class BaseDeDatosTests : IAsyncLifetime
   definition="Una prueba automatizada es código que ejecuta tu código con datos conocidos y falla si el resultado no es el esperado."
   code={code}
   warning="No sustituyas con un falso todo lo que veas. Si el falso responde lo que tú quieres, la prueba puede pasar aunque tu consulta SQL esté mal. Usa sustitutos para cosas externas o lentas (correo, pagos) y prueba la base de datos con una real."
-  quiz={[
-    { q: 'Según la pirámide de pruebas, ¿de cuáles deberías tener más?', options: ['Pruebas de extremo a extremo', 'Pruebas unitarias', 'Pruebas manuales'], answer: 1, why: 'Las unitarias son las más rápidas y baratas, y dicen con precisión qué pieza falló.' },
-    { q: '¿Qué hace Testcontainers?', options: ['Inventa una base de datos falsa en una lista', 'Publica la aplicación en internet', 'Enciende un programa real, como SQL Server, dentro de un contenedor Docker mientras dura la prueba'], answer: 2, why: 'Así pruebas contra el mismo motor que usarás de verdad, y al terminar el contenedor se borra.' },
-    { q: 'En TDD, ¿qué haces primero?', options: ['Escribir una prueba que falla', 'Escribir todo el programa', 'Limpiar el código'], answer: 0, why: 'El ciclo es rojo (la prueba falla), verde (código mínimo para que pase) y refactorizar (limpiar sin romper).' },
-  ]}
 >
   <p>Este tema es largo, así que va en dos partes. En la primera escribes pruebas. En la segunda pruebas piezas que dependen de otras.</p>
 

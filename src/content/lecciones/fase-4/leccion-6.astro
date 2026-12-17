@@ -66,11 +66,6 @@ builder.Services.AddHttpClient("pagos")
   code={code}
   output={'Intento 1\nIntento 2\nIntento 3\nPago aceptado'}
   warning="No reintentes a ciegas operaciones que cambian cosas, como cobrar. Si el primer intento sí llegó pero la respuesta se perdió, cobrarás dos veces. Reintenta solo lo idempotente (repetirlo no cambia el resultado) o usa una clave que identifique la operación."
-  quiz={[
-    { q: 'Un equipo de tres personas empieza un producto nuevo. ¿Qué suele ser más sensato?', options: ['Un monolito modular', 'Veinte microservicios', 'Un microservicio por cada tabla'], answer: 0, why: 'Es más simple de desarrollar y publicar, y sus módulos separados permiten extraer servicios más adelante si hace falta.' },
-    { q: '¿Qué hace un circuit breaker cuando está abierto?', options: ['Reintenta sin parar', 'Rechaza las llamadas de inmediato durante un tiempo', 'Guarda los datos en disco'], answer: 1, why: 'Deja de llamar al servicio que falla para no empeorarlo ni perder tiempo, y luego prueba de nuevo.' },
-    { q: '¿Cuál es la función de un API Gateway?', options: ['Sustituir la base de datos', 'Compilar el código', 'Ser la entrada única que reenvía cada petición al servicio correcto'], answer: 2, why: 'El cliente habla con una sola dirección y el gateway se encarga de dirigir la petición.' },
-  ]}
 >
   <h3>Parte 1: monolito modular o microservicios</h3>
   <p>Un <strong>monolito</strong> es una aplicación que se publica como un solo programa. Si por dentro está dividida en <strong>módulos</strong> (partes con fronteras claras, como Pedidos y Pagos), es un <strong>monolito modular</strong>.</p>

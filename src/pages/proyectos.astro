@@ -25,11 +25,11 @@ import { PHASES } from '../data/course.js';
   ))}
 </Base>
 <script>
-  import { store } from '../lib/progress.js';
+  import { projectChecks } from '../lib/progress.js';
 
   const boxes = document.querySelectorAll<HTMLInputElement>('[data-check]');
-  const paint = () => boxes.forEach((box) => { box.checked = store.get().checks.includes(box.dataset.check!); });
-  boxes.forEach((box) => box.addEventListener('change', () => store.setCheck(box.dataset.check!, box.checked)));
+  const paint = () => boxes.forEach((box) => { box.checked = projectChecks.get().includes(box.dataset.check!); });
+  boxes.forEach((box) => box.addEventListener('change', () => projectChecks.set(box.dataset.check!, box.checked)));
   addEventListener('pageshow', paint);
   paint();
 </script>

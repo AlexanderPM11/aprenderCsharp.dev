@@ -86,11 +86,6 @@ public class InformeDiario : IJob
   code={code}
   output={'Revisando pagos pendientes, vuelta 1\nRevisando pagos pendientes, vuelta 2\nRevisando pagos pendientes, vuelta 3'}
   warning="Desde .NET 6, si una excepción (un error) se escapa de ExecuteAsync, por defecto se detiene toda la aplicación. Pon try/catch dentro del bucle, anota el error y continúa con la siguiente vuelta."
-  quiz={[
-    { q: '¿Qué pasa con un trabajo pendiente guardado solo en memoria si la aplicación se reinicia?', options: ['Se conserva', 'Se ejecuta dos veces', 'Se pierde'], answer: 2, why: 'La memoria se vacía al apagar. Para conservarlo hay que guardarlo, por ejemplo en una base de datos, como hace Hangfire.' },
-    { q: 'Necesitas reintentos automáticos, historial y un panel para ver los trabajos. ¿Qué encaja mejor?', options: ['Hangfire', 'Un BackgroundService sin nada más', 'Un bucle dentro de la petición'], answer: 0, why: 'Hangfire guarda los trabajos, los reintenta y trae un panel web.' },
-    { q: '¿Por qué un BackgroundService debe crear un ámbito (scope) para usar DbContext?', options: ['Para ir más rápido', 'Porque vive toda la aplicación y DbContext está pensado para vivir poco', 'Porque DbContext solo funciona en páginas web'], answer: 1, why: 'Retener un objeto de vida corta dentro de uno de vida larga causa errores. El ámbito crea uno nuevo y lo libera.' },
-  ]}
 >
   <h3>Qué es</h3>
   <p>Cuando alguien usa tu web, envía una <strong>petición</strong> y espera la respuesta. Si dentro de ella generas un informe de un minuto, la persona espera un minuto.</p>

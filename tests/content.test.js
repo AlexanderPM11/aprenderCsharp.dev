@@ -1,25 +1,11 @@
-// Comprueba el contenido: exámenes desde el código y lecciones desde el sitio compilado.
+// Comprueba las lecciones en el sitio compilado. Las evaluaciones se prueban en bank/api.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { PHASES, LESSONS } from '../src/data/course.js';
+import { LESSONS } from '../src/data/course.js';
 
-const dist = new URL('../dist/', import.meta.url);
+const dist = new URL('../dist/client/', import.meta.url);
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
-
-for (const phase of PHASES) {
-  test(`phase ${phase.number} exam has 10 valid questions`, async () => {
-    const { default: questions } = await import(`../src/content/examenes/fase-${phase.number}.js`);
-    assert.equal(questions.length, 10);
-    for (const { q, options, answer, why } of questions) {
-      assert.ok(q && why, q);
-      assert.equal(options.length, 4, q);
-      assert.equal(new Set(options).size, 4, q);
-      assert.ok(Number.isInteger(answer) && answer >= 0 && answer < 4, q);
-    }
-    assert.ok(new Set(questions.map((x) => x.answer)).size >= 3, 'answer positions barely vary');
-  });
-}
 
 for (const lesson of LESSONS) {
   test(`${lesson.id} has every section (run after build)`, () => {
@@ -29,7 +15,7 @@ for (const lesson of LESSONS) {
     assert.ok(!html.includes('en preparación'), 'missing content');
     const objectives = html.split('Qué vas a aprender</h2>')[1]?.split('</ul>')[0] ?? '';
     assert.equal(count(objectives, /<li[\s>]/g), 3, 'objectives');
-    for (const heading of ['Explicación', 'Analogía de la vida diaria', 'Definición técnica', 'Ejemplo de código', 'Cuidado:', 'Mini quiz']) {
+    for (const heading of ['Explicación', 'Analogía de la vida diaria', 'Definición técnica', 'Ejemplo de código', 'Cuidado:', 'Para completar esta lección']) {
       assert.ok(html.includes(`${heading}</h2>`), heading);
     }
     const explanation = html.split('Explicación</h2>')[1].split('Analogía de la vida diaria</h2>')[0];
@@ -43,9 +29,8 @@ for (const lesson of LESSONS) {
       ?? html.match(/id="codigo"[^>]*><pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/))?.[1].trimEnd();
     assert.ok(code, 'code');
     assert.ok(code.split('\n').length <= 25, `code has ${code.split('\n').length} lines`);
-    const questions = [...html.matchAll(/<fieldset[^>]*data-answer="(\d+)"[^>]*>([\s\S]*?)<\/fieldset>/g)];
-    assert.ok(questions.length >= 2 && questions.length <= 3, 'quiz size');
-    for (const [, answer, body] of questions) assert.ok(Number(answer) < count(body, /type="radio"/g), 'quiz answer');
+    assert.match(html, /data-complete[^>]*disabled/, 'locked until the server says so');
+    assert.ok(!html.includes('data-answer'), 'answers must not be in the page');
   });
 }
 

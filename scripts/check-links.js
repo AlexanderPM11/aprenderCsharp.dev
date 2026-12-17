@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { PHASES, LESSONS } from '../src/data/course.js';
 
-const dist = new URL('../dist/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const dist = new URL('../dist/client/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const pages = readdirSync(dist, { recursive: true }).filter((f) => f.endsWith('.html'));
 const errors = [];
 const exists = (path) => {
@@ -15,7 +15,7 @@ const read = (path) => readFileSync(join(dist, path, 'index.html'), 'utf8');
 for (const page of pages) {
   const html = readFileSync(join(dist, page), 'utf8');
   for (const [, href] of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) {
-    if (!exists(href)) errors.push(`${page}: enlace roto ${href}`);
+    if (!href.startsWith('/api/') && !exists(href)) errors.push(`${page}: enlace roto ${href}`);
   }
 }
 

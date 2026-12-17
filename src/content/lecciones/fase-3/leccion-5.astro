@@ -58,34 +58,6 @@ await db.KeyDeleteAsync(clave);         // invalidar`;
   code={code}
   output={output}
   warning="No guardes datos privados con una clave compartida. Si la clave es 'mis-pedidos' y no incluye quién es el usuario, una persona puede ver los pedidos de otra. Incluye en la clave todo lo que cambie el resultado."
-  quiz={[
-    {
-      q: 'En cache-aside, ¿qué haces si el dato no está en la caché?',
-      options: [
-        'Devuelvo un error',
-        'Leo la base de datos, guardo una copia en la caché y devuelvo el dato',
-        'Espero a que la caché lo traiga sola',
-      ],
-      answer: 1,
-      why: 'En cache-aside es tu aplicación quien lee la fuente original y llena la caché.',
-    },
-    {
-      q: 'Tu API corre en tres servidores y todos deben compartir la misma caché. ¿Qué eliges?',
-      options: ['Redis', 'IMemoryCache', 'Un diccionario en cada servidor'],
-      answer: 0,
-      why: 'Redis es un servicio aparte al que se conectan todos. IMemoryCache y un diccionario viven dentro de cada servidor por separado.',
-    },
-    {
-      q: '¿Para qué poner un tiempo de caducidad si ya borras la clave al cambiar el dato?',
-      options: [
-        'Para que la base de datos se actualice sola',
-        'Para que la caché nunca se vacíe',
-        'Como red de seguridad si algún borrado falla o se olvida',
-      ],
-      answer: 2,
-      why: 'La caducidad limita cuánto tiempo puede sobrevivir una copia vieja.',
-    },
-  ]}
 >
   <p>Consultar una <strong>base de datos</strong> (el programa que guarda la información) lleva tiempo. Si mil personas piden el mismo dato, preguntarlo mil veces es un desperdicio.</p>
   <p>Una <strong>caché</strong> es una copia temporal en un lugar rápido. Encontrar el dato en ella se llama <strong>cache hit</strong> (acierto). No encontrarlo es un <strong>cache miss</strong> (fallo).</p>

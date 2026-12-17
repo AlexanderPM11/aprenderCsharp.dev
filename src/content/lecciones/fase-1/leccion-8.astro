@@ -90,26 +90,6 @@ Console.WriteLine(conteo['a']);   // 3`;
   code={code}
   output={output}
   warning="La búsqueda binaria y este uso de two pointers solo funcionan con datos ordenados. Con datos desordenados no dan error: simplemente pueden responder mal."
-  quiz={[
-    {
-      q: 'En una fila del banco se atiende primero a quien llegó primero. ¿Qué estructura es?',
-      options: ['Pila', 'Cola', 'Árbol'],
-      answer: 1,
-      why: 'La cola sigue el orden: lo primero que entra es lo primero que sale. La pila hace lo contrario.',
-    },
-    {
-      q: 'Con un millón de datos ordenados, ¿cuántas comparaciones hace como mucho la búsqueda binaria, aproximadamente?',
-      options: ['Un millón', 'Quinientas mil', 'Mil', 'Veinte'],
-      answer: 3,
-      why: 'Cada paso descarta la mitad. Bastan unas 20 divisiones para pasar de un millón a uno: es O(log n).',
-    },
-    {
-      q: '¿Qué significa que un algoritmo sea O(n²)?',
-      options: ['Que si los datos se duplican, el trabajo se multiplica aproximadamente por cuatro', 'Que tarda exactamente dos segundos', 'Que solo sirve para dos datos'],
-      answer: 0,
-      why: 'El trabajo crece con el cuadrado de la cantidad de datos, y el doble al cuadrado es cuatro veces.',
-    },
-  ]}
 >
   <p>Un <strong>algoritmo</strong> es una lista de pasos para resolver un problema, como una receta. Una <strong>estructura de datos</strong> es la forma en que organizas la información.</p>
   <p>Hay mucho que ver, así que la lección tiene tres partes. Tómalas con calma, una por una.</p>

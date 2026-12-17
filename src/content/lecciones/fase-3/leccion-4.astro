@@ -41,30 +41,6 @@ Ana      Cuaderno  1`;
   code={code}
   output={output}
   warning="No desnormalices 'por si acaso'. Cada copia de un dato es algo que debes mantener igual para siempre. Primero mide, prueba con índices, y solo entonces repite datos, dejando claro cuál es la copia original."
-  quiz={[
-    {
-      q: 'Una columna guarda "Lápiz, Cuaderno" en una sola celda. ¿Qué forma normal incumple?',
-      options: ['La primera (1FN)', 'La segunda (2FN)', 'La tercera (3FN)'],
-      answer: 0,
-      why: 'La 1FN pide un solo valor en cada celda, no una lista.',
-    },
-    {
-      q: 'La tabla Clientes guarda CiudadId y también el nombre de la región de esa ciudad. ¿Qué incumple?',
-      options: ['La 1FN', 'Ninguna regla', 'La 3FN'],
-      answer: 2,
-      why: 'La región depende de la ciudad, no directamente del cliente. Es una dependencia a través de otra columna, que la 3FN evita.',
-    },
-    {
-      q: '¿Cuándo tiene sentido desnormalizar?',
-      options: [
-        'Siempre, antes de crear la primera tabla',
-        'Cuando una lectura frecuente e importante sigue lenta después de medir y optimizar',
-        'Cuando no quieres escribir joins',
-      ],
-      answer: 1,
-      why: 'Repetir datos acelera algunas lecturas a cambio de complicar las escrituras. Solo compensa con una necesidad medida.',
-    },
-  ]}
 >
   <p>Una <strong>tabla</strong> guarda información en filas (registros) y columnas (datos). La <strong>clave primaria</strong> es la columna, o grupo de columnas, que identifica cada fila sin repetirse. Si son varias, se llama <strong>clave compuesta</strong>.</p>
   <p>Una columna <strong>depende</strong> de la clave si, al saber la clave, queda determinado su valor. Saber el número de cliente determina su nombre.</p>

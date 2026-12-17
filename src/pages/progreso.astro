@@ -31,12 +31,16 @@ import { PHASES, PASS_SCORE } from '../data/course.js';
   </div>
 </Base>
 <script>
-  import { store } from '../lib/progress.js';
-  import { renderProgress } from '../scripts/ui.js';
+  import { api, setProgress } from '../scripts/session.js';
+  import { projectChecks } from '../lib/progress.js';
 
-  document.querySelector('[data-reset]')!.addEventListener('click', () => {
-    if (!confirm('Se borrarán lecciones, notas y checklists. ¿Continuar?')) return;
-    store.reset();
-    renderProgress();
+  document.querySelector<HTMLButtonElement>('[data-reset]')!.addEventListener('click', async () => {
+    if (!confirm('Se borrarán lecciones, notas, certificado y checklists. ¿Continuar?')) return;
+    projectChecks.reset();
+    try {
+      setProgress((await api('/api/progress', {}, 'DELETE')).progress);
+    } catch (error: any) {
+      alert(error.message);
+    }
   });
 </script>

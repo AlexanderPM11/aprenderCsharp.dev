@@ -43,26 +43,6 @@ logger.LogInformation("Pedido {PedidoId} por {Total}", numero, total);`;
   definition="La observabilidad es la capacidad de entender qué pasa dentro de un programa en marcha a partir de los datos que emite: registros, métricas y trazas."
   code={code}
   warning="Escribir contraseñas, tokens o datos personales en los registros. Mucha gente puede leerlos y se guardan mucho tiempo. Registra identificadores, no secretos."
-  quiz={[
-    {
-      q: '¿Qué ventaja tiene un log estructurado?',
-      options: ['Puedes buscar y filtrar por sus datos, como el número de pedido', 'Ocupa siempre menos espacio', 'No hace falta guardarlo'],
-      answer: 0,
-      why: 'Cada dato se guarda con su nombre, así que una herramienta puede pedir todos los registros de un pedido concreto.',
-    },
-    {
-      q: '¿Para qué sirve un correlation id?',
-      options: ['Para identificar la contraseña del usuario', 'Para reconocer todos los registros de una misma petición', 'Para limitar las peticiones'],
-      answer: 1,
-      why: 'Con miles de peticiones mezcladas, ese identificador permite separar la historia de una sola.',
-    },
-    {
-      q: '¿Qué es una traza?',
-      options: ['Un número que cuenta peticiones por segundo', 'Una copia de seguridad', 'El recorrido de una petición, con sus pasos y lo que tardó cada uno'],
-      answer: 2,
-      why: 'La traza muestra por dónde pasó la petición y dónde se gastó el tiempo. El conteo por segundo es una métrica.',
-    },
-  ]}
 >
   <p>Este tema tiene dos partes. <strong>Parte 1</strong>: los registros. <strong>Parte 2</strong>: salud, métricas y trazas.</p>
 

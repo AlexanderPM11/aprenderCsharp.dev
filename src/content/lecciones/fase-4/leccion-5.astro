@@ -73,11 +73,6 @@ await db.SaveChangesAsync(ct); // pedido y mensaje: los dos o ninguno`;
   code={code}
   output="Aviso del pedido 42"
   warning="Un mismo mensaje puede llegar más de una vez, por ejemplo tras un fallo y un reintento. Haz que tu consumidor sea idempotente: procesar dos veces debe dar el mismo resultado que una, sin cobrar dos veces."
-  quiz={[
-    { q: '¿Qué problema resuelve el patrón Outbox?', options: ['Que el pedido se guarde pero su mensaje se pierda', 'Que los mensajes sean demasiado largos', 'Que el usuario olvide su contraseña'], answer: 0, why: 'El mensaje se guarda en la misma transacción que los datos y se envía después, así no se pierde.' },
-    { q: '¿Qué significa consistencia eventual?', options: ['Los datos casi nunca coinciden', 'Todo se actualiza en el mismo instante', 'Los datos de distintos sitios coinciden un poco después'], answer: 2, why: 'Hay un retraso mientras los mensajes viajan y se procesan, pero al final los sitios se ponen de acuerdo.' },
-    { q: '¿Para qué sirve que un consumidor sea idempotente?', options: ['Para que responda más rápido', 'Para que recibir el mismo mensaje dos veces no cause daño', 'Para no necesitar un broker'], answer: 1, why: 'Los brokers suelen garantizar al menos una entrega, así que los repetidos son posibles.' },
-  ]}
 >
   <h3>Parte 1: mensajes e intermediarios</h3>
   <p>A veces un programa hace algo y otros deben enterarse: enviar un correo, facturar, actualizar inventario. Si los llamas uno por uno y esperas, un fallo en el correo detiene la compra.</p>
