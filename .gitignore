@@ -7,3 +7,6 @@ public/playground/_framework/
 /data/
 /.run/
 /backups/
+
+.env
+.env.*

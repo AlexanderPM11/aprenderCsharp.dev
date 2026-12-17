@@ -3,11 +3,13 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Reportar un error">
   <h1>Reportar un error</h1>
-  <p>Este sitio no tiene servidor. El formulario prepara un texto y lo copia. Pégalo en un mensaje para la persona que mantiene el curso.</p>
+  <p>Cuéntanos qué fallo viste y le llegará a la persona que mantiene el curso.</p>
   <form data-report>
-    <p><label>Página donde viste el error<input name="page" required /></label></p>
-    <p><label>Qué pasó y qué esperabas<textarea name="detail" rows="5" required></textarea></label></p>
-    <button type="submit">Copiar reporte</button>
+    <p><label>Página donde viste el error<input name="page" required maxlength="300" /></label></p>
+    <p><label>Qué pasó y qué esperabas<textarea name="detail" rows="5" required minlength="10" maxlength="4000"></textarea></label></p>
+    <p><label>Tu correo (opcional, solo para responderte)<input name="email" type="email" maxlength="200" autocomplete="email" /></label></p>
+    <p style="position: absolute; left: -9999px" aria-hidden="true"><label>No rellenar<input name="website" tabindex="-1" autocomplete="off" /></label></p>
+    <button type="submit">Enviar reporte</button>
   </form>
   <p role="status" data-status></p>
   <pre data-preview tabindex="0" hidden></pre>
@@ -16,16 +18,31 @@ import Base from '../layouts/Base.astro';
   const form = document.querySelector<HTMLFormElement>('[data-report]')!;
   const status = document.querySelector('[data-status]')!;
   const preview = document.querySelector<HTMLElement>('[data-preview]')!;
+  const button = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const data = new FormData(form);
-    preview.textContent = `Página: ${data.get('page')}\nDetalle: ${data.get('detail')}`;
-    preview.hidden = false;
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    button.disabled = true;
+    status.textContent = 'Enviando…';
+    preview.hidden = true;
     try {
-      await navigator.clipboard.writeText(preview.textContent);
-      status.textContent = 'Reporte copiado.';
+      const response = await fetch('/api/reportar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+      if (response.ok) {
+        status.textContent = '¡Gracias! Recibimos tu reporte.';
+        form.reset();
+        return;
+      }
+      const body = await response.json().catch(() => ({}));
+      status.textContent = body.error ?? 'No se pudo enviar el reporte.';
+      // Si el envío no está disponible, queda el texto listo para copiar y mandarlo a mano.
+      if (response.status >= 500) {
+        preview.textContent = `Página: ${data.page}\nDetalle: ${data.detail}`;
+        preview.hidden = false;
+      }
     } catch {
-      status.textContent = 'No se pudo copiar. Selecciona el texto de abajo y cópialo.';
+      status.textContent = 'No hay conexión con el servidor.';
+    } finally {
+      button.disabled = false;
     }
   });
 </script>
