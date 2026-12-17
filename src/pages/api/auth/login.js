@@ -1,6 +1,6 @@
-import { route, service, audit, db, setSession, throttle } from '../../../server/app.js';
+import { route, service, audit, db, settings, setSession, throttle } from '../../../server/app.js';
 export const POST = route(({ context, data, ip }) => {
-  throttle(context);
+  throttle(context, settings.get('access.loginAttempts'));
   try {
     const { user, token } = service.login(data);
     setSession(context, token);

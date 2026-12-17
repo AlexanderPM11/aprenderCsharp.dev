@@ -1,16 +1,18 @@
-// Certificado en PDF (A4 horizontal) con los colores del curso.
+// Certificado en PDF (A4 horizontal) con los colores, textos y logo de los ajustes.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
-const TEAL = rgb(0.06, 0.46, 0.43);
 const INK = rgb(0.07, 0.07, 0.08);
 const GREY = rgb(0.36, 0.36, 0.4);
+const hex = (value) => rgb(...[1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16) / 255));
 
-export async function certificatePdf({ name, code, issuedAt, course, lessons, exams }, verifyUrl, site) {
+/** brand: lo que devuelve brandOf() (server/settings.js). */
+export async function certificatePdf({ name, code, issuedAt, course, lessons, exams }, verifyUrl, brand) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Certificado ${code}`);
   const page = pdf.addPage([842, 595]);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const accent = hex(brand.accent);
 
   // La fuente estándar no tiene todas las letras latinas: las que falten pierden el acento.
   const printable = (text) => [...text.normalize('NFC')].map((char) => {
@@ -19,24 +21,37 @@ export async function certificatePdf({ name, code, issuedAt, course, lessons, ex
 
   const center = (text, y, size, font = regular, color = INK) => {
     let fitted = size;
-    while (font.widthOfTextAtSize(text, fitted) > 720 && fitted > 10) fitted -= 1;
+    while (font.widthOfTextAtSize(text, fitted) > 720 && fitted > 8) fitted -= 1;
     page.drawText(text, { x: (842 - font.widthOfTextAtSize(text, fitted)) / 2, y, size: fitted, font, color });
   };
 
-  page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: TEAL, borderWidth: 3 });
-  page.drawRectangle({ x: 34, y: 34, width: 774, height: 527, borderColor: TEAL, borderWidth: 0.75 });
-  center(printable(`</>  ${site.toLocaleUpperCase('es')}`), 505, 18, bold, TEAL);
-  center('Certificado de finalización', 440, 34, bold);
-  center('Se reconoce que', 396, 14, regular, GREY);
-  center(printable(name), 344, 34, bold, TEAL);
-  page.drawLine({ start: { x: 221, y: 330 }, end: { x: 621, y: 330 }, thickness: 0.75, color: TEAL });
+  page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: accent, borderWidth: 3 });
+  page.drawRectangle({ x: 34, y: 34, width: 774, height: 527, borderColor: accent, borderWidth: 0.75 });
+
+  const logo = brand.showLogo && brand.logo;
+  if (logo) {
+    const image = await (logo.type === 'png' ? pdf.embedPng(logo.bytes) : pdf.embedJpg(logo.bytes));
+    const scale = Math.min(200 / image.width, 56 / image.height);
+    page.drawImage(image, { x: (842 - image.width * scale) / 2, y: 496, width: image.width * scale, height: image.height * scale });
+  }
+  center(printable(`${logo ? '' : '</>  '}${brand.site.toLocaleUpperCase('es')}`), logo ? 478 : 505, logo ? 14 : 18, bold, accent);
+  center(printable(brand.title), 436, 34, bold);
+  center(printable(brand.intro), 396, 14, regular, GREY);
+  center(printable(name), 344, 34, bold, accent);
+  page.drawLine({ start: { x: 221, y: 330 }, end: { x: 621, y: 330 }, thickness: 0.75, color: accent });
   center('completó satisfactoriamente el curso', 298, 14, regular, GREY);
   center(printable(course), 264, 20, bold);
   center(`${lessons} lecciones completadas y ${exams} exámenes aprobados`, 236, 13, regular, GREY);
   const date = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(issuedAt);
-  center(`Finalizado el ${date} (UTC)`, 170, 13);
-  center(`Identificador de validación: ${code}`, 130, 13, bold);
-  center(`Verificar en ${verifyUrl}`, 108, 10, regular, GREY);
-  center('Certificado de autoaprendizaje. No es una acreditación oficial.', 62, 9, regular, GREY);
+  center(`Finalizado el ${date} (UTC)`, brand.signerName ? 206 : 170, 13);
+  if (brand.signerName) {
+    page.drawLine({ start: { x: 321, y: 174 }, end: { x: 521, y: 174 }, thickness: 0.5, color: GREY });
+    center(printable(brand.signerName), 159, 12, bold);
+    if (brand.signerRole) center(printable(brand.signerRole), 145, 10, regular, GREY);
+  }
+  center(`Identificador de validación: ${code}`, 122, 13, bold);
+  center(`Verificar en ${verifyUrl}`, 103, 10, regular, GREY);
+  if (brand.organization) center(printable(`Emitido por ${brand.organization}`), 80, 11, regular, GREY);
+  if (brand.note) center(printable(brand.note), 58, 9, regular, GREY);
   return pdf.save();
 }

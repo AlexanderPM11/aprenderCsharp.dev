@@ -1,7 +1,8 @@
 ---
 import '../styles/global.css';
 import Sidebar from '../components/Sidebar.astro';
-import { content, settings } from '../server/app.js';
+import { content, settings, config } from '../server/app.js';
+import { logoOf, themeCss } from '../server/settings.js';
 
 // wide: la página controla su propio ancho (portada).
 // bare: sin menú ni pie (playground a pantalla completa).
@@ -9,6 +10,10 @@ const { title, wide = false, bare = false } = Astro.props;
 const courses = content.publishedTree();
 const siteName = settings.get('site.name');
 const courseName = courses[0]?.title ?? siteName;
+const logo = logoOf(settings, config.filesDir);
+const theme = themeCss(settings);
+const [description, organization, contact, announcement] =
+  ['site.description', 'site.organization', 'site.contactEmail', 'site.announcement'].map((key) => settings.get(key));
 // Lo que el navegador necesita para calcular el avance: solo identificadores publicados.
 const curriculum = courses.flatMap((course) => course.modules.map((m) => ({
   key: m.examKey, hasExam: m.hasExam, lessons: m.lessons.map((l) => ({ id: l.id })),
@@ -21,6 +26,8 @@ const curriculum = courses.flatMap((course) => course.modules.map((m) => ({
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title ? `${title} · ${courseName}` : courseName}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {description && <meta name="description" content={description} />}
+    {theme && <style is:inline set:html={theme}></style>}
     <script is:inline type="application/json" id="curriculum" set:html={JSON.stringify(curriculum).replaceAll('<', '\\u003c')}></script>
     <script is:inline>
       // Antes de pintar: evita un destello con el tema equivocado.
@@ -34,9 +41,11 @@ const curriculum = courses.flatMap((course) => course.modules.map((m) => ({
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <header class="topbar">
       <a class="brand" href="/" aria-label={courseName}>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16" />
-        </svg>
+        {logo ? <img src={logo.url} alt="" style="height: 1.75rem; max-width: 8rem; object-fit: contain; flex: none" /> : (
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16" />
+          </svg>
+        )}
         <span>{siteName}</span>
       </a>
       <span class="status" data-progress-label>0%</span>
@@ -55,9 +64,12 @@ const curriculum = courses.flatMap((course) => course.modules.map((m) => ({
     </header>
     {!bare && <Sidebar />}
     <main id="contenido" tabindex="-1" style={wide || bare ? 'max-width: none; padding: 0' : undefined}>
+      {announcement && !bare && <p class="card" role="status" data-announcement style={wide ? 'max-width: 44rem; margin: 1rem auto' : 'margin-top: 0'}>{announcement}</p>}
       <slot />
     </main>
     {!bare && <footer>
+      {(organization || description) && <p style="flex-basis: 100%; margin: 0; text-align: center">{[organization, description].filter(Boolean).join(' · ')}</p>}
+      {contact && <a href={`mailto:${contact}`}>Contacto</a>}
       <a href="/playground">Playground</a>
       <a href="/glosario">Glosario</a>
       <a href="/reportar">Reportar un error</a>
