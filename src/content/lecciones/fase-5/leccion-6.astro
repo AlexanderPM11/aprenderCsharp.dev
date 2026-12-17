@@ -1,0 +1,138 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`# 1. Parte de la rama principal actualizada
+git switch main
+git pull
+
+# 2. Crea tu propia rama para el cambio
+git switch -c feature/filtro-productos
+
+# 3. Edita archivos y guarda un punto de la historia
+git add .
+git commit -m "feat: agrega filtro de productos"
+
+# 4. Trae lo nuevo de otros y pon tu trabajo encima
+git fetch origin
+git rebase origin/main
+
+# 5. Sube tu rama y abre un pull request en la web
+git push -u origin feature/filtro-productos`;
+
+const conflicto = String.raw`<<<<<<< HEAD
+var impuesto = 0.18m;      // lo que ya había en la base
+=======
+var impuesto = 0.16m;      // tu cambio
+>>>>>>> feat: cambia impuesto`;
+
+const resolver = String.raw`# Edita el archivo, deja la versión correcta y borra las marcas
+git add Precios.cs
+git rebase --continue     # o: git rebase --abort para volver atrás
+
+# Si ya habías subido la rama antes del rebase
+git push --force-with-lease`;
+---
+<LessonBody
+  objectives={[
+    'Elegir entre GitFlow y trunk-based para organizar las ramas de un equipo.',
+    'Juntar cambios con merge o con rebase sin perder trabajo.',
+    'Hacer y recibir revisiones de código de forma útil y respetuosa.',
+  ]}
+  analogy="Varias personas escriben un libro. Cada una trabaja en una copia de un capítulo (una rama) y, antes de pegarlo en el libro oficial, otra persona lo lee y sugiere mejoras (la revisión)."
+  definition="Git es una herramienta que guarda la historia de los cambios de un proyecto y permite a varias personas trabajar en paralelo y juntar su trabajo."
+  code={code}
+  warning="No hagas rebase de una rama que otras personas también usan: cambia su historia y les rompe el trabajo. En tu propia rama, si tienes que subirla de nuevo, usa --force-with-lease en lugar de --force."
+  quiz={[
+    { q: '¿Qué hace git rebase origin/main en tu rama?', options: ['Borra la rama main', 'Vuelve a aplicar tus commits encima de la versión más nueva de main', 'Sube tu rama al servidor'], answer: 1, why: 'Rebase cambia la base de tu rama. La historia queda en línea recta, con commits nuevos equivalentes a los tuyos.' },
+    { q: '¿Cuál es la idea central de trunk-based?', options: ['Ramas muy cortas que se unen a la principal a menudo', 'Muchas ramas que viven meses', 'No usar ramas ni pruebas'], answer: 0, why: 'Integrar poco y seguido reduce los conflictos. Se apoya en pruebas automáticas.' },
+    { q: '¿Qué comentario de revisión es el más útil?', options: ['Esto está mal.', 'Yo lo haría todo distinto.', 'Si la lista viene vacía, aquí falla al dividir entre cero. ¿Validamos antes?'], answer: 2, why: 'Señala el problema concreto, explica la consecuencia y propone cómo seguir, sin atacar a la persona.' },
+  ]}
+>
+  <h3>Lo básico</h3>
+  <ul>
+    <li><strong>Repositorio:</strong> la carpeta del proyecto con toda su historia.</li>
+    <li><strong>Commit:</strong> una foto guardada del proyecto, con un mensaje.</li>
+    <li><strong>Rama:</strong> una línea de trabajo separada. La principal suele llamarse <code>main</code>.</li>
+    <li><strong>Pull request:</strong> la petición de unir tu rama a otra, para que la revisen. Es una función de GitHub y sitios parecidos.</li>
+  </ul>
+  <p>El prefijo <code>feat:</code> del ejemplo sigue <em>Conventional Commits</em>, una convención: <code>feat</code> para funciones nuevas y <code>fix</code> para arreglos.</p>
+
+  <h3>GitFlow y trunk-based</h3>
+  <p><strong>GitFlow</strong> usa varias ramas fijas y temporales: <code>main</code> (lo publicado), <code>develop</code> (lo siguiente), <code>feature</code> (funciones nuevas), <code>release</code> (preparar una versión) y <code>hotfix</code> (arreglo urgente).</p>
+  <p><strong>Trunk-based</strong> (basado en el tronco) usa una rama principal. Las demás duran poco: horas o uno o dos días.</p>
+  <p>Si una función no está terminada, se oculta con una <strong>feature flag</strong>: un interruptor en la configuración que la apaga.</p>
+  <table>
+    <thead><tr><th></th><th>A favor</th><th>En contra</th></tr></thead>
+    <tbody>
+      <tr><td><strong>GitFlow</strong></td><td>Ordena bien varias versiones publicadas a la vez.</td><td>Muchas ramas; las largas acaban en conflictos grandes.</td></tr>
+      <tr><td><strong>Trunk-based</strong></td><td>Conflictos pequeños y publicaciones frecuentes.</td><td>Exige buenas pruebas automáticas y disciplina.</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: para una web o API que se publica a menudo, trunk-based. Para un producto que mantiene varias versiones a la vez (como una aplicación instalada), GitFlow puede convenir.</p>
+
+  <h3>Merge y rebase</h3>
+  <p><strong>Merge</strong> une dos ramas y, si ambas avanzaron, crea un commit de unión. <strong>Rebase</strong> toma tus commits y los vuelve a aplicar encima de otra rama.</p>
+  <table>
+    <thead><tr><th></th><th>A favor</th><th>En contra</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Merge</strong></td><td>No reescribe la historia. Es seguro en ramas compartidas.</td><td>La historia se llena de uniones y cuesta leerla.</td></tr>
+      <tr><td><strong>Rebase</strong></td><td>Historia recta y clara.</td><td>Reescribe commits. Peligroso si otros los usan.</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: rebase para poner al día tu rama personal; merge para ramas compartidas.</p>
+
+  <h3>Conflictos</h3>
+  <p>Hay un <strong>conflicto</strong> cuando dos cambios tocan las mismas líneas y Git no sabe cuál vale. Marca el archivo así:</p>
+  <pre tabindex="0"><code>{conflicto}</code></pre>
+  <p>Ojo: durante un rebase, la parte de arriba es la rama sobre la que te apoyas, y la de abajo es tu commit.</p>
+  <pre tabindex="0"><code>{resolver}</code></pre>
+
+  <h3>Code reviews</h3>
+  <p>Un <strong>code review</strong> es la revisión de tu código por otra persona. Encuentra errores y reparte el conocimiento del equipo.</p>
+  <p>Si envías cambios a revisión:</p>
+  <ul>
+    <li>Haz cambios pequeños. Uno enorme se revisa mal.</li>
+    <li>Explica qué cambia, por qué y cómo lo probaste.</li>
+    <li>Revísalo tú antes de pedir que lo revisen.</li>
+  </ul>
+  <p>Si revisas:</p>
+  <ul>
+    <li>Comenta el código, no a la persona.</li>
+    <li>Explica la razón y, si puedes, propone una solución.</li>
+    <li>Distingue lo obligatorio de lo opcional.</li>
+    <li>Mira errores, seguridad, pruebas y claridad. El formato lo puede revisar una herramienta.</li>
+  </ul>
+
+  <svg slot="diagram" viewBox="0 0 600 270" role="img" aria-label="Comparación. Con merge, la rama de trabajo y main se unen en un nuevo commit de unión. Con rebase, los commits de la rama se recolocan en línea recta después del último commit de main.">
+    <g stroke="var(--accent)" stroke-width="3" fill="none">
+      <path d="M130 50 H470" />
+      <path d="M210 50 L250 100 H370 L430 50" />
+      <path d="M130 210 H310" />
+      <path d="M310 210 H490" stroke-dasharray="7 5" />
+    </g>
+    <g fill="var(--surface)" stroke="var(--accent)" stroke-width="3">
+      <circle cx="130" cy="50" r="12" />
+      <circle cx="210" cy="50" r="12" />
+      <circle cx="320" cy="50" r="12" />
+      <circle cx="270" cy="100" r="12" />
+      <circle cx="350" cy="100" r="12" />
+      <circle cx="130" cy="210" r="12" />
+      <circle cx="220" cy="210" r="12" />
+      <circle cx="310" cy="210" r="12" />
+    </g>
+    <g fill="var(--accent)">
+      <circle cx="430" cy="50" r="13" />
+      <circle cx="400" cy="210" r="13" />
+      <circle cx="490" cy="210" r="13" />
+    </g>
+    <g fill="currentColor" font-size="17">
+      <text x="10" y="56">Merge</text>
+      <text x="10" y="216">Rebase</text>
+      <text x="485" y="56">main</text>
+      <text x="390" y="90">commit de unión</text>
+      <text x="220" y="135">tu rama</text>
+      <text x="200" y="250">main</text>
+      <text x="370" y="250">tus commits, recolocados</text>
+    </g>
+  </svg>
+</LessonBody>

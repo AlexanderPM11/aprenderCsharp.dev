@@ -1,0 +1,144 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using Azure.Identity;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
+using Azure.Storage.Blobs;
+
+var builder = WebApplication.CreateBuilder(args);
+var credencial = new DefaultAzureCredential();   // identidad, sin contraseñas
+
+// Key Vault: sus secretos se leen como un ajuste más
+builder.Configuration.AddAzureKeyVault(
+    new Uri(builder.Configuration["KeyVaultUrl"]!), credencial);
+// Application Insights: errores, tiempos y registros
+builder.Services.AddOpenTelemetry().UseAzureMonitor();
+// Blob Storage: almacén de archivos
+builder.Services.AddSingleton(new BlobServiceClient(
+    new Uri(builder.Configuration["BlobUrl"]!), credencial));
+
+var app = builder.Build();
+app.MapPost("/fotos/{nombre}", async (
+    string nombre, HttpRequest peticion, BlobServiceClient blobs) =>
+{
+    var fotos = blobs.GetBlobContainerClient("fotos");
+    await fotos.GetBlobClient(nombre).UploadAsync(peticion.Body);
+    return Results.Ok();
+});
+app.Run();`;
+
+const paquetes = String.raw`dotnet add package Azure.Identity
+dotnet add package Azure.Extensions.AspNetCore.Configuration.Secrets
+dotnet add package Azure.Storage.Blobs
+dotnet add package Azure.Monitor.OpenTelemetry.AspNetCore`;
+
+const conexion = String.raw`Server=tcp:miservidor.database.windows.net,1433;Database=tienda;Authentication=Active Directory Default;Encrypt=True`;
+
+const permisos = String.raw`-- T-SQL: se ejecuta en la base de datos, con un administrador de Microsoft Entra
+CREATE USER [mi-tienda-api] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_datareader ADD MEMBER [mi-tienda-api];  -- leer
+ALTER ROLE db_datawriter ADD MEMBER [mi-tienda-api];  -- escribir`;
+---
+<LessonBody
+  objectives={[
+    'Saber para qué sirve cada servicio: App Service, Azure SQL, Key Vault, Blob Storage y Application Insights.',
+    'Conectar tu aplicación a esos servicios sin guardar contraseñas en el código.',
+    'Controlar el gasto y conocer la situación del examen AZ-204.',
+  ]}
+  analogy="Es como alquilar un local en un centro comercial. El local ya tiene luz y seguridad (App Service), un archivador ordenado (Azure SQL), una caja fuerte (Key Vault), un almacén (Blob Storage) y cámaras que avisan si algo va mal (Application Insights)."
+  definition="Azure es la nube de Microsoft, donde alquilas por internet computadoras y servicios ya administrados y pagas según lo que usas."
+  code={code}
+  warning="La nube cobra mientras los recursos existan, aunque nadie los use. Antes de practicar, crea una alerta de presupuesto (avisa, pero no detiene el gasto) y borra el grupo de recursos cuando termines."
+  quiz={[
+    { q: '¿Dónde guardarías las fotos que suben los usuarios?', options: ['En Key Vault', 'En Blob Storage', 'En Application Insights'], answer: 1, why: 'Blob Storage está hecho para archivos. Key Vault guarda secretos e Application Insights guarda información de funcionamiento.' },
+    { q: '¿Qué es una identidad administrada?', options: ['Una identidad que Azure da a tu aplicación para entrar en otros servicios sin contraseña', 'La contraseña del administrador escrita en appsettings', 'El nombre de usuario de cada cliente'], answer: 0, why: 'Azure se encarga de las credenciales. Tú solo decides qué permisos tiene esa identidad.' },
+    { q: 'La aplicación funciona lenta a veces. ¿Qué servicio te ayuda a ver por qué?', options: ['Blob Storage', 'Key Vault', 'Application Insights'], answer: 2, why: 'Application Insights registra cuánto tarda cada petición y cada llamada a la base de datos, además de los errores.' },
+  ]}
+>
+  <h3>Palabras que necesitas</h3>
+  <ul>
+    <li><strong>La nube:</strong> computadoras de otra empresa que usas por internet.</li>
+    <li><strong>Recurso:</strong> cada cosa que creas en Azure (una base de datos, un almacén).</li>
+    <li><strong>Grupo de recursos:</strong> una carpeta que los agrupa. Al borrarla, se borra todo.</li>
+    <li><strong>Portal:</strong> la página web donde administras Azure.</li>
+  </ul>
+
+  <h3>Los cinco servicios</h3>
+  <table>
+    <thead><tr><th>Servicio</th><th>Para qué sirve</th></tr></thead>
+    <tbody>
+      <tr><td><strong>App Service</strong></td><td>Ejecutar tu web o API sin administrar el servidor.</td></tr>
+      <tr><td><strong>Azure SQL Database</strong></td><td>SQL Server administrado: Azure hace las copias de seguridad y las actualizaciones.</td></tr>
+      <tr><td><strong>Key Vault</strong></td><td>Guardar secretos: contraseñas y claves.</td></tr>
+      <tr><td><strong>Blob Storage</strong></td><td>Guardar archivos: fotos, documentos, copias. Un <em>blob</em> es un archivo.</td></tr>
+      <tr><td><strong>Application Insights</strong></td><td>Ver errores, tiempos de respuesta y registros.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>App Service</h3>
+  <p>Eliges un <strong>plan</strong>, que define el tamaño de la máquina y el precio. Luego creas la aplicación dentro del plan y publicas tu código.</p>
+  <p>Los ajustes que escribes en App Service llegan a tu programa como variables de entorno, y reemplazan a los de <code>appsettings.json</code>. Ahí pones <code>KeyVaultUrl</code> y <code>BlobUrl</code>.</p>
+
+  <h3>Sin contraseñas: identidad administrada</h3>
+  <p>Activa la <strong>identidad administrada</strong> de tu App Service. Es como una tarjeta de empleado para la aplicación. Luego le das solo los permisos que necesita:</p>
+  <ul>
+    <li>En Key Vault, el rol <em>Key Vault Secrets User</em> (leer secretos).</li>
+    <li>En el almacenamiento, el rol <em>Storage Blob Data Contributor</em> (leer y escribir archivos).</li>
+  </ul>
+  <p><code>DefaultAzureCredential</code> usa esa identidad en Azure. En tu PC usa la sesión que iniciaste, por ejemplo con el comando <code>az login</code>. Tu usuario también necesita los permisos.</p>
+
+  <h3>Sobre el ejemplo</h3>
+  <p>Necesita estas librerías:</p>
+  <pre tabindex="0"><code>{paquetes}</code></pre>
+  <p>En Key Vault los nombres no admiten <code>:</code>. Un secreto llamado <code>ConnectionStrings--Tienda</code> se lee como <code>ConnectionStrings:Tienda</code>.</p>
+  <p>Application Insights necesita su <strong>cadena de conexión</strong> (la dirección a la que enviar los datos), en la variable <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code>. Sin ella, el programa no arranca.</p>
+  <p>El contenedor <code>fotos</code> (aquí, una carpeta del almacén, no de Docker) debe existir. Subir dos veces el mismo nombre da error.</p>
+  <p>El ejemplo es corto a propósito. En un programa real exige que el usuario inicie sesión y revisa el nombre, el tipo y el tamaño del archivo.</p>
+
+  <h3>Azure SQL</h3>
+  <p>La cadena de conexión puede no llevar contraseña:</p>
+  <pre tabindex="0"><code>{conexion}</code></pre>
+  <p>Después hay que dar permiso a la identidad dentro de la base. El nombre entre corchetes es el de tu App Service:</p>
+  <pre tabindex="0"><code>{permisos}</code></pre>
+  <p>Además, el cortafuegos (el filtro de quién puede conectarse) del servidor SQL debe permitir a tu aplicación.</p>
+
+  <h3>App Service o una máquina propia</h3>
+  <p>A favor de App Service: Azure actualiza el sistema, ofrece HTTPS y permite crecer con pocos clics. En contra: controlas menos la máquina y puede salir más caro que un servidor propio.</p>
+  <p>Regla para elegir: para una API normal, empieza con App Service.</p>
+
+  <h3>Meta opcional: AZ-204</h3>
+  <p>AZ-204 era el examen de Microsoft para desarrolladores de Azure. <strong>Se retiró el 31 de julio de 2026 y ya no se puede presentar.</strong></p>
+  <p>La certificación que Microsoft indica como reemplazo es <em>Azure AI Cloud Developer Associate</em>, con el examen AI-200, más orientado a la inteligencia artificial. Revisa su temario en Microsoft Learn antes de decidir. Los servicios de esta lección siguen siendo una buena base.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 270" role="img" aria-label="El usuario llama a App Service. App Service usa su identidad para leer secretos en Key Vault, datos en Azure SQL y archivos en Blob Storage, y envía información a Application Insights.">
+    <defs>
+      <marker id="f5-l4-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    <rect x="10" y="105" width="110" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+    <rect x="180" y="95" width="160" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+    <g fill="var(--surface)" stroke="var(--accent)" stroke-width="2">
+      <rect x="400" y="10" width="190" height="48" rx="8" />
+      <rect x="400" y="76" width="190" height="48" rx="8" />
+      <rect x="400" y="142" width="190" height="48" rx="8" />
+      <rect x="400" y="208" width="190" height="48" rx="8" />
+    </g>
+    <g stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l4-flecha)">
+      <line x1="120" y1="135" x2="176" y2="135" />
+      <line x1="340" y1="105" x2="396" y2="36" />
+      <line x1="340" y1="125" x2="396" y2="102" />
+      <line x1="340" y1="145" x2="396" y2="166" />
+      <line x1="340" y1="165" x2="396" y2="230" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="65" y="141">Usuario</text>
+      <text x="260" y="130">App Service</text>
+      <text x="260" y="154">(tu API)</text>
+      <text x="495" y="40">Key Vault</text>
+      <text x="495" y="106">Azure SQL</text>
+      <text x="495" y="172">Blob Storage</text>
+      <text x="495" y="238">App Insights</text>
+    </g>
+  </svg>
+</LessonBody>

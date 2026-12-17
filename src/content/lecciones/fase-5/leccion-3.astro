@@ -1,0 +1,169 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`# Archivo .github/workflows/ci.yml
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:              # cada vez que alguien propone un cambio
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest   # máquina Linux que presta GitHub
+    steps:
+      - uses: actions/checkout@v7       # descarga tu código
+      - uses: actions/setup-dotnet@v6   # instala .NET
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet restore
+      # Análisis: formato del código y avisos del compilador
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore -c Release -warnaserror
+      - run: dotnet test --no-build -c Release`;
+
+const artefacto = String.raw`      # Añade estos pasos al FINAL del job build
+      - run: dotnet publish Api/Api.csproj -c Release -o publicado
+      - uses: actions/upload-artifact@v7   # guarda el resultado
+        with:
+          name: api
+          path: publicado`;
+
+// Cadena normal: las expresiones de GitHub usan el signo de dólar con llaves.
+const despliegue = [
+  '  # Segundo job: va debajo de build, dentro de jobs',
+  '  publicar:',
+  '    needs: build                        # solo si build salió bien',
+  "    if: github.ref == 'refs/heads/main' # solo en la rama principal",
+  '    runs-on: ubuntu-latest',
+  '    environment: production',
+  '    permissions:',
+  '      id-token: write                   # iniciar sesión sin contraseña',
+  '    steps:',
+  '      - uses: actions/download-artifact@v8',
+  '        with:',
+  '          name: api',
+  '          path: publicado',
+  '      - uses: azure/login@v3',
+  '        with:',
+  '          client-id: ${{ secrets.AZURE_CLIENT_ID }}',
+  '          tenant-id: ${{ secrets.AZURE_TENANT_ID }}',
+  '          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}',
+  '      - uses: azure/webapps-deploy@v3',
+  '        with:',
+  '          app-name: mi-tienda-api       # nombre de tu App Service',
+  '          package: publicado',
+].join('\n');
+
+const devops = String.raw`# Archivo azure-pipelines.yml (lo mismo, en Azure DevOps)
+trigger: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UseDotNet@2
+    inputs:
+      version: '8.0.x'
+  - script: dotnet build -c Release
+  - script: dotnet test -c Release`;
+
+const extras = String.raw`dotnet test --collect:"XPlat Code Coverage"   # mide la cobertura
+dotnet list package --vulnerable              # librerías con fallos conocidos`;
+---
+<LessonBody
+  objectives={[
+    'Entender qué es la integración continua y el despliegue continuo.',
+    'Leer y escribir un flujo de GitHub Actions que compile, pruebe y analice.',
+    'Publicar la aplicación solo cuando todo lo anterior salió bien.',
+  ]}
+  analogy="Es como la línea de montaje de una fábrica con controles de calidad: cada producto pasa por las mismas estaciones, en el mismo orden. Si una falla, la línea se detiene y ese producto no llega a la tienda."
+  definition="CI/CD es la práctica de compilar, probar y publicar el software de forma automática cada vez que cambia el código."
+  code={code}
+  warning="No escribas claves ni contraseñas en el archivo del flujo: queda guardado en el historial para siempre. Usa los secretos de GitHub y, para Azure, inicio de sesión con OIDC (identidad temporal, sin contraseña guardada)."
+  quiz={[
+    { q: '¿Qué hace needs: build en el segundo job?', options: ['Instala .NET', 'Espera a que el job build termine bien antes de empezar', 'Ejecuta los dos jobs a la vez'], answer: 1, why: 'Sin needs, los jobs se ejecutan en paralelo. Con needs, si build falla no se publica nada.' },
+    { q: '¿Cuál es la diferencia entre entrega continua y despliegue continuo?', options: ['No hay ninguna', 'En la entrega continua no se ejecutan pruebas', 'En la entrega continua una persona aprueba la publicación; en el despliegue continuo es automática'], answer: 2, why: 'En ambos el programa queda listo para publicarse. Cambia quién da el último paso.' },
+    { q: '¿Qué pasa si dotnet test falla en el flujo?', options: ['El job se detiene y queda marcado en rojo', 'Se publica igualmente', 'GitHub corrige el código'], answer: 0, why: 'Cuando un comando termina con error, los pasos siguientes no se ejecutan.' },
+  ]}
+>
+  <h3>Las siglas</h3>
+  <ul>
+    <li><strong>CI</strong> (Continuous Integration, integración continua): cada cambio se compila y se prueba automáticamente.</li>
+    <li><strong>CD</strong> significa dos cosas parecidas. <strong>Entrega continua:</strong> el programa queda listo y una persona pulsa el botón. <strong>Despliegue continuo:</strong> se publica solo.</li>
+  </ul>
+  <p><strong>Desplegar</strong> es poner el programa en el servidor donde lo usará la gente.</p>
+
+  <h3>GitHub Actions</h3>
+  <p><strong>GitHub</strong> es un sitio web que guarda tu código y su historia. <strong>GitHub Actions</strong> ejecuta tareas allí cuando pasa algo, por ejemplo cuando subes cambios.</p>
+  <p>Se describe en un archivo <strong>YAML</strong>: un formato de texto donde los espacios al inicio indican qué va dentro de qué. No uses tabuladores.</p>
+  <ul>
+    <li><strong>Workflow</strong> (flujo): el archivo completo.</li>
+    <li><strong>on:</strong> qué lo dispara. Un <em>push</em> es subir cambios. Un <em>pull request</em> es pedir que revisen y unan tus cambios.</li>
+    <li><strong>Job</strong> (trabajo): grupo de pasos que corre en una máquina nueva y vacía.</li>
+    <li><strong>Step</strong> (paso): un comando (<code>run</code>) o una acción ya hecha (<code>uses</code>).</li>
+  </ul>
+
+  <h3>Build, pruebas y análisis</h3>
+  <ul>
+    <li><strong>Build</strong> (construir): descargar librerías y compilar.</li>
+    <li><strong>Tests</strong> (pruebas): si una falla, el flujo se detiene.</li>
+    <li><strong>Análisis:</strong> revisar el código sin ejecutarlo. Aquí, el formato y los avisos del compilador, que con <code>-warnaserror</code> cuentan como errores.</li>
+  </ul>
+  <p>El ejemplo supone que en la carpeta principal hay un solo archivo de solución (el que agrupa tus proyectos).</p>
+  <p>Hay dos análisis más que puedes añadir. La <strong>cobertura</strong> dice qué parte del código ejecutan tus pruebas. El segundo comando lista librerías con fallos de seguridad conocidos, pero solo informa: no detiene el flujo.</p>
+  <pre tabindex="0"><code>{extras}</code></pre>
+  <p>Para análisis más profundo existen herramientas como CodeQL o SonarQube.</p>
+
+  <h3>Despliegue</h3>
+  <p>Primero se guarda el resultado compilado como <strong>artefacto</strong>, un paquete de archivos que pasa de un job a otro. Así publicas exactamente lo que probaste.</p>
+  <pre tabindex="0"><code>{artefacto}</code></pre>
+  <p>Después, un segundo job lo publica en Azure, la nube de Microsoft. Es decir, computadoras que alquilas por internet.</p>
+  <pre tabindex="0"><code>{despliegue}</code></pre>
+  <p>Antes hay que configurar en Azure una identidad que confíe en tu repositorio (se llama <em>credencial federada</em>) y darle permiso sobre tu aplicación. Como el job usa <code>environment: production</code>, la credencial debe apuntar a ese entorno.</p>
+  <p>En la configuración del entorno puedes exigir que una persona apruebe cada publicación, según tu plan de GitHub. Eso es entrega continua.</p>
+
+  <h3>Azure DevOps</h3>
+  <p><strong>Azure DevOps</strong> es otra herramienta de Microsoft para lo mismo. Su parte de automatización se llama Azure Pipelines.</p>
+  <pre tabindex="0"><code>{devops}</code></pre>
+  <table>
+    <thead><tr><th></th><th>GitHub Actions</th><th>Azure DevOps</th></tr></thead>
+    <tbody>
+      <tr><td>A favor</td><td>Junto a tu código en GitHub. Muchas acciones ya hechas.</td><td>Incluye tableros de tareas y gestión de equipo.</td></tr>
+      <tr><td>En contra</td><td>Planificación de proyectos más sencilla.</td><td>Más pantallas y opciones que aprender.</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: si tu código está en GitHub, usa Actions. Si tu empresa ya trabaja con Azure DevOps, usa Pipelines.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 200" role="img" aria-label="Flujo de izquierda a derecha: subes un cambio, se compila, se prueba, se analiza y se despliega. Si algún paso falla, el flujo se detiene y no se publica.">
+    <defs>
+      <marker id="f5-l3-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="6" y="40" width="96" height="60" rx="8" />
+      <rect x="129" y="40" width="96" height="60" rx="8" />
+      <rect x="252" y="40" width="96" height="60" rx="8" />
+      <rect x="375" y="40" width="96" height="60" rx="8" />
+      <rect x="498" y="40" width="96" height="60" rx="8" />
+    </g>
+    <g stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l3-flecha)">
+      <line x1="102" y1="70" x2="126" y2="70" />
+      <line x1="225" y1="70" x2="249" y2="70" />
+      <line x1="348" y1="70" x2="372" y2="70" />
+      <line x1="471" y1="70" x2="495" y2="70" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="54" y="75">Cambio</text>
+      <text x="177" y="75">Compilar</text>
+      <text x="300" y="75">Probar</text>
+      <text x="423" y="75">Analizar</text>
+      <text x="546" y="75">Desplegar</text>
+      <text x="300" y="150">Si un paso falla, se detiene todo</text>
+      <text x="300" y="178">y los usuarios siguen con la versión anterior.</text>
+    </g>
+  </svg>
+</LessonBody>

@@ -1,0 +1,216 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`public class Calculadora // el código que queremos probar
+{
+    public decimal Descontar(decimal precio, int porcentaje)
+    {
+        if (porcentaje < 0 || porcentaje > 100)
+            throw new ArgumentOutOfRangeException(nameof(porcentaje));
+        return precio - precio * porcentaje / 100;
+    }
+}
+public class CalculadoraTests
+{
+    [Theory]                     // una prueba, varios casos
+    [InlineData(100, 10, 90)]    // precio, porcentaje, esperado
+    [InlineData(200, 0, 200)]
+    public void Descuento_valido(int precio, int porcentaje, int esperado)
+    {
+        var total = new Calculadora().Descontar(precio, porcentaje); // Actuar
+        Assert.Equal(esperado, total);                               // Comprobar
+    }
+
+    [Fact]                       // una prueba, un solo caso
+    public void Mas_de_100_por_ciento_falla() =>
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new Calculadora().Descontar(100, 150));
+}`;
+
+const comandos = String.raw`dotnet new xunit -n Tienda.Tests      # crea el proyecto de pruebas
+cd Tienda.Tests
+dotnet add reference ../Tienda/Tienda.csproj   # ve el código a probar
+dotnet test                                    # ejecuta las pruebas`;
+
+const dobles = String.raw`public interface IInventario { int Existencias(string producto); }
+public interface ICorreo { void Enviar(string mensaje); }
+
+public class Pedidos(IInventario inventario, ICorreo correo)
+{
+    public bool Pedir(string producto)
+    {
+        if (inventario.Existencias(producto) == 0) return false;
+        correo.Enviar($"Pedido de {producto}");
+        return true;
+    }
+}`;
+
+const conMoq = String.raw`// Paquetes: Moq y FluentAssertions
+var inventario = new Mock<IInventario>();
+var correo = new Mock<ICorreo>();
+inventario.Setup(i => i.Existencias("cafe")).Returns(3); // respuesta falsa
+
+var pedidos = new Pedidos(inventario.Object, correo.Object);
+
+pedidos.Pedir("cafe").Should().BeTrue();
+correo.Verify(c => c.Enviar("Pedido de cafe"), Times.Once); // ¿se avisó?`;
+
+const conNSubstitute = String.raw`// Paquetes: NSubstitute y FluentAssertions
+var inventario = Substitute.For<IInventario>();
+var correo = Substitute.For<ICorreo>();
+inventario.Existencias("cafe").Returns(3);
+
+var pedidos = new Pedidos(inventario, correo);
+
+pedidos.Pedir("cafe").Should().BeTrue();
+correo.Received(1).Enviar("Pedido de cafe");`;
+
+const fluidas = String.raw`total.Should().Be(90m);                        // en vez de Assert.Equal
+nombres.Should().HaveCount(2).And.Contain("Ana");
+Action accion = () => calculadora.Descontar(100, 150);
+accion.Should().Throw<ArgumentOutOfRangeException>();`;
+
+const web = String.raw`// Paquete: Microsoft.AspNetCore.Mvc.Testing
+public class SaludTests(WebApplicationFactory<Program> fabrica)
+    : IClassFixture<WebApplicationFactory<Program>>
+{
+    [Fact]
+    public async Task Salud_responde_200()
+    {
+        var cliente = fabrica.CreateClient(); // API encendida en memoria
+
+        var respuesta = await cliente.GetAsync("/salud");
+
+        respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+}
+
+// Al final del Program.cs de la API, para que la prueba pueda verla:
+public partial class Program { }`;
+
+const contenedores = String.raw`// Paquetes: Testcontainers.MsSql y Microsoft.Data.SqlClient
+public class BaseDeDatosTests : IAsyncLifetime
+{
+    private readonly MsSqlContainer _sql =
+        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+
+    public Task InitializeAsync() => _sql.StartAsync();           // enciende
+    public Task DisposeAsync() => _sql.DisposeAsync().AsTask();   // borra
+
+    [Fact]
+    public async Task SQL_Server_responde()
+    {
+        await using var conexion = new SqlConnection(_sql.GetConnectionString());
+        await conexion.OpenAsync();
+        await using var comando = new SqlCommand("SELECT 1", conexion);
+
+        var resultado = await comando.ExecuteScalarAsync();
+
+        resultado.Should().Be(1);
+    }
+}`;
+---
+<LessonBody
+  objectives={[
+    'Escribir pruebas automáticas con xUnit y entender la pirámide de pruebas.',
+    'Usar sustitutos falsos y comprobaciones fáciles de leer, y probar una API con una base de datos real.',
+    'Seguir el ciclo de TDD: primero la prueba, después el código.',
+  ]}
+  analogy="Antes de entregar un coche, el taller revisa cada pieza por separado, luego las piezas montadas y al final da una vuelta de prueba. Hace muchas revisiones rápidas de piezas y pocas vueltas completas, porque las vueltas tardan más y cuestan más."
+  definition="Una prueba automatizada es código que ejecuta tu código con datos conocidos y falla si el resultado no es el esperado."
+  code={code}
+  warning="No sustituyas con un falso todo lo que veas. Si el falso responde lo que tú quieres, la prueba puede pasar aunque tu consulta SQL esté mal. Usa sustitutos para cosas externas o lentas (correo, pagos) y prueba la base de datos con una real."
+  quiz={[
+    { q: 'Según la pirámide de pruebas, ¿de cuáles deberías tener más?', options: ['Pruebas de extremo a extremo', 'Pruebas unitarias', 'Pruebas manuales'], answer: 1, why: 'Las unitarias son las más rápidas y baratas, y dicen con precisión qué pieza falló.' },
+    { q: '¿Qué hace Testcontainers?', options: ['Inventa una base de datos falsa en una lista', 'Publica la aplicación en internet', 'Enciende un programa real, como SQL Server, dentro de un contenedor Docker mientras dura la prueba'], answer: 2, why: 'Así pruebas contra el mismo motor que usarás de verdad, y al terminar el contenedor se borra.' },
+    { q: 'En TDD, ¿qué haces primero?', options: ['Escribir una prueba que falla', 'Escribir todo el programa', 'Limpiar el código'], answer: 0, why: 'El ciclo es rojo (la prueba falla), verde (código mínimo para que pase) y refactorizar (limpiar sin romper).' },
+  ]}
+>
+  <p>Este tema es largo, así que va en dos partes. En la primera escribes pruebas. En la segunda pruebas piezas que dependen de otras.</p>
+
+  <h3>Parte 1: qué es probar y cómo se hace</h3>
+  <p>Probar a mano es abrir el programa, hacer clic y mirar. Funciona una vez. Pero tendrías que repetirlo tras cada cambio.</p>
+  <p>Una <strong>prueba automatizada</strong> hace esa revisión por ti. Es código que llama a tu código y compara el resultado. Se ejecuta en segundos, las veces que quieras.</p>
+
+  <h3>La pirámide de pruebas</h3>
+  <p>La pirámide es una guía sobre cuántas pruebas tener de cada tipo. Mira el diagrama.</p>
+  <ul>
+    <li><strong>Unitarias</strong> (la base): prueban una sola pieza, como un método. Sin base de datos ni internet.</li>
+    <li><strong>De integración</strong> (el medio): prueban varias piezas juntas, como tu API con su base de datos.</li>
+    <li><strong>De extremo a extremo</strong> (la punta): usan el programa completo, como lo haría una persona.</li>
+  </ul>
+
+  <h3>xUnit</h3>
+  <p><strong>xUnit</strong> es una herramienta para escribir y ejecutar pruebas en .NET. Se instala al crear un proyecto de pruebas:</p>
+  <pre tabindex="0"><code>{comandos}</code></pre>
+  <p>En el ejemplo de código más abajo verás dos marcas. Una marca es una etiqueta entre corchetes que se pone encima de un método.</p>
+  <ul>
+    <li><code>[Fact]</code> (hecho): la prueba se ejecuta una vez.</li>
+    <li><code>[Theory]</code> (teoría): la misma prueba se repite con cada <code>[InlineData]</code>.</li>
+    <li><code>Assert</code> (afirmar): comprueba algo. Si no se cumple, la prueba falla.</li>
+  </ul>
+  <p>Cada prueba suele tener tres pasos: <strong>preparar</strong> los datos, <strong>actuar</strong> (llamar al método) y <strong>comprobar</strong> el resultado. En inglés: Arrange, Act, Assert.</p>
+  <p>El ejemplo usa xUnit 2, el paquete llamado <code>xunit</code>. La versión 3 cambia algunos detalles.</p>
+
+  <h3>TDD básico</h3>
+  <p><strong>TDD</strong> (Test-Driven Development, desarrollo guiado por pruebas) invierte el orden habitual:</p>
+  <ul>
+    <li><strong>Rojo:</strong> escribes una prueba de algo que aún no existe. La ejecutas y falla.</li>
+    <li><strong>Verde:</strong> escribes el código mínimo para que pase.</li>
+    <li><strong>Refactorizar:</strong> ordenas el código sin cambiar lo que hace. Las pruebas te avisan si rompes algo.</li>
+  </ul>
+  <p>Ejemplo: primero escribes la prueba «150 por ciento de descuento debe fallar». Falla. Después añades el <code>if</code> que lanza el error. Pasa.</p>
+  <p>TDD ayuda mucho en reglas de negocio claras. Cuando todavía estás explorando qué construir, puede frenarte.</p>
+
+  <h3>Parte 2: probar piezas que dependen de otras</h3>
+  <p>Supón una clase que, al recibir un pedido, consulta el inventario y envía un correo. No quieres enviar correos reales en cada prueba.</p>
+  <pre tabindex="0"><code>{dobles}</code></pre>
+  <p>Una <strong>interfaz</strong> es un contrato: dice qué sabe hacer una pieza, sin decir cómo. Como <code>Pedidos</code> solo conoce el contrato, en la prueba puedes darle un <strong>sustituto</strong> (en inglés, mock): una pieza falsa que tú controlas.</p>
+
+  <h3>Moq o NSubstitute</h3>
+  <p>Son dos librerías para crear sustitutos. Una librería es código ya hecho por otros que añades a tu proyecto. Elige una.</p>
+  <p>Con <strong>Moq</strong>:</p>
+  <pre tabindex="0"><code>{conMoq}</code></pre>
+  <p>Con <strong>NSubstitute</strong>:</p>
+  <pre tabindex="0"><code>{conNSubstitute}</code></pre>
+  <table>
+    <thead><tr><th>Librería</th><th>A favor</th><th>En contra</th></tr></thead>
+    <tbody>
+      <tr><td>Moq</td><td>Muy extendida; muchos ejemplos.</td><td>Sintaxis más larga (<code>Setup</code>, <code>.Object</code>).</td></tr>
+      <tr><td>NSubstitute</td><td>Sintaxis corta y natural.</td><td>Menos presente en proyectos antiguos.</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: usa la que ya use tu equipo. En un proyecto nuevo, NSubstitute suele ser más fácil de leer.</p>
+
+  <h3>FluentAssertions</h3>
+  <p><strong>FluentAssertions</strong> permite escribir las comprobaciones como frases. «Fluent» significa fluido.</p>
+  <pre tabindex="0"><code>{fluidas}</code></pre>
+  <p>Ojo con la licencia, es decir, las condiciones de uso. Desde la versión 8, FluentAssertions es de pago para uso comercial. La versión 7 sigue siendo gratuita. Para instalarla: <code>dotnet add package FluentAssertions --version 7.2.0</code>.</p>
+  <p>El <code>Assert</code> de xUnit también sirve y no añade ninguna librería.</p>
+
+  <h3>WebApplicationFactory</h3>
+  <p>Una <strong>API</strong> es la puerta de entrada de un programa: recibe peticiones y responde. <strong>WebApplicationFactory</strong> enciende tu API en memoria, sin publicarla, y te da un cliente para llamarla.</p>
+  <pre tabindex="0"><code>{web}</code></pre>
+  <p>El número 200 significa «todo salió bien». <code>IClassFixture</code> le pide a xUnit que cree la fábrica una sola vez para todas las pruebas de la clase.</p>
+
+  <h3>Testcontainers</h3>
+  <p><strong>Docker</strong> es una herramienta que ejecuta programas dentro de «cajas» aisladas llamadas contenedores. <strong>Testcontainers</strong> enciende un contenedor con un SQL Server real para tu prueba y lo borra al final.</p>
+  <pre tabindex="0"><code>{contenedores}</code></pre>
+  <p>Necesitas Docker encendido. La primera vez tarda, porque descarga SQL Server. <code>IAsyncLifetime</code> le dice a xUnit qué hacer antes y después de la prueba.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 260" role="img" aria-label="Pirámide de pruebas. En la punta, pocas pruebas de extremo a extremo, lentas y caras. En el medio, algunas pruebas de integración. En la base, muchas pruebas unitarias, rápidas y baratas.">
+    <path d="M300 10 L370 90 L230 90 Z" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+    <path d="M230 90 L370 90 L440 170 L160 170 Z" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+    <path d="M160 170 L440 170 L510 250 L90 250 Z" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="300" y="72">E2E</text>
+      <text x="300" y="136">Integración</text>
+      <text x="300" y="216">Unitarias (muchas)</text>
+    </g>
+    <g fill="var(--muted)" font-size="16">
+      <text x="380" y="40">pocas y lentas</text>
+      <text x="10" y="40">E2E = de extremo</text>
+      <text x="10" y="62">a extremo</text>
+    </g>
+  </svg>
+</LessonBody>

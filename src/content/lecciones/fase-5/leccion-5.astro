@@ -1,0 +1,140 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using System.Text;
+using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Running;
+
+BenchmarkRunner.Run<UnirTextos>();
+[MemoryDiagnoser]                 // mide también la memoria pedida
+public class UnirTextos
+{
+    [Params(10, 1000)]            // repite con dos tamaños
+    public int Cantidad;
+    [Benchmark(Baseline = true)]  // la referencia para comparar
+    public string ConMas()
+    {
+        var texto = "";
+        for (var i = 0; i < Cantidad; i++) texto += "a";
+        return texto;
+    }
+    [Benchmark]
+    public string ConStringBuilder()
+    {
+        var sb = new StringBuilder();
+        for (var i = 0; i < Cantidad; i++) sb.Append('a');
+        return sb.ToString();
+    }
+}`;
+
+const ejecutar = String.raw`dotnet new console -n Mediciones
+cd Mediciones
+dotnet add package BenchmarkDotNet
+# copia el código en Program.cs y ejecuta SIEMPRE en modo Release
+dotnet run -c Release`;
+
+const resultados = String.raw`| Method           | Cantidad | Mean        | Allocated |
+| ConMas           | 10       |    58.29 ns |     336 B |
+| ConStringBuilder | 10       |    29.13 ns |     152 B |
+| ConMas           | 1000     | 50,235.70 ns| 1025976 B |
+| ConStringBuilder | 1000     |   966.20 ns |    4576 B |`;
+
+const herramientas = String.raw`dotnet tool install --global dotnet-counters
+dotnet tool install --global dotnet-trace
+
+dotnet-counters monitor -n Api   # números en vivo: CPU, memoria, GC
+dotnet-trace collect -n Api      # graba qué hace (Ctrl+C para parar)`;
+
+const compresion = String.raw`using Microsoft.AspNetCore.ResponseCompression;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddResponseCompression(opciones =>
+{
+    opciones.Providers.Add<BrotliCompressionProvider>(); // comprime más
+    opciones.Providers.Add<GzipCompressionProvider>();   // muy compatible
+});
+
+var app = builder.Build();
+app.UseResponseCompression();   // antes de lo que genera la respuesta
+app.MapGet("/productos", () => Enumerable.Range(1, 500)
+    .Select(n => new { Id = n, Nombre = $"Producto {n}" }));
+app.Run();`;
+---
+<LessonBody
+  objectives={[
+    'Medir cuánto tarda un trozo de código con BenchmarkDotNet.',
+    'Saber qué es el profiling y qué herramienta usar para encontrar lo lento.',
+    'Comprimir las respuestas de una API y conocer su riesgo.',
+  ]}
+  analogy="Un médico no receta a ciegas: primero mide la temperatura y pide análisis, y solo después trata lo que está mal. Con el rendimiento es igual: primero mides, luego cambias y vuelves a medir."
+  definition="Optimizar el rendimiento es medir dónde un programa gasta tiempo o memoria y reducirlo sin cambiar lo que hace."
+  code={code}
+  warning="No midas en modo Debug ni con un reloj puesto a mano una sola vez: el resultado engaña. Usa modo Release y BenchmarkDotNet, y no optimices código que la medición no señala como lento."
+  quiz={[
+    { q: '¿En qué modo se ejecuta un benchmark?', options: ['Debug', 'Release', 'Da igual'], answer: 1, why: 'Release activa las optimizaciones del compilador, que son las que tendrá tu programa publicado.' },
+    { q: 'Tu API es lenta y no sabes en qué parte. ¿Qué haces primero?', options: ['Profiling para encontrar dónde se va el tiempo', 'Reescribir todo', 'Cambiar cada + por StringBuilder'], answer: 0, why: 'Sin medir no sabes qué arreglar. El profiling señala la parte que de verdad pesa.' },
+    { q: '¿Qué gana la compresión de respuestas?', options: ['La base de datos responde antes', 'El código se compila antes', 'Se envían menos bytes por la red, a cambio de algo de trabajo del procesador'], answer: 2, why: 'El servidor gasta un poco de CPU en comprimir para que viaje menos información.' },
+  ]}
+>
+  <p>El <strong>rendimiento</strong> es cuánto tiempo y memoria gasta un programa para hacer su trabajo.</p>
+
+  <h3>BenchmarkDotNet</h3>
+  <p>Un <strong>benchmark</strong> es una medición controlada. <strong>BenchmarkDotNet</strong> ejecuta tu código muchas veces, descarta el ruido y calcula promedios.</p>
+  <pre tabindex="0"><code>{ejecutar}</code></pre>
+  <p>Al terminar muestra una tabla. Este es un extracto medido en una PC concreta, con .NET 10. En la tuya los números serán otros.</p>
+  <pre tabindex="0"><code>{resultados}</code></pre>
+  <ul>
+    <li><strong>Mean:</strong> tiempo medio. Un <code>ns</code> (nanosegundo) es la milmillonésima parte de un segundo.</li>
+    <li><strong>Allocated:</strong> memoria pedida en cada ejecución, en bytes (<code>B</code>).</li>
+  </ul>
+  <p>Con 10 elementos la diferencia casi no importa. Con 1000, unir con <code>+=</code> fue unas 50 veces más lento. Cada <code>+=</code> crea un texto nuevo y copia todo lo anterior.</p>
+  <p><code>StringBuilder</code> es más rápido en bucles largos, pero se lee peor. Regla: para unir pocos textos usa <code>+</code> o <code>$"..."</code>; en bucles grandes, <code>StringBuilder</code>.</p>
+
+  <h3>Profiling</h3>
+  <p>Un benchmark compara trozos pequeños. El <strong>profiling</strong> observa el programa entero mientras funciona, para descubrir qué parte lo frena.</p>
+  <ul>
+    <li><strong>CPU</strong> (el procesador): qué métodos gastan más tiempo.</li>
+    <li><strong>Memoria:</strong> qué objetos se crean demasiado o nunca se liberan.</li>
+    <li><strong>Espera:</strong> consultas lentas a la base de datos o a otros servicios. Suele ser lo primero que hay que mirar.</li>
+  </ul>
+  <p>Visual Studio trae un <em>Performance Profiler</em>. Desde la terminal puedes usar estas herramientas:</p>
+  <pre tabindex="0"><code>{herramientas}</code></pre>
+  <p>El <strong>GC</strong> (recolector de basura) es la parte de .NET que libera la memoria que ya no se usa. Si trabaja sin parar, tu programa crea demasiados objetos.</p>
+
+  <h3>Compresión de respuestas</h3>
+  <p>Comprimir es reescribir datos para que ocupen menos, como un archivo ZIP. El navegador dice qué formatos entiende y los descomprime solo.</p>
+  <pre tabindex="0"><code>{compresion}</code></pre>
+  <p>Al probar esta lista de 500 productos, la respuesta bajó de 17 285 bytes a 1 733 con Brotli.</p>
+  <ul>
+    <li><strong>A favor:</strong> se envía menos, y en redes lentas se nota.</li>
+    <li><strong>En contra:</strong> gasta CPU. En respuestas muy pequeñas no compensa, y las imágenes JPG o PNG ya vienen comprimidas.</li>
+  </ul>
+  <p><strong>Cuidado con HTTPS</strong> (la conexión cifrada). La opción <code>EnableForHttps</code> viene apagada. Comprimir respuestas cifradas que mezclan secretos con texto enviado por el usuario permite ataques conocidos (CRIME y BREACH). Actívala solo si sabes que tus respuestas no tienen ese riesgo.</p>
+  <p>Si delante de tu API hay un servidor que ya comprime, deja que lo haga él.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 200" role="img" aria-label="Ciclo de cuatro pasos: medir, encontrar lo más lento, cambiar una cosa y volver a medir para comparar.">
+    <defs>
+      <marker id="f5-l5-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="20" y="30" width="200" height="50" rx="8" />
+      <rect x="380" y="30" width="200" height="50" rx="8" />
+      <rect x="380" y="130" width="200" height="50" rx="8" />
+      <rect x="20" y="130" width="200" height="50" rx="8" />
+    </g>
+    <g stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l5-flecha)">
+      <line x1="220" y1="55" x2="376" y2="55" />
+      <line x1="480" y1="80" x2="480" y2="126" />
+      <line x1="380" y1="155" x2="224" y2="155" />
+      <line x1="120" y1="130" x2="120" y2="84" />
+    </g>
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="120" y="61">1. Medir</text>
+      <text x="480" y="61">2. Buscar lo lento</text>
+      <text x="480" y="161">3. Cambiar una cosa</text>
+      <text x="120" y="161">4. Comparar</text>
+    </g>
+  </svg>
+</LessonBody>

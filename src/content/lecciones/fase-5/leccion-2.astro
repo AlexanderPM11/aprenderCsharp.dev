@@ -1,0 +1,161 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`# Etapa 1: compilar (imagen grande, con el SDK)
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+# Primero solo el .csproj: así Docker reutiliza el restore
+COPY Api/Api.csproj Api/
+RUN dotnet restore Api/Api.csproj
+# Ahora el resto del código
+COPY Api/ Api/
+RUN dotnet publish Api/Api.csproj -c Release -o /app --no-restore
+
+# Etapa 2: ejecutar (imagen pequeña, sin el SDK)
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine
+# SQL Server necesita las librerías de idiomas (ICU)
+RUN apk add --no-cache icu-libs
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+WORKDIR /app
+COPY --from=build /app .
+# No ejecutar como administrador
+USER $APP_UID
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Api.dll"]`;
+
+const ignorar = String.raw`# Archivo .dockerignore: lo que NO se copia a la imagen
+**/bin/
+**/obj/
+.git
+.env`;
+
+const compose = String.raw`# Archivo compose.yaml
+services:
+  api:
+    build: .                 # usa el Dockerfile de esta carpeta
+    ports:
+      - "8080:8080"          # puerto de tu PC : puerto del contenedor
+    environment:
+      ConnectionStrings__Default: "Server=db;Database=Tienda;User Id=sa;Password=$DB_PASSWORD;TrustServerCertificate=True"
+    depends_on:
+      db:
+        condition: service_healthy   # espera a que SQL Server responda
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"       # aceptas la licencia de SQL Server
+      MSSQL_SA_PASSWORD: "$DB_PASSWORD"
+    volumes:
+      - datos-sql:/var/opt/mssql     # los datos sobreviven
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1"
+      interval: 10s
+      retries: 12
+volumes:
+  datos-sql:`;
+
+const env = String.raw`# Archivo .env (NO lo subas a Git). Cambia la contraseña.
+DB_PASSWORD=Cambia-Esta-Clave-123`;
+
+const comandos = String.raw`docker compose up --build -d   # construye y enciende todo
+docker compose ps              # ¿qué está encendido?
+docker compose logs -f api     # mensajes de la API
+docker compose down            # apaga (los datos se conservan)
+docker compose down -v         # apaga y BORRA los datos`;
+---
+<LessonBody
+  objectives={[
+    'Construir una imagen de Docker en dos etapas para que quede pequeña.',
+    'Encender tu API y su base de datos juntas con un solo comando.',
+    'Elegir una imagen base según su tamaño y sus limitaciones.',
+  ]}
+  analogy="Para hacer un pastel usas una cocina llena de herramientas, pero al cliente le llevas solo el pastel en su caja. Las etapas de Docker hacen lo mismo: compilan en una imagen con todas las herramientas y entregan otra solo con lo necesario para funcionar."
+  definition="Un multi-stage build es un Dockerfile con varias etapas, en el que la imagen final copia solo los archivos que necesita de las etapas anteriores."
+  code={code}
+  warning="Nunca escribas contraseñas dentro del Dockerfile ni las copies a la imagen: cualquiera que tenga la imagen puede leerlas. Entrégalas al encender el contenedor, con variables de entorno o un almacén de secretos."
+  quiz={[
+    { q: '¿Para qué sirve usar dos etapas?', options: ['Para tener dos aplicaciones encendidas', 'Para que la imagen final no lleve el SDK ni el código fuente', 'Para compilar el doble de rápido siempre'], answer: 1, why: 'La imagen final solo copia el programa ya publicado. Queda más pequeña y con menos cosas que atacar.' },
+    { q: '¿Por qué se copia primero el archivo .csproj y se hace restore?', options: ['Para que Docker reutilice esa capa mientras las dependencias no cambien', 'Porque C# no compila sin ese orden', 'Para que la imagen quede cifrada'], answer: 0, why: 'Si solo cambias código, Docker aprovecha lo guardado y no vuelve a descargar las librerías.' },
+    { q: 'Dentro de compose, ¿qué dirección usa la API para llegar a la base de datos del servicio db?', options: ['localhost', 'La dirección IP de tu PC', 'db'], answer: 2, why: 'Compose crea una red donde cada servicio se encuentra por su nombre. localhost sería el propio contenedor de la API.' },
+  ]}
+>
+  <h3>Lo básico</h3>
+  <p><strong>Docker</strong> empaqueta tu programa con todo lo que necesita. Así funciona igual en tu PC y en un servidor. Un servidor es una computadora que atiende a otras.</p>
+  <ul>
+    <li><strong>Imagen:</strong> el paquete congelado, como una plantilla.</li>
+    <li><strong>Contenedor:</strong> una imagen encendida.</li>
+    <li><strong>Dockerfile:</strong> el archivo con la receta para construir la imagen.</li>
+    <li><strong>Capa:</strong> cada paso de la receta se guarda aparte y se puede reutilizar.</li>
+  </ul>
+
+  <h3>Multi-stage: compilar en una etapa, ejecutar en otra</h3>
+  <p><strong>Compilar</strong> es traducir tu código a algo que la máquina puede ejecutar. Para eso hace falta el <strong>SDK</strong>, el kit de desarrollo de .NET. Para ejecutar basta el <strong>runtime</strong>, el motor, que es mucho más pequeño.</p>
+  <p>Cada <code>FROM</code> empieza una etapa. <code>COPY --from=build</code> trae a la etapa final solo el resultado.</p>
+  <ul>
+    <li><code>WORKDIR</code>: carpeta de trabajo.</li>
+    <li><code>RUN</code>: ejecuta un comando mientras se construye la imagen.</li>
+    <li><code>ENV</code>: define una variable de entorno, un ajuste que el programa lee al arrancar.</li>
+    <li><code>EXPOSE</code>: avisa qué puerto usa el programa. Un puerto es como el número de una puerta.</li>
+    <li><code>ENTRYPOINT</code>: el comando que se ejecuta al encender el contenedor.</li>
+  </ul>
+  <p>Junto al Dockerfile crea este archivo. Evita copiar basura y secretos:</p>
+  <pre tabindex="0"><code>{ignorar}</code></pre>
+
+  <h3>Imágenes pequeñas</h3>
+  <p>Una imagen pequeña se descarga antes y trae menos programas que puedan tener fallos de seguridad.</p>
+  <table>
+    <thead><tr><th>Imagen final</th><th>A favor</th><th>En contra</th></tr></thead>
+    <tbody>
+      <tr><td><code>aspnet:8.0</code></td><td>Compatible con casi todo. Fácil de revisar por dentro.</td><td>La más grande de las tres.</td></tr>
+      <tr><td><code>aspnet:8.0-alpine</code></td><td>Mucho más pequeña (usa Alpine, un Linux mínimo).</td><td>Algunas librerías no son compatibles. No incluye ICU.</td></tr>
+      <tr><td><code>aspnet:8.0-noble-chiseled</code></td><td>Sin consola ni instalador: menos superficie de ataque.</td><td>No puedes entrar a mirar ni instalar nada.</td></tr>
+    </tbody>
+  </table>
+  <p>Regla para elegir: empieza con la normal. Pasa a una pequeña cuando tus pruebas confirmen que todo sigue funcionando.</p>
+  <p><strong>ICU</strong> son los datos de idiomas y formatos. La librería que conecta con SQL Server los necesita. Sin ellos falla al abrir la conexión. Por eso el ejemplo los instala.</p>
+  <p>Como referencia, la imagen de este ejemplo, con una API muy pequeña, quedó en unos 170 MB. La imagen del SDK supera 1 GB.</p>
+
+  <h3>Sobre la versión .NET 8</h3>
+  <p>Este curso usa .NET 8. Microsoft dejó de publicar correcciones para .NET 8 en noviembre de 2026. Para un proyecto nuevo, usa .NET 10 y cambia <code>8.0</code> por <code>10.0</code> en las imágenes. Las ideas de esta lección no cambian.</p>
+
+  <h3>Compose con varios servicios</h3>
+  <p>Tu aplicación rara vez va sola. Necesita al menos una base de datos. <strong>Docker Compose</strong> describe todos los contenedores en un archivo y los enciende juntos.</p>
+  <ul>
+    <li><strong>Servicio:</strong> cada programa de la lista.</li>
+    <li><strong>Volumen:</strong> un disco que sigue existiendo aunque borres el contenedor.</li>
+    <li><strong>Healthcheck</strong> (revisión de salud): pregunta que Docker repite para saber si el programa ya responde.</li>
+  </ul>
+  <pre tabindex="0"><code>{compose}</code></pre>
+  <p>Compose lee <code>$DB_PASSWORD</code> de un archivo llamado <code>.env</code>. El doble <code>$$</code> significa «no lo sustituyas aquí; léelo dentro del contenedor».</p>
+  <pre tabindex="0"><code>{env}</code></pre>
+  <p>SQL Server exige una contraseña fuerte: al menos 8 caracteres, mezclando mayúsculas, minúsculas, números o símbolos. El usuario <code>sa</code> es el administrador; úsalo solo en tu PC.</p>
+  <p>La base <code>Tienda</code> no se crea sola. La crean tus migraciones (los archivos que construyen las tablas) o un script.</p>
+  <pre tabindex="0"><code>{comandos}</code></pre>
+
+  <svg slot="diagram" viewBox="0 0 600 270" role="img" aria-label="Arriba, la etapa de compilación con el SDK y el código produce el programa publicado, que se copia a la etapa final, una imagen pequeña con solo el runtime. Abajo, Compose enciende dos contenedores, api y db, que se hablan por una red interna; db guarda sus datos en un volumen.">
+    <defs>
+      <marker id="f5-l2-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    <rect x="20" y="20" width="220" height="80" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+    <rect x="360" y="20" width="220" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+    <line x1="240" y1="60" x2="356" y2="60" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-flecha)" />
+    <rect x="20" y="150" width="160" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+    <rect x="260" y="150" width="140" height="80" rx="8" fill="var(--soft)" stroke="var(--accent)" stroke-width="2" />
+    <rect x="460" y="160" width="120" height="60" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+    <line x1="180" y1="190" x2="256" y2="190" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-flecha)" />
+    <line x1="400" y1="190" x2="456" y2="190" stroke="var(--accent)" stroke-width="2" marker-end="url(#f5-l2-flecha)" />
+    <g fill="currentColor" font-size="16" text-anchor="middle">
+      <text x="130" y="55">Etapa 1: compilar</text>
+      <text x="130" y="80">SDK + código</text>
+      <text x="470" y="55">Etapa 2: ejecutar</text>
+      <text x="470" y="80">runtime + programa</text>
+      <text x="298" y="48">copia</text>
+      <text x="100" y="196">api</text>
+      <text x="330" y="196">db</text>
+      <text x="520" y="196">volumen</text>
+      <text x="300" y="258">Compose: una red interna para los servicios</text>
+    </g>
+  </svg>
+</LessonBody>
