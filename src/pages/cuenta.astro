@@ -1,48 +1,140 @@
 ---
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
 ---
 <Base title="Mi cuenta">
-  <h1>Mi cuenta</h1>
-  <div data-signed-in hidden>
-    <p>Has iniciado sesión como <strong data-user></strong>.</p>
-    <div class="actions">
-      <a class="button" href="/progreso">Ver mi progreso</a>
-      <button type="button" class="secondary" data-logout>Cerrar sesión</button>
+  <div class="auth">
+    <header class="auth-head">
+      <span class="auth-mark" aria-hidden="true">&lt;/&gt;</span>
+      <h1 data-title>Guarda tu avance</h1>
+      <p class="muted" data-subtitle>Haz las evaluaciones y obtén tu certificado.</p>
+    </header>
+
+    <div class="auth-card" data-signed-in hidden>
+      <p>Has iniciado sesión como <strong data-user></strong>.</p>
+      <a class="button wide" href="/progreso">Ver mi progreso</a>
+      <button type="button" class="secondary wide" data-logout>Cerrar sesión</button>
+    </div>
+
+    <div class="auth-card" data-signed-out hidden>
+      <div class="tabs" role="tablist" aria-label="Acceso">
+        <button type="button" role="tab" id="tab-login" aria-controls="panel-login" aria-selected="true" data-tab="login">Entrar</button>
+        <button type="button" role="tab" id="tab-register" aria-controls="panel-register" aria-selected="false" tabindex="-1" data-tab="register">Crear cuenta</button>
+      </div>
+
+      <form id="panel-login" role="tabpanel" aria-labelledby="tab-login" data-form="login">
+        <label for="login-email">Correo</label>
+        <div class="field">
+          <Icon name="mail" />
+          <input id="login-email" type="email" name="email" autocomplete="email" placeholder="tu@correo.com" required />
+        </div>
+        <label for="login-password">Contraseña</label>
+        <div class="field">
+          <Icon name="lock" />
+          <input id="login-password" type="password" name="password" autocomplete="current-password" required />
+          <button type="button" data-toggle-password aria-pressed="false" aria-label="Mostrar contraseña"><Icon name="eye" /></button>
+        </div>
+        <p class="auth-error" role="alert" data-error></p>
+        <button type="submit" class="wide" data-busy="Entrando…">Entrar →</button>
+        <p class="auth-switch">¿No tienes cuenta? <button type="button" class="link" data-go="register">Créala gratis</button></p>
+      </form>
+
+      <form id="panel-register" role="tabpanel" aria-labelledby="tab-register" data-form="register" hidden>
+        <label for="name">Nombre completo</label>
+        <div class="field">
+          <Icon name="user" />
+          <input id="name" name="name" autocomplete="name" minlength="3" maxlength="60" placeholder="Ana Pérez" aria-describedby="name-hint" required />
+        </div>
+        <p class="hint" id="name-hint">Así saldrá en tu certificado.</p>
+        <label for="register-email">Correo</label>
+        <div class="field">
+          <Icon name="mail" />
+          <input id="register-email" type="email" name="email" autocomplete="email" placeholder="tu@correo.com" required />
+        </div>
+        <label for="register-password">Contraseña</label>
+        <div class="field">
+          <Icon name="lock" />
+          <input id="register-password" type="password" name="password" autocomplete="new-password" minlength="10" maxlength="128" aria-describedby="length-hint" required />
+          <button type="button" data-toggle-password aria-pressed="false" aria-label="Mostrar contraseña"><Icon name="eye" /></button>
+        </div>
+        <p class="hint" id="length-hint" data-length>Mínimo 10 caracteres.</p>
+        <p class="auth-error" role="alert" data-error></p>
+        <button type="submit" class="wide" data-busy="Creando cuenta…">Crear cuenta →</button>
+        <p class="auth-switch">¿Ya tienes cuenta? <button type="button" class="link" data-go="login">Entra</button></p>
+        <p class="hint center">Todavía no hay recuperación de contraseña: guárdala bien.</p>
+      </form>
     </div>
   </div>
-  <div data-signed-out hidden>
-    <form class="card" data-form="login">
-      <h2>Entrar</h2>
-      <p><label>Correo<input type="email" name="email" autocomplete="email" required /></label></p>
-      <p><label>Contraseña<input type="password" name="password" autocomplete="current-password" required /></label></p>
-      <button type="submit">Entrar</button>
-    </form>
-    <form class="card" data-form="register">
-      <h2>Crear cuenta</h2>
-      <p><label>Nombre completo (saldrá en tu certificado)<input name="name" autocomplete="name" minlength="3" maxlength="60" required /></label></p>
-      <p><label>Correo<input type="email" name="email" autocomplete="email" required /></label></p>
-      <p><label>Contraseña (10 caracteres o más)<input type="password" name="password" autocomplete="new-password" minlength="10" maxlength="128" required /></label></p>
-      <button type="submit">Crear cuenta</button>
-    </form>
-    <p class="muted">Todavía no hay recuperación de contraseña: guárdala en un lugar seguro.</p>
-  </div>
-  <p role="status" data-error></p>
 </Base>
 <script>
   import { onSession, api, refresh } from '../scripts/session.js';
 
+  const all = <T extends Element>(selector: string) => [...document.querySelectorAll<T & HTMLElement>(selector)];
   const signedIn = document.querySelector<HTMLElement>('[data-signed-in]')!;
   const signedOut = document.querySelector<HTMLElement>('[data-signed-out]')!;
-  const error = document.querySelector<HTMLElement>('[data-error]')!;
+  const tabs = all<HTMLButtonElement>('[data-tab]');
+  const forms = all<HTMLFormElement>('[data-form]');
+
+  function show(name: string) {
+    for (const tab of tabs) {
+      const selected = tab.dataset.tab === name;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    for (const form of forms) {
+      form.hidden = form.dataset.form !== name;
+      form.querySelector('[data-error]')!.textContent = '';
+    }
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => show(tab.dataset.tab!));
+    // Con las flechas se cambia de pestaña, como en cualquier aplicación.
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const other = tabs.find((t) => t !== tab)!;
+      show(other.dataset.tab!);
+      other.focus();
+    });
+  });
+  all('[data-go]').forEach((button) => button.addEventListener('click', () => {
+    show(button.dataset.go!);
+    document.querySelector<HTMLInputElement>(`[data-form="${button.dataset.go}"] input`)!.focus();
+  }));
+
+  all('[data-toggle-password]').forEach((button) => button.addEventListener('click', () => {
+    const input = button.parentElement!.querySelector('input')!;
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(reveal));
+    button.setAttribute('aria-label', reveal ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  }));
+
+  const length = document.querySelector<HTMLElement>('[data-length]')!;
+  const newPassword = document.querySelector<HTMLInputElement>('#register-password')!;
+  const count = () => {
+    const size = newPassword.value.length;
+    length.textContent = size === 0 ? 'Mínimo 10 caracteres.' : size < 10 ? `${size} de 10 caracteres.` : '✓ Longitud suficiente.';
+    length.classList.toggle('met', size >= 10);
+  };
+  newPassword.addEventListener('input', count);
+
   onSession(({ user }: any) => {
     signedIn.hidden = !user;
     signedOut.hidden = Boolean(user);
+    document.querySelector('[data-title]')!.textContent = user ? 'Tu cuenta' : 'Guarda tu avance';
+    document.querySelector<HTMLElement>('[data-subtitle]')!.hidden = Boolean(user);
     document.querySelector('[data-user]')!.textContent = user ? `${user.name} (${user.email})` : '';
   });
 
-  document.querySelectorAll<HTMLFormElement>('[data-form]').forEach((form) => form.addEventListener('submit', async (event) => {
+  forms.forEach((form) => form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const error = form.querySelector('[data-error]')!;
+    const send = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    const label = send.textContent;
     error.textContent = '';
+    send.disabled = true;
+    send.textContent = send.dataset.busy!;
     try {
       await api(`/api/auth/${form.dataset.form}`, Object.fromEntries(new FormData(form)));
       // Solo se vuelve a rutas de este sitio.
@@ -50,13 +142,18 @@ import Base from '../layouts/Base.astro';
       if (/^\/(?!\/)[\w\-\/]*$/.test(back)) location.href = back;
       else await refresh();
       form.reset();
+      count();
     } catch (failure: any) {
-      error.textContent = failure.message;
+      error.textContent = failure.status ? failure.message : 'No hay conexión con el servidor.';
+    } finally {
+      send.disabled = false;
+      send.textContent = label;
     }
   }));
 
   document.querySelector('[data-logout]')!.addEventListener('click', async () => {
     await api('/api/auth/logout', {});
     await refresh();
+    show('login');
   });
 </script>

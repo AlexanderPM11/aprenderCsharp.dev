@@ -60,3 +60,11 @@ test('the big playground page exists and runnable lessons link to it', async () 
     assert.match(html, /class="t-(kw|type|com|str)"/, id);
   }
 });
+
+test('account page: one card with tabs, password toggle and name hint', () => {
+  const html = readFileSync(new URL('cuenta/index.html', dist), 'utf8');
+  assert.equal((html.match(/role="tab"/g) ?? []).length, 2);
+  assert.equal((html.match(/role="tabpanel"/g) ?? []).length, 2);
+  assert.equal((html.match(/data-toggle-password/g) ?? []).length, 2);
+  assert.match(html, /Así saldrá en tu certificado/);
+});
