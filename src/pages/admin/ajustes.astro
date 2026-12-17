@@ -1,0 +1,123 @@
+---
+import '../../styles/admin-data.css';
+import { statSync, readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { adminPage, db, settings, config } from '../../server/app.js';
+import { logoOf } from '../../server/settings.js';
+import { can } from '../../server/permissions.js';
+
+const user = adminPage(Astro, 'settings.view');
+if (user instanceof Response) return user;
+const editable = can(user, 'settings.edit');
+const secure = can(user, 'settings.security');
+
+// [clave, etiqueta, ayuda, tipo de control]
+const groups = [
+  { title: 'Datos de la plataforma', fields: [
+    ['site.name', 'Nombre de la plataforma'],
+    ['site.organization', 'Organización', 'Se muestra al pie del sitio y en el certificado.'],
+    ['site.description', 'Descripción', 'Al pie del sitio y en los buscadores.'],
+    ['site.contactEmail', 'Correo de contacto', 'Aparece como enlace "Contacto" al pie.', 'email'],
+    ['site.announcement', 'Aviso para todo el sitio', 'Se muestra arriba en cada página. Vacío: sin aviso.'],
+  ] },
+  { title: 'Colores', fields: [
+    ['identity.accentLight', 'Color de acento (modo claro)', 'También se usa en el certificado. Debe leerse sobre blanco.', 'color'],
+    ['identity.accentDark', 'Color de acento (modo oscuro)', 'Debe leerse sobre negro.', 'color'],
+  ] },
+  { title: 'Certificado', note: 'Se aplica a todos los PDF que se descarguen desde ahora. El nombre, el curso y la fecha de cada certificado no cambian.', fields: [
+    ['certificate.title', 'Título'],
+    ['certificate.intro', 'Frase antes del nombre'],
+    ['certificate.signerName', 'Nombre de quien firma', 'Vacío: sin firma.'],
+    ['certificate.signerRole', 'Cargo de quien firma'],
+    ['certificate.note', 'Nota al pie'],
+    ['certificate.showLogo', 'Mostrar el logo en el certificado'],
+  ] },
+  { title: 'Avisos del panel', note: 'Qué se anota en la lista de avisos (no se envían correos).', fields: [
+    ['notifications.dataImport', 'Al terminar una importación de datos'],
+    ['notifications.settingsChange', 'Al cambiar los ajustes'],
+  ] },
+  { title: 'Límites de almacenamiento', fields: [
+    ['storage.maxLogoKB', 'Tamaño máximo del logo (KB)'],
+    ['storage.maxImportKB', 'Tamaño máximo de un archivo importado (KB)'],
+  ] },
+];
+const security = { title: 'Acceso y seguridad', security: true, fields: [
+  ['access.registrationOpen', 'Permitir crear cuentas nuevas'],
+  ['access.allowedEmailDomains', 'Dominios de correo admitidos al registrarse', 'Separados por comas (escuela.edu, empresa.com). Vacío: cualquiera. No afecta a las cuentas ya creadas.'],
+  ['access.sessionDays', 'Duración de la sesión (días)', 'Vale para las sesiones que se abran a partir de ahora.'],
+  ['access.loginAttempts', 'Intentos de acceso o registro por dirección cada 5 minutos'],
+] };
+
+const logo = logoOf(settings, config.filesDir);
+const size = (path) => {
+  if (!existsSync(path)) return 0;
+  const info = statSync(path);
+  return info.isDirectory() ? readdirSync(path).reduce((sum, name) => sum + size(join(path, name)), 0) : info.size;
+};
+const mb = (bytes) => `${(bytes / 1_048_576).toFixed(2)} MB`;
+const notices = db.prepare('SELECT at, title, body FROM notifications ORDER BY id DESC LIMIT 10').all();
+const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+---
+<AdminLayout title="Ajustes" user={user}>
+  <h2>Logo</h2>
+  <div class="card">
+    {logo ? <p><img class="logo-preview" src={logo.url} alt="Logo actual" /></p> : <p class="muted">Todavía no hay logo: se muestra el icono de siempre.</p>}
+    <p class="muted">PNG o JPEG, hasta {settings.get('storage.maxLogoKB')} KB y 2000 píxeles por lado. Se usa en la cabecera del sitio y en el certificado.</p>
+    {editable && (
+      <Fragment>
+        <form class="settings-form" data-logo>
+          <label>Archivo <input type="file" name="logo" accept="image/png,image/jpeg" required /></label>
+          <p class="auth-error" role="alert" data-error></p>
+          <button type="submit">Subir logo</button>
+        </form>
+        {logo && <p><button type="button" class="secondary danger" data-action="/api/admin/settings/logo" data-method="DELETE" data-title="Quitar el logo" data-message="Se borrará el archivo del logo." data-danger>Quitar logo</button></p>}
+      </Fragment>
+    )}
+  </div>
+
+  {[...groups, security].map((group) => (
+    <section>
+      <h2>{group.title}</h2>
+      {group.note && <p class="muted">{group.note}</p>}
+      {group.security && !secure && <p class="muted">Solo un superadministrador puede cambiar la política de acceso.</p>}
+      <form class="settings-form" data-settings={group.security ? 'security' : 'general'}>
+        <fieldset disabled={group.security ? !secure : !editable}>
+          {group.fields.map(([key, label, help, control]) => {
+            const definition = settings.definition(key);
+            const value = settings.get(key);
+            return definition.type === 'boolean' ? (
+              <label class="check"><input type="checkbox" name={key} checked={value} /> {label}</label>
+            ) : (
+              <label>{label}
+                <input name={key} value={value}
+                  type={definition.type === 'integer' ? 'number' : control ?? 'text'}
+                  min={definition.type === 'integer' ? definition.min : undefined}
+                  max={definition.type === 'integer' ? definition.max : undefined}
+                  required={definition.type === 'integer' || definition.min > 0}
+                  maxlength={definition.type === 'string' ? definition.max : undefined} />
+                {help && <span class="help">{help}</span>}
+              </label>
+            );
+          })}
+          <p class="auth-error" role="alert" data-error></p>
+          <button type="submit">Guardar</button>
+        </fieldset>
+      </form>
+    </section>
+  ))}
+
+  <h2>Espacio usado</h2>
+  <div class="stats">
+    <div class="stat"><strong>{mb(size(config.databasePath))}</strong><span>Base de datos</span></div>
+    <div class="stat"><strong>{mb(size(config.filesDir))}</strong><span>Archivos subidos</span></div>
+  </div>
+
+  <h2>Avisos recientes</h2>
+  {notices.length === 0 ? <p class="muted">No hay avisos.</p> : (
+    <ul>{notices.map((notice) => <li><strong>{notice.title}</strong> <span class="muted">{date.format(notice.at)} UTC</span>{notice.body && <span class="help">{notice.body}</span>}</li>)}</ul>
+  )}
+</AdminLayout>
+<script>
+  import '../../scripts/admin-data.js';
+</script>

@@ -1,0 +1,71 @@
+---
+import '../../styles/admin-data.css';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { adminPage, db, settings } from '../../server/app.js';
+import { DATASETS, IMPORTS, MAX_ROWS } from '../../server/transfer.js';
+import { can } from '../../server/permissions.js';
+
+const user = adminPage(Astro, 'data.export');
+if (user instanceof Response) return user;
+
+const datasets = Object.entries(DATASETS).map(([name, dataset]) => ({ name, label: dataset.label, rows: dataset.rows(db).length }));
+const formats = [['csv', 'CSV'], ['xlsx', 'Excel'], ['json', 'JSON']];
+const limit = settings.get('storage.maxImportKB');
+---
+<AdminLayout title="Datos" user={user}>
+  <p class="card">
+    <strong>Esto no es un respaldo.</strong> Aquí se descargan o añaden datos sueltos para hojas de cálculo u otros
+    programas. No incluyen contraseñas, contenido ni archivos, y con ellos no se puede reconstruir la plataforma:
+    para eso está la sección de Respaldos.
+  </p>
+
+  <h2>Exportar</h2>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Datos</th><th scope="col">Filas</th><th scope="col">Descargar</th></tr></thead>
+      <tbody>
+        {datasets.map((dataset) => (
+          <tr>
+            <td data-label="Datos">{dataset.label}</td>
+            <td data-label="Filas">{dataset.rows}</td>
+            <td data-label="Descargar">
+              <span class="row-actions">
+                {formats.map(([format, label]) => (
+                  <a class="button secondary small" href={`/api/admin/datos/export?dataset=${dataset.name}&format=${format}`} download aria-label={`${dataset.label} en ${label}`}>{label}</a>
+                ))}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Importar</h2>
+  {can(user, 'data.import') ? (
+    <Fragment>
+      <p class="muted">
+        Primero se revisa el archivo y ves errores y duplicados; no se guarda nada hasta que confirmes. Se importa todo
+        o nada, y lo que ya existe se omite. Admite CSV, Excel (.xlsx) y JSON, hasta {limit} KB y {MAX_ROWS} filas.
+      </p>
+      <ul class="muted">
+        <li><strong>Usuarios</strong>: columnas <code>Nombre</code>, <code>Correo</code> y, opcional, <code>Estado</code>. Se crean como estudiantes y sin contraseña: necesitarán un enlace de restablecimiento.</li>
+        <li><strong>Avance académico</strong>: columnas <code>Correo</code>, <code>Lección</code> (su clave, como <code>fase-1/leccion-1</code>) y, opcional, <code>Completada</code> (AAAA-MM-DD). No emite certificados.</li>
+      </ul>
+      <form class="settings-form" data-import>
+        <label>Qué importar
+          <select name="type">{Object.entries(IMPORTS).map(([value, spec]) => <option value={value}>{spec.label}</option>)}</select>
+        </label>
+        <label>Archivo <input type="file" name="file" accept=".csv,.xlsx,.json" required /></label>
+        <p class="auth-error" role="alert" data-error></p>
+        <button type="submit">Revisar archivo</button>
+      </form>
+      <div data-preview></div>
+    </Fragment>
+  ) : (
+    <p class="muted">Importar datos es una operación masiva reservada a un superadministrador.</p>
+  )}
+</AdminLayout>
+<script>
+  import '../../scripts/admin-data.js';
+</script>

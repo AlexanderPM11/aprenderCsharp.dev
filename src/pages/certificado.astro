@@ -1,11 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
-import { content, currentUser, db } from '../server/app.js';
+import { content, currentUser, db, settings, config } from '../server/app.js';
 import { createCertificates } from '../server/certificates.js';
+import { logoOf } from '../server/settings.js';
 
 const courses = content.publishedTree();
 const user = currentUser(Astro);
 const revoked = user ? createCertificates(db).revokedCourses(user.id) : new Set();
+// La vista previa usa los mismos ajustes que el PDF.
+const logo = settings.get('certificate.showLogo') ? logoOf(settings, config.filesDir) : null;
+const [title, intro, signer, role, organization] = ['certificate.title', 'certificate.intro', 'certificate.signerName', 'certificate.signerRole', 'site.organization']
+  .map((key) => settings.get(key));
 ---
 <Base title="Certificado">
   <h1>Certificado</h1>
@@ -26,11 +31,14 @@ const revoked = user ? createCertificates(db).revokedCourses(user.id) : new Set(
         </div>
         <div data-unlocked hidden>
           <article class="certificate">
-            <h2>Certificado de finalización</h2>
-            <p>Se reconoce que</p>
+            {logo && <p><img src={logo.url} alt="" style="max-height: 4rem; max-width: 12rem" /></p>}
+            <h2>{title}</h2>
+            <p>{intro}</p>
             <p class="name" data-name></p>
             <p>completó el curso <strong data-course-name>{course.title}</strong>.</p>
             <p data-date></p>
+            {signer && <p><strong>{signer}</strong>{role && <span class="muted"> · {role}</span>}</p>}
+            {organization && <p class="muted">Emitido por {organization}</p>}
             <p class="muted">Identificador de validación: <strong data-code></strong></p>
           </article>
           <div class="actions">
