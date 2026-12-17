@@ -1,0 +1,154 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using MongoDB.Bson;
+using MongoDB.Driver;
+
+var cliente = new MongoClient("mongodb://localhost:27017");
+var productos = cliente.GetDatabase("tienda")
+                       .GetCollection<Producto>("productos");
+await productos.DeleteManyAsync(_ => true); // vacía: solo para practicar
+
+// Cada documento puede tener atributos distintos
+await productos.InsertOneAsync(new Producto(ObjectId.GenerateNewId(),
+    "Camiseta", new() { ["talla"] = "M", ["color"] = "azul" }));
+await productos.InsertOneAsync(new Producto(ObjectId.GenerateNewId(),
+    "Laptop", new() { ["memoria"] = "16 GB" }));
+
+// Buscar por un dato que está dentro del documento
+var tallaM = await productos
+    .Find(p => p.Atributos["talla"] == "M")
+    .ToListAsync();
+
+foreach (var p in tallaM)
+    Console.WriteLine($"{p.Nombre}, color {p.Atributos["color"]}");
+
+record Producto(ObjectId Id, string Nombre,
+                Dictionary<string, string> Atributos);`;
+
+const output = `Camiseta, color azul`;
+
+const json = String.raw`{
+  "_id": "pedido-100",
+  "clienteId": "c-1",
+  "fecha": "2026-03-05T10:00:00Z",
+  "lineas": [
+    { "producto": "Lápiz", "cantidad": 3 },
+    { "producto": "Cuaderno", "cantidad": 1 }
+  ]
+}`;
+
+const cosmos = String.raw`// Paquete Microsoft.Azure.Cosmos; "contenedor" es un objeto Container
+var respuesta = await contenedor.ReadItemAsync<Pedido>(
+    "pedido-100",                  // id del documento
+    new PartitionKey("c-1"));      // clave de partición: el cliente
+
+Console.WriteLine(respuesta.RequestCharge); // costo en RU`;
+---
+<LessonBody
+  objectives={[
+    'Explicar qué es NoSQL y en qué se diferencia de una base de datos con tablas.',
+    'Guardar y buscar documentos con MongoDB, y conocer lo esencial de Cosmos DB.',
+    'Elegir entre SQL y NoSQL según cómo se usan los datos.',
+  ]}
+  analogy="Una base SQL es un formulario con casillas fijas: todos llenan las mismas y los datos se reparten en varios archivadores. Una base de documentos es una carpeta por caso: dentro va todo junto, y cada carpeta puede tener hojas distintas."
+  definition="NoSQL es la familia de bases de datos que no organizan la información principalmente en tablas relacionadas, sino como documentos, pares clave-valor, columnas anchas o grafos."
+  code={code}
+  output={output}
+  warning="Que una base de documentos no exija un esquema no significa que no haya estructura. Tu código espera ciertos campos. Si guardas formas distintas sin control, fallará al leer datos antiguos. Valida lo que guardas y planifica los cambios."
+  quiz={[
+    {
+      q: '¿Qué guarda MongoDB?',
+      options: ['Filas en tablas con columnas fijas', 'Documentos agrupados en colecciones', 'Solo archivos de imágenes'],
+      answer: 1,
+      why: 'MongoDB guarda documentos, con campos y listas anidadas, dentro de colecciones.',
+    },
+    {
+      q: 'Un sistema bancario mueve dinero entre cuentas, con muchas relaciones y reportes. ¿Qué eliges primero?',
+      options: [
+        'Una base relacional como SQL Server',
+        'Una caché en memoria como único almacén',
+        'Un archivo de texto',
+      ],
+      answer: 0,
+      why: 'Las transacciones, las reglas entre tablas y las consultas variadas son el punto fuerte de las bases relacionales.',
+    },
+    {
+      q: '¿Por qué importa tanto la clave de partición en Cosmos DB?',
+      options: [
+        'Es la contraseña de la base de datos',
+        'Define el color del documento',
+        'Decide cómo se reparten los datos y cuánto cuesta consultarlos',
+      ],
+      answer: 2,
+      why: 'Las consultas que indican la clave de partición van a un solo grupo de datos. Las que no, pueden recorrer varios y cuestan más.',
+    },
+  ]}
+>
+  <p>Una <strong>base de datos relacional</strong>, como SQL Server, guarda tablas con columnas definidas. Se le pregunta con el lenguaje <strong>SQL</strong>. El conjunto de tablas y columnas se llama <strong>esquema</strong>.</p>
+  <p><strong>NoSQL</strong> agrupa las bases que trabajan de otra forma. Se suele leer como "no solo SQL".</p>
+  <table>
+    <thead><tr><th>Tipo</th><th>Guarda</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td>Documentos</td><td>Objetos con campos anidados.</td><td>MongoDB, Cosmos DB</td></tr>
+      <tr><td>Clave-valor</td><td>Un valor bajo un nombre.</td><td>Redis</td></tr>
+      <tr><td>Columnas anchas</td><td>Filas con columnas variables, repartidas en muchos equipos.</td><td>Cassandra</td></tr>
+      <tr><td>Grafos</td><td>Puntos y conexiones entre ellos.</td><td>Neo4j</td></tr>
+    </tbody>
+  </table>
+  <p>Aquí veremos las bases de documentos.</p>
+
+  <h3>Documentos y colecciones</h3>
+  <p>Un <strong>documento</strong> es un registro con forma de objeto. Se suele mostrar en <strong>JSON</strong>, un formato de texto con nombres y valores. Una <strong>colección</strong> es un grupo de documentos.</p>
+  <pre tabindex="0"><code>{json}</code></pre>
+  <p>Las líneas del pedido van dentro del pedido (<strong>incrustadas</strong>). Se leen de una vez, sin unir tablas.</p>
+  <p><strong>Regla práctica:</strong> incrusta lo que se lee junto y no crece sin límite. Guarda una referencia (solo el identificador) cuando el dato se comparte mucho o la lista puede crecer sin parar.</p>
+
+  <h3>MongoDB</h3>
+  <p><strong>MongoDB</strong> es una base de documentos que puedes instalar en tu equipo o usar como servicio en la nube. Para el ejemplo necesitas el paquete <code>MongoDB.Driver</code> y un servidor MongoDB encendido en tu equipo.</p>
+  <p>El ejemplo busca los productos de talla M. La laptop no tiene talla, así que no aparece.</p>
+  <p>Cada documento de MongoDB tiene un <code>_id</code> único. El código usa <code>ObjectId</code>, su tipo habitual para ese identificador.</p>
+
+  <h3>Cosmos DB</h3>
+  <p><strong>Azure Cosmos DB</strong> es la base NoSQL de Azure, la nube (computadoras alquiladas por internet) de Microsoft. Su uso más común es la API para NoSQL, con documentos JSON.</p>
+  <ul>
+    <li><strong>Clave de partición:</strong> un campo que decide en qué grupo se guarda cada documento. Elige uno con muchos valores distintos y presente en tus consultas. Cambiarla después obliga a copiar los datos, así que piénsala bien.</li>
+    <li><strong>RU (Request Units):</strong> la unidad con la que se mide y cobra el trabajo de cada operación.</li>
+    <li><strong>Niveles de consistencia:</strong> eliges entre ver siempre el último dato (strong) o responder antes aceptando un pequeño retraso (como eventual). El valor por defecto es <em>session</em>: cada usuario ve sus propios cambios.</li>
+  </ul>
+  <p>En C#, un <strong>contenedor</strong> equivale a una colección. Leer un documento por id y clave de partición es la operación más barata:</p>
+  <pre tabindex="0"><code>{cosmos}</code></pre>
+
+  <h3>¿SQL o NoSQL?</h3>
+  <table>
+    <thead><tr><th></th><th>Relacional (SQL)</th><th>Documentos (NoSQL)</th></tr></thead>
+    <tbody>
+      <tr><td>A favor</td><td>Reglas entre tablas, consultas variadas y transacciones naturales.</td><td>Forma flexible y lectura directa de objetos completos.</td></tr>
+      <tr><td>En contra</td><td>Cambiar el esquema requiere planificarlo.</td><td>Datos repetidos y consultas no previstas más difíciles.</td></tr>
+      <tr><td>Encaja con</td><td>Bancos, facturas, inventario.</td><td>Catálogos variados, perfiles, contenido.</td></tr>
+    </tbody>
+  </table>
+  <p>Una <strong>transacción</strong> es un grupo de cambios que se guardan todos o ninguno. MongoDB y Cosmos DB las tienen, con condiciones: en MongoDB, las de varios documentos requieren un conjunto de réplicas (varios servidores o copias coordinadas); en Cosmos DB se limitan a una misma partición.</p>
+  <p>Las dos familias pueden crecer mucho. No elijas NoSQL solo porque "escala".</p>
+  <p><strong>Criterio:</strong> si dudas, empieza con SQL. Elige NoSQL cuando conozcas bien tus consultas, casi siempre leas objetos completos y necesites una forma flexible o repartir muchos datos entre equipos. También puedes usar ambos en un mismo sistema.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 240" role="img" aria-label="Comparación: en SQL un pedido se reparte en la tabla Pedidos y la tabla Líneas, unidas con un join. En documentos, el pedido y sus líneas están juntos en un solo documento.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="40" y="60" width="180" height="50" rx="8" />
+      <rect x="40" y="160" width="180" height="50" rx="8" />
+      <rect x="350" y="60" width="220" height="150" rx="8" />
+    </g>
+    <rect x="370" y="120" width="180" height="70" rx="6" fill="var(--surface)" stroke="var(--border)" />
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="130" y="30">SQL: tablas</text>
+      <text x="460" y="30">NoSQL: documento</text>
+      <text x="130" y="91">Pedidos</text>
+      <text x="130" y="191">Líneas</text>
+      <text x="170" y="141">join</text>
+      <text x="460" y="96">Pedido 100</text>
+      <text x="460" y="150">Línea: Lápiz x3</text>
+      <text x="460" y="177">Línea: Cuaderno x1</text>
+    </g>
+    <path d="M130 110V160" stroke="currentColor" stroke-width="2" fill="none" />
+  </svg>
+</LessonBody>

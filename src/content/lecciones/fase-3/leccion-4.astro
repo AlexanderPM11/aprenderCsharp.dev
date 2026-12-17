@@ -1,0 +1,149 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`-- Diseño en 3FN: cada dato se guarda en un solo lugar
+CREATE TABLE Ciudades (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL);
+CREATE TABLE Clientes (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL,
+    CiudadId int NOT NULL REFERENCES Ciudades(Id));
+CREATE TABLE Productos (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL);
+CREATE TABLE Pedidos (Id int PRIMARY KEY,
+    ClienteId int NOT NULL REFERENCES Clientes(Id));
+CREATE TABLE Lineas (
+    PedidoId int NOT NULL REFERENCES Pedidos(Id),
+    ProductoId int NOT NULL REFERENCES Productos(Id),
+    Cantidad int NOT NULL,
+    PRIMARY KEY (PedidoId, ProductoId));
+INSERT INTO Ciudades VALUES (1, N'Lima');
+INSERT INTO Clientes VALUES (1, N'Ana', 1);
+INSERT INTO Productos VALUES (1, N'Lápiz'), (2, N'Cuaderno');
+INSERT INTO Pedidos VALUES (100, 1);
+INSERT INTO Lineas VALUES (100, 1, 3), (100, 2, 1);
+-- Los joins vuelven a juntar lo que separamos
+SELECT c.Nombre AS Cliente, pr.Nombre AS Producto, l.Cantidad
+FROM Lineas AS l
+JOIN Pedidos AS pe ON pe.Id = l.PedidoId
+JOIN Clientes AS c ON c.Id = pe.ClienteId
+JOIN Productos AS pr ON pr.Id = l.ProductoId
+ORDER BY pr.Id;`;
+
+const output = `Cliente  Producto  Cantidad
+Ana      Lápiz     3
+Ana      Cuaderno  1`;
+---
+<LessonBody
+  objectives={[
+    'Reconocer datos repetidos y los errores que provocan.',
+    'Ordenar una tabla paso a paso hasta la primera, segunda y tercera forma normal.',
+    'Decidir cuándo conviene repetir un dato a propósito.',
+  ]}
+  analogy="Si anotas la dirección de una amiga en cada tarjeta de cumpleaños guardada, al mudarse tendrás que corregirlas todas y olvidarás alguna. Si la anotas solo en tu agenda, la cambias una vez."
+  definition="Normalizar es organizar las tablas siguiendo reglas (las formas normales) para que cada hecho se guarde una sola vez y no aparezcan contradicciones."
+  code={code}
+  output={output}
+  warning="No desnormalices 'por si acaso'. Cada copia de un dato es algo que debes mantener igual para siempre. Primero mide, prueba con índices, y solo entonces repite datos, dejando claro cuál es la copia original."
+  quiz={[
+    {
+      q: 'Una columna guarda "Lápiz, Cuaderno" en una sola celda. ¿Qué forma normal incumple?',
+      options: ['La primera (1FN)', 'La segunda (2FN)', 'La tercera (3FN)'],
+      answer: 0,
+      why: 'La 1FN pide un solo valor en cada celda, no una lista.',
+    },
+    {
+      q: 'La tabla Clientes guarda CiudadId y también el nombre de la región de esa ciudad. ¿Qué incumple?',
+      options: ['La 1FN', 'Ninguna regla', 'La 3FN'],
+      answer: 2,
+      why: 'La región depende de la ciudad, no directamente del cliente. Es una dependencia a través de otra columna, que la 3FN evita.',
+    },
+    {
+      q: '¿Cuándo tiene sentido desnormalizar?',
+      options: [
+        'Siempre, antes de crear la primera tabla',
+        'Cuando una lectura frecuente e importante sigue lenta después de medir y optimizar',
+        'Cuando no quieres escribir joins',
+      ],
+      answer: 1,
+      why: 'Repetir datos acelera algunas lecturas a cambio de complicar las escrituras. Solo compensa con una necesidad medida.',
+    },
+  ]}
+>
+  <p>Una <strong>tabla</strong> guarda información en filas (registros) y columnas (datos). La <strong>clave primaria</strong> es la columna, o grupo de columnas, que identifica cada fila sin repetirse. Si son varias, se llama <strong>clave compuesta</strong>.</p>
+  <p>Una columna <strong>depende</strong> de la clave si, al saber la clave, queda determinado su valor. Saber el número de cliente determina su nombre.</p>
+
+  <h3>El problema: una tabla con todo</h3>
+  <table>
+    <thead><tr><th>Pedido</th><th>Cliente</th><th>Ciudad</th><th>Productos</th></tr></thead>
+    <tbody>
+      <tr><td>100</td><td>Ana</td><td>Lima</td><td>Lápiz x3, Cuaderno x1</td></tr>
+      <tr><td>101</td><td>Ana</td><td>Lima</td><td>Lápiz x2</td></tr>
+    </tbody>
+  </table>
+  <p>La ciudad de Ana está repetida. Esto causa tres problemas, llamados <strong>anomalías</strong>:</p>
+  <ul>
+    <li><strong>Al cambiar:</strong> si Ana se muda y solo corriges una fila, hay dos ciudades distintas.</li>
+    <li><strong>Al insertar:</strong> no puedes registrar un cliente que aún no compró.</li>
+    <li><strong>Al borrar:</strong> si borras sus pedidos, pierdes también sus datos.</li>
+  </ul>
+  <p><strong>Normalizar</strong> es separar la tabla para eliminar esos problemas. Las reglas se aplican en orden.</p>
+
+  <h3>1FN: un valor por celda</h3>
+  <p>La <strong>primera forma normal</strong> pide que cada celda tenga un solo valor y que cada fila se pueda identificar. No hay listas ni columnas como Producto1, Producto2.</p>
+  <table>
+    <thead><tr><th>Pedido (clave)</th><th>Producto (clave)</th><th>Cantidad</th><th>Cliente</th><th>Ciudad</th></tr></thead>
+    <tbody>
+      <tr><td>100</td><td>Lápiz</td><td>3</td><td>Ana</td><td>Lima</td></tr>
+      <tr><td>100</td><td>Cuaderno</td><td>1</td><td>Ana</td><td>Lima</td></tr>
+      <tr><td>101</td><td>Lápiz</td><td>2</td><td>Ana</td><td>Lima</td></tr>
+    </tbody>
+  </table>
+  <p>La clave ahora es compuesta: Pedido y Producto.</p>
+
+  <h3>2FN: depender de toda la clave</h3>
+  <p>La <strong>segunda forma normal</strong> pide cumplir la 1FN y que ninguna columna fuera de la clave dependa solo de una parte de ella.</p>
+  <p><code>Cliente</code> y <code>Ciudad</code> dependen solo del pedido, no del producto. Los movemos a una tabla <code>Pedidos</code>. En <code>Lineas</code> queda <code>Cantidad</code>, que depende del pedido y del producto juntos.</p>
+
+  <h3>3FN: depender solo de la clave</h3>
+  <p>La <strong>tercera forma normal</strong> pide cumplir la 2FN y que las columnas que no son clave no dependan unas de otras.</p>
+  <p>En <code>Pedidos</code>, la ciudad depende del cliente, y el cliente del pedido. Es una dependencia indirecta (<strong>transitiva</strong>). Movemos los datos del cliente a <code>Clientes</code>.</p>
+  <p>En el ejemplo también hay una tabla <code>Ciudades</code>: así el nombre de cada ciudad se escribe una sola vez. No lo exige la 3FN por sí sola; lo exigiría si guardaras además datos propios de la ciudad, como su región.</p>
+  <p>Una frase para recordar: cada dato depende de la clave, de toda la clave y de nada más que la clave.</p>
+  <p>Un <strong>join</strong> es la instrucción que vuelve a unir las tablas al consultar, como ves al final del código.</p>
+
+  <h3>Desnormalizar</h3>
+  <p><strong>Desnormalizar</strong> es repetir o precalcular datos a propósito para leer más rápido. Ejemplo: guardar <code>CantidadArticulos</code> en <code>Pedidos</code> en vez de sumar las líneas cada vez.</p>
+  <table>
+    <thead><tr><th></th><th>Normalizado</th><th>Desnormalizado</th></tr></thead>
+    <tbody>
+      <tr><td>Escribir</td><td>Un cambio en un solo lugar.</td><td>Hay que actualizar las copias.</td></tr>
+      <tr><td>Leer</td><td>Puede requerir varios joins.</td><td>Menos trabajo en esa consulta.</td></tr>
+      <tr><td>Riesgo</td><td>Bajo de contradicciones.</td><td>Copias que no coinciden.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Criterio:</strong> empieza en 3FN. Desnormaliza solo si una lectura frecuente sigue lenta tras medir y crear índices (estructuras que aceleran las búsquedas). Actualiza la copia en la misma transacción (todo se guarda o nada), o acepta a propósito que vaya con retraso, como en reportes.</p>
+  <p>Ojo: el precio que tenía un producto el día de la venta debe guardarse en la línea del pedido. No es una copia del precio actual: es otro hecho, y no debe cambiar cuando suba el precio.</p>
+
+  <p>En el diagrama, "1 a N" significa "uno a muchos": por ejemplo, un cliente puede tener muchos pedidos.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 240" role="img" aria-label="Relaciones: una ciudad tiene muchos clientes, un cliente muchos pedidos, un pedido muchas líneas y un producto aparece en muchas líneas.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="10" y="30" width="140" height="50" rx="8" />
+      <rect x="230" y="30" width="140" height="50" rx="8" />
+      <rect x="450" y="30" width="140" height="50" rx="8" />
+      <rect x="450" y="165" width="140" height="50" rx="8" />
+      <rect x="230" y="165" width="140" height="50" rx="8" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="80" y="61">Ciudades</text>
+      <text x="300" y="61">Clientes</text>
+      <text x="520" y="61">Pedidos</text>
+      <text x="520" y="196">Líneas</text>
+      <text x="300" y="196">Productos</text>
+      <text x="190" y="45">1 a N</text>
+      <text x="410" y="45">1 a N</text>
+      <text x="485" y="128">1 a N</text>
+      <text x="410" y="178">1 a N</text>
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <path d="M150 55H230M370 55H450M520 80V165M370 190H450" />
+    </g>
+  </svg>
+</LessonBody>

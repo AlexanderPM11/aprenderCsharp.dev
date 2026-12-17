@@ -1,0 +1,173 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
+
+using var db = new Tienda();
+db.Database.EnsureDeleted();  // ¡borra la base! solo para practicar
+db.Database.EnsureCreated();
+db.Add(new Producto { Nombre = "Café", Stock = 10 });
+db.SaveChanges();
+var mio = db.Productos.First();            // con tracking
+using (var otra = new Tienda())            // otra persona
+{ otra.Productos.First().Stock = 8; otra.SaveChanges(); }
+var enBase = db.Productos.AsNoTracking().First(); // sin tracking
+Console.WriteLine($"En memoria: {mio.Stock}, en la base: {enBase.Stock}");
+mio.Stock = 9;
+try { db.SaveChanges(); }                  // RowVersion ya cambió
+catch (DbUpdateConcurrencyException)
+{ Console.WriteLine("Conflicto: otra persona cambió el producto"); }
+
+class Producto
+{ public int Id { get; set; } public string Nombre { get; set; } = "";
+  public int Stock { get; set; } [Timestamp] public byte[] Version { get; set; } = []; }
+class Tienda : DbContext
+{ public DbSet<Producto> Productos => Set<Producto>();
+  protected override void OnConfiguring(DbContextOptionsBuilder o) => o.UseSqlServer(
+    @"Server=(localdb)\MSSQLLocalDB;Database=TiendaDemo;Trusted_Connection=True"); }`;
+
+const output = `En memoria: 10, en la base: 8
+Conflicto: otra persona cambió el producto`;
+
+const migrations = String.raw`dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version 8.*
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 8.*
+dotnet tool install --global dotnet-ef --version 8.*
+
+dotnet ef migrations add Inicial   # crea los archivos de la migración
+dotnet ef database update          # aplica los cambios pendientes`;
+
+const loading = String.raw`// N+1: 1 consulta para los clientes y 1 más por cada cliente
+var clientes = db.Clientes.ToList();
+foreach (var c in clientes)
+{
+    var cuantos = db.Pedidos.Count(p => p.ClienteId == c.Id);
+    Console.WriteLine($"{c.Nombre}: {cuantos}");
+}
+
+// Arreglo 1, eager loading: clientes y pedidos de una vez
+var conPedidos = db.Clientes.Include(c => c.Pedidos).ToList();
+
+// Arreglo 2, proyección: pide solo lo que vas a mostrar
+var resumen = db.Clientes
+    .Select(c => new { c.Nombre, Cuantos = c.Pedidos.Count })
+    .ToList();`;
+
+const lazy = String.raw`// Paquete Microsoft.EntityFrameworkCore.Proxies (versión 8)
+options.UseLazyLoadingProxies().UseSqlServer(cadena);
+
+// Las propiedades de navegación deben ser virtual
+public virtual List<Pedido> Pedidos { get; set; } = [];`;
+
+const version = String.raw`// La versión que el usuario vio al abrir el formulario
+db.Entry(producto).Property(p => p.Version).OriginalValue = versionRecibida;
+db.SaveChanges();`;
+---
+<LessonBody
+  objectives={[
+    'Leer y guardar datos con objetos de C#, sabiendo cuándo EF Core los vigila.',
+    'Cambiar la estructura de la base de datos con migraciones y evitar el problema N+1.',
+    'Detectar cuando dos personas editan el mismo dato con RowVersion.',
+  ]}
+  analogy="EF Core es un intérprete entre tu programa y la base de datos. Con tracking, además apunta en una libreta cómo estaba cada cosa que te entregó, para saber qué cambiaste. N+1 es ir al supermercado una vez por cada artículo de la lista. RowVersion es el número de revisión de un documento: si ya no es el que tú leíste, alguien lo cambió."
+  definition="Entity Framework Core es un ORM de .NET que traduce entre objetos de C# y tablas de una base de datos, genera el SQL y sigue los cambios para guardarlos."
+  code={code}
+  output={output}
+  warning="No uses carga perezosa (lazy loading) sin pensarlo: acceder a una propiedad dentro de un bucle puede lanzar una consulta en cada vuelta sin que lo veas. Revisa en los registros qué SQL genera tu código."
+  quiz={[
+    {
+      q: 'Vas a mostrar una lista de 500 productos sin modificarlos. ¿Qué conviene?',
+      options: ['AsNoTracking', 'Carga perezosa', 'Una migración', 'RowVersion'],
+      answer: 0,
+      why: 'Si no vas a guardar cambios, vigilar los objetos solo gasta memoria y tiempo. AsNoTracking lo evita.',
+    },
+    {
+      q: 'Lees 100 clientes y luego consultas los pedidos de cada uno en un bucle. ¿Cuántas consultas haces?',
+      options: ['1', '2', '101'],
+      answer: 2,
+      why: 'Es una consulta para los clientes y una más por cada uno de los 100. Ese es el problema N+1.',
+    },
+    {
+      q: '¿Qué pasa si la fila cambió desde que la leíste y tiene RowVersion?',
+      options: [
+        'Tu cambio pisa al otro sin avisar',
+        'SaveChanges lanza DbUpdateConcurrencyException',
+        'La fila queda bloqueada hasta que la cierres',
+      ],
+      answer: 1,
+      why: 'EF Core exige que la versión siga siendo la misma al actualizar. Si no coincide, no cambia ninguna fila y lanza esa excepción.',
+    },
+  ]}
+>
+  <p>Este tema es amplio. Por eso está dividido en dos partes.</p>
+
+  <h3>Parte 1: EF Core, tracking y migraciones</h3>
+  <p>Una <strong>base de datos</strong> relacional guarda la información en tablas, con filas y columnas. Se le pregunta con un lenguaje llamado <strong>SQL</strong>.</p>
+  <p><strong>Entity Framework Core</strong> (EF Core) es un <strong>ORM</strong> (traductor entre objetos y tablas). Tú escribes C# y él escribe el SQL. Aquí usamos la versión 8.</p>
+  <p>Una <strong>entidad</strong> es una clase que se guarda en una tabla. El <strong>DbContext</strong> es la clase que representa tu conexión de trabajo con la base de datos. Cada <code>DbSet</code> representa una tabla.</p>
+  <p>Para probar el ejemplo necesitas el paquete <code>Microsoft.EntityFrameworkCore.SqlServer</code> (versión 8) y <strong>LocalDB</strong>, un SQL Server pequeño para desarrollo en Windows. El texto que dice dónde está la base se llama <strong>cadena de conexión</strong>.</p>
+
+  <h3>Tracking y no tracking</h3>
+  <p><strong>Tracking</strong> (seguimiento) significa que EF Core recuerda los objetos que leyó. Al llamar a <code>SaveChanges</code>, compara y guarda solo lo que cambió.</p>
+  <p>Si el contexto ya tiene un objeto, te devuelve ese mismo, aunque la base haya cambiado. Por eso el ejemplo muestra 10 en memoria y 8 en la base.</p>
+  <table>
+    <thead><tr><th></th><th>Con tracking (por defecto)</th><th><code>AsNoTracking()</code></th></tr></thead>
+    <tbody>
+      <tr><td>A favor</td><td>Modificas el objeto y guardas.</td><td>Más rápido y usa menos memoria.</td></tr>
+      <tr><td>En contra</td><td>Cuesta memoria y tiempo.</td><td>Los cambios al objeto no se guardan solos.</td></tr>
+      <tr><td>Úsalo para</td><td>Editar.</td><td>Solo mostrar.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Migraciones</h3>
+  <p>Tus clases cambian con el tiempo. Las tablas deben cambiar con ellas. Una <strong>migración</strong> es un archivo de C# que describe ese cambio, por ejemplo "añadir la columna Precio".</p>
+  <p>Se usan estos comandos en la <strong>terminal</strong> (la ventana donde escribes órdenes):</p>
+  <pre tabindex="0"><code>{migrations}</code></pre>
+  <p>Revisa cada migración antes de aplicarla. Renombrar o quitar una columna puede borrar datos.</p>
+  <p><code>EnsureCreated</code>, del ejemplo, crea las tablas sin migraciones. Sirve para pruebas; no lo mezcles con migraciones en un proyecto real.</p>
+
+  <h3>Parte 2: cargar relaciones y evitar choques</h3>
+  <p>Un cliente tiene pedidos. La propiedad que lleva de uno a otros, como <code>cliente.Pedidos</code>, se llama <strong>propiedad de navegación</strong>. Hay que decidir cuándo traer esos datos.</p>
+  <table>
+    <thead><tr><th>Forma</th><th>Cómo funciona</th><th>A favor</th><th>En contra</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Eager</strong> (anticipada)</td><td><code>Include</code> los trae junto con el cliente.</td><td>Sabes qué se consulta.</td><td>Puede traer datos de más.</td></tr>
+      <tr><td><strong>Lazy</strong> (perezosa)</td><td>Se consultan al acceder a la propiedad.</td><td>Solo trae lo que tocas.</td><td>Consultas ocultas.</td></tr>
+    </tbody>
+  </table>
+  <p>La carga perezosa no viene activada. Hay que instalar un paquete y configurarlo:</p>
+  <pre tabindex="0"><code>{lazy}</code></pre>
+
+  <h3>El problema N+1</h3>
+  <p><strong>N+1</strong> es hacer 1 consulta para obtener N filas y luego 1 consulta más por cada fila. Con 100 clientes son 101 viajes a la base de datos.</p>
+  <p>Este fragmento supone un contexto con las tablas <code>Clientes</code> y <code>Pedidos</code>:</p>
+  <pre tabindex="0"><code>{loading}</code></pre>
+  <p><strong>Criterio:</strong> para mostrar datos, usa una proyección (<code>Select</code>). Para modificar cliente y pedidos, usa <code>Include</code>. Si incluyes varias listas y los resultados se multiplican, prueba <code>AsSplitQuery()</code>, que usa varias consultas.</p>
+
+  <h3>Concurrencia optimista con RowVersion</h3>
+  <p>La <strong>concurrencia</strong> es que varias personas trabajen a la vez. La versión <strong>optimista</strong> no bloquea: supone que casi nunca chocan y lo comprueba al guardar.</p>
+  <p><code>[Timestamp]</code> crea en SQL Server una columna <code>rowversion</code>. No es una fecha: es un valor que SQL Server cambia solo cada vez que la fila cambia.</p>
+  <p>Al actualizar, EF Core añade al SQL la condición "y la versión sigue siendo la que leí".</p>
+  <p>En una aplicación web, lees en una petición y guardas en otra. Envía la versión al navegador, recíbela de vuelta y colócala como valor original:</p>
+  <pre tabindex="0"><code>{version}</code></pre>
+  <p>Ante un conflicto puedes avisar al usuario, volver a leer y reintentar, o sobrescribir a propósito. Para dinero o existencias, no sobrescribas sin revisar.</p>
+
+  <svg slot="diagram" viewBox="0 0 600 250" role="img" aria-label="Concurrencia optimista: Ana y Luis leen la versión 1. Luis guarda primero y la fila pasa a versión 2. Cuando Ana intenta guardar con la versión 1, recibe un conflicto.">
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="20" y="20" width="270" height="48" rx="8" />
+      <rect x="310" y="20" width="270" height="48" rx="8" />
+      <rect x="310" y="100" width="270" height="48" rx="8" />
+      <rect x="20" y="180" width="270" height="48" rx="8" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="155" y="50">1. Ana lee: versión 1</text>
+      <text x="445" y="50">2. Luis lee: versión 1</text>
+      <text x="445" y="130">3. Luis guarda: versión 2</text>
+      <text x="155" y="210">4. Ana guarda: ¡conflicto!</text>
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <path d="M445 68V96M439 89L445 98L451 89" />
+      <path d="M155 68V176M149 169L155 178L161 169" />
+    </g>
+  </svg>
+</LessonBody>

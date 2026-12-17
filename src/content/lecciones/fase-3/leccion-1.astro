@@ -1,0 +1,214 @@
+---
+import LessonBody from '../../../components/LessonBody.astro';
+
+const code = String.raw`-- Dos tablas relacionadas: clientes y sus pedidos
+CREATE TABLE Clientes (Id int PRIMARY KEY, Nombre nvarchar(50) NOT NULL);
+CREATE TABLE Pedidos (Id int PRIMARY KEY,
+    ClienteId int NOT NULL REFERENCES Clientes(Id),
+    Total decimal(10,2) NOT NULL);
+INSERT INTO Clientes VALUES (1, N'Ana'), (2, N'Luis');
+INSERT INTO Pedidos VALUES (10, 1, 50.00), (11, 1, 25.00);
+-- Índice non-clustered: ayuda a buscar pedidos por cliente
+CREATE NONCLUSTERED INDEX IX_Pedidos_ClienteId
+    ON Pedidos (ClienteId) INCLUDE (Total);
+GO
+-- Procedimiento almacenado: la consulta queda guardada
+CREATE PROCEDURE ResumenClientes AS
+BEGIN
+    SET NOCOUNT ON;
+    -- LEFT JOIN: todos los clientes, tengan pedidos o no
+    SELECT c.Nombre, COUNT(p.Id) AS Pedidos,
+           ISNULL(SUM(p.Total), 0) AS Gastado
+    FROM Clientes AS c
+    LEFT JOIN Pedidos AS p ON p.ClienteId = c.Id
+    GROUP BY c.Id, c.Nombre
+    ORDER BY c.Nombre;
+END
+GO
+EXEC ResumenClientes;`;
+
+const output = `Nombre  Pedidos  Gastado
+Ana     2        75.00
+Luis    0        0.00`;
+
+const select = String.raw`SELECT Nombre          -- qué columnas quiero
+FROM Clientes          -- de qué tabla
+WHERE Id = 1           -- qué filas
+ORDER BY Nombre;       -- en qué orden`;
+
+const transaction = String.raw`SET XACT_ABORT ON;   -- ante un error, deshaz todo
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN TRANSACTION;
+    UPDATE Cuentas SET Saldo = Saldo - 100 WHERE Id = 1;
+    UPDATE Cuentas SET Saldo = Saldo + 100 WHERE Id = 2;
+COMMIT TRANSACTION;`;
+
+const parameter = String.raw`CREATE PROCEDURE PedidosDeCliente
+    @ClienteId int                 -- parámetro: el dato que recibe
+AS
+    SELECT Id, Total FROM Pedidos WHERE ClienteId = @ClienteId;
+GO
+EXEC PedidosDeCliente @ClienteId = 1;`;
+---
+<LessonBody
+  objectives={[
+    'Unir tablas con joins y pedirle datos a SQL Server.',
+    'Entender cómo los índices y los planes de ejecución explican la velocidad de una consulta.',
+    'Guardar consultas y proteger cambios con procedimientos, transacciones y aislamiento.',
+  ]}
+  analogy="Una base de datos es un archivo de oficina. Las tablas son los cajones. Un índice clustered es el orden en que están guardadas las carpetas. Un índice non-clustered es el índice al final de un libro: una lista aparte que te dice dónde mirar. Un deadlock son dos personas en un pasillo estrecho, cada una esperando que la otra se mueva primero."
+  definition="SQL Server es una base de datos relacional que guarda datos en tablas y los consulta y modifica con el lenguaje T-SQL, usando índices para buscar rápido y transacciones para mantenerlos correctos."
+  code={code}
+  output={output}
+  warning="No pongas un índice en cada columna. Cada índice ocupa espacio y hay que actualizarlo en cada INSERT, UPDATE o DELETE. Crea los que tus consultas reales necesiten y compruébalo en el plan de ejecución."
+  quiz={[
+    {
+      q: 'Quieres ver todos los clientes, también los que no tienen pedidos. ¿Qué usas, con Clientes a la izquierda?',
+      options: ['INNER JOIN', 'LEFT JOIN', 'Un índice clustered'],
+      answer: 1,
+      why: 'LEFT JOIN conserva todas las filas de la tabla izquierda y pone NULL donde no hay pareja. INNER JOIN las descartaría.',
+    },
+    {
+      q: '¿Cuántos índices clustered puede tener una tabla?',
+      options: ['Todos los que quieras', 'Uno por cada columna', 'Como máximo uno'],
+      answer: 2,
+      why: 'El índice clustered es la propia tabla ordenada, y unas filas solo pueden estar ordenadas de una forma.',
+    },
+    {
+      q: '¿Qué ayuda a evitar deadlocks?',
+      options: [
+        'Que todas las operaciones modifiquen las tablas en el mismo orden y con transacciones cortas',
+        'Usar siempre el nivel de aislamiento más estricto',
+        'Alargar las transacciones para que nadie interrumpa',
+      ],
+      answer: 0,
+      why: 'Con el mismo orden, una operación espera a la otra en lugar de cruzarse. Las transacciones cortas retienen los bloqueos menos tiempo.',
+    },
+  ]}
+>
+  <p>Este tema es amplio. Por eso está dividido en dos partes.</p>
+
+  <h3>Parte 1: tablas, joins, índices y planes</h3>
+  <p>Una <strong>base de datos</strong> es un programa que guarda información para que no se pierda al apagar el equipo. <strong>SQL Server</strong> es la de Microsoft.</p>
+  <p>La guarda en <strong>tablas</strong>, parecidas a una hoja de cálculo. Cada <strong>fila</strong> es un registro (un cliente). Cada <strong>columna</strong> es un dato de ese registro (su nombre).</p>
+  <p>La <strong>clave primaria</strong> (primary key) es la columna que identifica cada fila sin repetirse. La <strong>clave foránea</strong> (foreign key, en el ejemplo <code>REFERENCES</code>) es una columna que apunta a la clave primaria de otra tabla.</p>
+  <p><strong>SQL</strong> es el lenguaje para hablar con la base de datos. <strong>T-SQL</strong> es la versión de SQL Server. A una pregunta escrita en SQL se le llama <strong>consulta</strong>.</p>
+  <pre tabindex="0"><code>{select}</code></pre>
+  <p>Para escribir datos se usan <code>INSERT</code> (añadir), <code>UPDATE</code> (cambiar) y <code>DELETE</code> (borrar). <code>NULL</code> significa "no hay dato".</p>
+  <p>En el ejemplo, <code>int</code> es un número entero, <code>nvarchar(50)</code> es texto de hasta 50 caracteres y <code>decimal(10,2)</code> es un número exacto con dos decimales. La <code>N</code> delante de un texto permite acentos y otros alfabetos.</p>
+  <p><code>GO</code> no es SQL. Es una señal para herramientas como SQL Server Management Studio (SSMS): "envía lo anterior antes de seguir".</p>
+
+  <h3>Joins: unir tablas</h3>
+  <p>Un <strong>join</strong> combina filas de dos tablas que coinciden en algo. Después de <code>ON</code> escribes la condición de coincidencia.</p>
+  <table>
+    <thead><tr><th>Tipo</th><th>Qué devuelve</th></tr></thead>
+    <tbody>
+      <tr><td><code>INNER JOIN</code></td><td>Solo las filas con pareja en ambas tablas.</td></tr>
+      <tr><td><code>LEFT JOIN</code></td><td>Todas las de la izquierda; NULL si no hay pareja.</td></tr>
+      <tr><td><code>RIGHT JOIN</code></td><td>Todas las de la derecha; NULL si no hay pareja.</td></tr>
+      <tr><td><code>FULL JOIN</code></td><td>Todas las de ambas tablas.</td></tr>
+      <tr><td><code>CROSS JOIN</code></td><td>Cada fila de una con cada fila de la otra.</td></tr>
+    </tbody>
+  </table>
+  <p>En el ejemplo, <code>COUNT</code> cuenta, <code>SUM</code> suma y <code>GROUP BY</code> hace esos cálculos por cada cliente.</p>
+
+  <h3>Índices: clustered y non-clustered</h3>
+  <p>Un <strong>índice</strong> es una estructura ordenada que permite encontrar filas sin leer toda la tabla.</p>
+  <table>
+    <thead><tr><th></th><th>Clustered (agrupado)</th><th>Non-clustered (no agrupado)</th></tr></thead>
+    <tbody>
+      <tr><td>Qué es</td><td>La tabla misma, ordenada por la clave.</td><td>Una copia ordenada de algunas columnas, con la referencia a la fila.</td></tr>
+      <tr><td>Cuántos</td><td>Uno como máximo.</td><td>Varios.</td></tr>
+      <tr><td>Bueno para</td><td>La clave primaria y las búsquedas por rangos.</td><td>Otras columnas por las que filtras o unes.</td></tr>
+    </tbody>
+  </table>
+  <p>Por defecto, la clave primaria crea un índice clustered. Una tabla sin índice clustered se llama <strong>heap</strong> (montón).</p>
+  <p><code>INCLUDE</code> añade columnas al índice non-clustered. Si el índice ya tiene todo lo que pide la consulta, no hace falta ir a la tabla. Se llama <strong>índice de cobertura</strong>.</p>
+  <p><strong>Criterio:</strong> los índices aceleran las lecturas y frenan un poco las escrituras. Añade uno cuando una consulta frecuente lo necesite.</p>
+
+  <h3>Planes de ejecución</h3>
+  <p>Antes de ejecutar una consulta, SQL Server decide cómo resolverla. Esa decisión es el <strong>plan de ejecución</strong>.</p>
+  <p>En SSMS, <code>Ctrl+L</code> muestra el plan estimado, sin ejecutar. <code>Ctrl+M</code> activa el plan real, que aparece al ejecutar. <code>SET STATISTICS IO ON;</code> informa cuántas páginas (bloques de 8 KB) se leyeron.</p>
+  <ul>
+    <li><strong>Index Seek:</strong> va directo a las filas buscadas. Suele ser bueno si son pocas.</li>
+    <li><strong>Index Scan</strong> o <strong>Table Scan:</strong> recorre todo. Es normal en tablas pequeñas o si pides casi todo.</li>
+    <li><strong>Key Lookup:</strong> tras usar un índice, vuelve a la tabla por las columnas que faltan. Muchos seguidos cuestan caro.</li>
+  </ul>
+  <p>Con solo dos filas, como en el ejemplo, el plan no dice mucho. Analízalo con una cantidad de datos parecida a la real.</p>
+
+  <h3>Parte 2: procedimientos, transacciones y deadlocks</h3>
+  <p>Un <strong>stored procedure</strong> (procedimiento almacenado) es código SQL guardado con un nombre dentro de la base de datos. Se ejecuta con <code>EXEC</code> y puede recibir parámetros.</p>
+  <pre tabindex="0"><code>{parameter}</code></pre>
+  <table>
+    <thead><tr><th>A favor</th><th>En contra</th></tr></thead>
+    <tbody>
+      <tr><td>Se puede dar permiso de ejecutarlo sin dar acceso a las tablas.</td><td>La lógica queda repartida entre la base de datos y tu programa.</td></tr>
+      <tr><td>Envías un nombre en vez de muchas instrucciones.</td><td>Cuesta más probarlo y controlar sus versiones.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Criterio:</strong> úsalo para operaciones pesadas sobre muchos datos o cuando tu equipo de base de datos lo exija. Para lo demás, consultas normales desde tu código.</p>
+
+  <h3>Transacciones y aislamiento</h3>
+  <p>Una <strong>transacción</strong> es un grupo de cambios que se guardan todos o ninguno. <code>COMMIT</code> confirma y <code>ROLLBACK</code> deshace. Este fragmento supone que existe una tabla <code>Cuentas</code>.</p>
+  <pre tabindex="0"><code>{transaction}</code></pre>
+  <p>Mientras una transacción trabaja, puede poner <strong>bloqueos</strong>: reservas sobre datos para que otra no los cambie a la vez.</p>
+  <p>El <strong>nivel de aislamiento</strong> decide cuánto se protege una transacción de las demás. Hay tres problemas posibles:</p>
+  <ul>
+    <li><strong>Lectura sucia:</strong> lees un cambio que todavía no se confirmó.</li>
+    <li><strong>Lectura no repetible:</strong> lees una fila dos veces y cambió entre medias.</li>
+    <li><strong>Lectura fantasma:</strong> repites una búsqueda y aparecen filas nuevas.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Nivel</th><th>Sucia</th><th>No repetible</th><th>Fantasma</th></tr></thead>
+    <tbody>
+      <tr><td><code>READ UNCOMMITTED</code></td><td>Posible</td><td>Posible</td><td>Posible</td></tr>
+      <tr><td><code>READ COMMITTED</code> (por defecto)</td><td>No</td><td>Posible</td><td>Posible</td></tr>
+      <tr><td><code>REPEATABLE READ</code></td><td>No</td><td>No</td><td>Posible</td></tr>
+      <tr><td><code>SERIALIZABLE</code></td><td>No</td><td>No</td><td>No</td></tr>
+      <tr><td><code>SNAPSHOT</code></td><td>No</td><td>No</td><td>No</td></tr>
+    </tbody>
+  </table>
+  <p><code>SNAPSHOT</code> muestra una "foto" de los datos confirmados al empezar a leer. Hay que activarlo en la base de datos, y puede fallar al guardar si otra transacción cambió la misma fila.</p>
+  <p>Existe además la opción <code>READ_COMMITTED_SNAPSHOT</code>: en <code>READ COMMITTED</code>, los lectores usan versiones anteriores y no esperan a los escritores. En Azure SQL Database viene activada.</p>
+  <p><strong>Criterio:</strong> quédate con el nivel por defecto. Súbelo solo en la operación que lo necesite: más protección suele significar más esperas o más conflictos.</p>
+
+  <h3>Deadlocks</h3>
+  <p>Un <strong>deadlock</strong> (bloqueo mutuo) ocurre cuando A espera algo que tiene B, y B espera algo que tiene A.</p>
+  <p>SQL Server lo detecta, elige una "víctima", deshace su transacción y le devuelve el error <strong>1205</strong>. La otra continúa.</p>
+  <ul>
+    <li>Modifica las tablas y filas siempre en el mismo orden.</li>
+    <li>Haz transacciones cortas. No esperes a una persona con una abierta.</li>
+    <li>Crea índices adecuados, para bloquear menos filas.</li>
+    <li>Ante el error 1205, repite la transacción completa unas pocas veces.</li>
+  </ul>
+
+  <svg slot="diagram" viewBox="0 0 600 260" role="img" aria-label="Deadlock: la transacción A tiene bloqueada la cuenta 1 y espera la cuenta 2. La transacción B tiene bloqueada la cuenta 2 y espera la cuenta 1.">
+    <defs>
+      <marker id="f3-l1-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0 0L10 5L0 10z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g fill="var(--soft)" stroke="var(--accent)" stroke-width="2">
+      <rect x="20" y="30" width="180" height="50" rx="8" />
+      <rect x="400" y="180" width="180" height="50" rx="8" />
+      <rect x="400" y="30" width="180" height="50" rx="8" />
+      <rect x="20" y="180" width="180" height="50" rx="8" />
+    </g>
+    <g fill="currentColor" font-size="17" text-anchor="middle">
+      <text x="110" y="61">Transacción A</text>
+      <text x="490" y="211">Transacción B</text>
+      <text x="490" y="61">Cuenta 1</text>
+      <text x="110" y="211">Cuenta 2</text>
+      <text x="300" y="42">A la bloquea</text>
+      <text x="300" y="237">B la bloquea</text>
+      <text x="78" y="135">A espera</text>
+      <text x="522" y="135">B espera</text>
+    </g>
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <line x1="200" y1="55" x2="398" y2="55" marker-end="url(#f3-l1-punta)" />
+      <line x1="400" y1="205" x2="202" y2="205" marker-end="url(#f3-l1-punta)" />
+      <line x1="130" y1="80" x2="130" y2="178" stroke-dasharray="7 5" marker-end="url(#f3-l1-punta)" />
+      <line x1="470" y1="180" x2="470" y2="82" stroke-dasharray="7 5" marker-end="url(#f3-l1-punta)" />
+    </g>
+  </svg>
+</LessonBody>
