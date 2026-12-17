@@ -39,7 +39,7 @@ test('only the right roles reach data and settings', async () => {
   const student = await signUp('alumna@example.com');
   admin = await signUp('admin@example.com', 'admin', 'Admin Uno');
   boss = await signUp('jefa@example.com', 'superadmin', 'Jefa Uno');
-  for (const path of ['/admin/datos', '/admin/ajustes', '/api/admin/data/export?dataset=users&format=csv']) {
+  for (const path of ['/admin/datos', '/admin/ajustes', '/api/admin/datos/export?dataset=users&format=csv']) {
     assert.equal((await call(path, { cookie: student })).status, 404, path);
   }
   const page = await call('/admin/datos', { cookie: admin });
@@ -55,33 +55,33 @@ test('only the right roles reach data and settings', async () => {
 test('exports download with the right type, are audited, and neutralise formulas', async () => {
   await signUp('formula@example.com', 'student', 'Eva Gómez');
   sql("UPDATE users SET name = '=HYPERLINK(1)' WHERE email = 'formula@example.com'");
-  const csv = await call('/api/admin/data/export?dataset=users&format=csv', { cookie: admin });
+  const csv = await call('/api/admin/datos/export?dataset=users&format=csv', { cookie: admin });
   assert.equal(csv.status, 200);
   assert.match(csv.type, /text\/csv/);
   assert.match(csv.text, /'=HYPERLINK\(1\)/);
   assert.doesNotMatch(csv.text, /password|[0-9a-f]{64}/i);
-  const xlsx = await call('/api/admin/data/export?dataset=statistics&format=xlsx', { cookie: admin });
+  const xlsx = await call('/api/admin/datos/export?dataset=statistics&format=xlsx', { cookie: admin });
   assert.equal(xlsx.data.subarray(0, 2).toString(), 'PK');
-  assert.equal((await call('/api/admin/data/export?dataset=sessions&format=csv', { cookie: admin })).status, 404);
+  assert.equal((await call('/api/admin/datos/export?dataset=sessions&format=csv', { cookie: admin })).status, 404);
   assert.deepEqual(sql("SELECT target, result FROM audit WHERE action = 'data.export' ORDER BY id").map((r) => `${r.target} ${r.result}`),
     ['data:users ok', 'data:statistics ok']);
 });
 
 test('an import needs a superadmin, previews without writing and confirms with phrase and password', async () => {
   const request = { type: 'users', format: 'csv', content: b64('Nombre,Correo\nLuis Gómez,luis@example.com\nAna Pérez,alumna@example.com\nX,malo\n') };
-  assert.equal((await call('/api/admin/data/preview', { cookie: admin, body: request })).status, 403);
-  const preview = await call('/api/admin/data/preview', { cookie: boss, body: request });
+  assert.equal((await call('/api/admin/datos/preview', { cookie: admin, body: request })).status, 403);
+  const preview = await call('/api/admin/datos/preview', { cookie: boss, body: request });
   assert.equal(preview.status, 200);
   assert.deepEqual([preview.data.create, preview.data.duplicates.length, preview.data.errors.length], [1, 1, 1]);
   assert.equal(sql("SELECT 1 FROM users WHERE email = 'luis@example.com'").length, 0);
 
   const good = { ...request, content: b64('Nombre,Correo\nLuis Gómez,luis@example.com\n') };
-  assert.equal((await call('/api/admin/data/import', { cookie: admin, body: { ...good, confirm: 'IMPORTAR', password } })).status, 403);
-  assert.equal((await call('/api/admin/data/import', { cookie: boss, body: good })).status, 400);
-  assert.equal((await call('/api/admin/data/import', { cookie: boss, body: { ...good, confirm: 'IMPORTAR', password: 'mala-clave-99' } })).status, 403);
-  assert.equal((await call('/api/admin/data/import', { cookie: boss, body: { ...request, confirm: 'IMPORTAR', password } })).status, 400);
+  assert.equal((await call('/api/admin/datos/import', { cookie: admin, body: { ...good, confirm: 'IMPORTAR', password } })).status, 403);
+  assert.equal((await call('/api/admin/datos/import', { cookie: boss, body: good })).status, 400);
+  assert.equal((await call('/api/admin/datos/import', { cookie: boss, body: { ...good, confirm: 'IMPORTAR', password: 'mala-clave-99' } })).status, 403);
+  assert.equal((await call('/api/admin/datos/import', { cookie: boss, body: { ...request, confirm: 'IMPORTAR', password } })).status, 400);
   assert.equal(sql("SELECT 1 FROM users WHERE email = 'luis@example.com'").length, 0);
-  const done = await call('/api/admin/data/import', { cookie: boss, body: { ...good, confirm: 'IMPORTAR', password } });
+  const done = await call('/api/admin/datos/import', { cookie: boss, body: { ...good, confirm: 'IMPORTAR', password } });
   assert.equal(done.status, 200, JSON.stringify(done.data));
   assert.equal(done.data.created, 1);
   assert.equal(sql("SELECT role FROM users WHERE email = 'luis@example.com'")[0].role, 'student');

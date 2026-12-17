@@ -31,7 +31,7 @@ const limit = settings.get('storage.maxImportKB');
             <td data-label="Descargar">
               <span class="row-actions">
                 {formats.map(([format, label]) => (
-                  <a class="button secondary small" href={`/api/admin/data/export?dataset=${dataset.name}&format=${format}`} download aria-label={`${dataset.label} en ${label}`}>{label}</a>
+                  <a class="button secondary small" href={`/api/admin/datos/export?dataset=${dataset.name}&format=${format}`} download aria-label={`${dataset.label} en ${label}`}>{label}</a>
                 ))}
               </span>
             </td>

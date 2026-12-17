@@ -84,7 +84,7 @@ if (importer) {
     preview.replaceChildren();
     const [file] = importer.elements.file.files;
     const request = { type: importer.elements.type.value, format: file.name.split('.').pop().toLowerCase(), content: await toBase64(file) };
-    const found = await api('/api/admin/data/preview', request);
+    const found = await api('/api/admin/datos/preview', request);
     const blocked = found.errors.length > 0 || found.create === 0;
     const go = make('button', { type: 'button', textContent: `Importar ${found.create} filas`, disabled: blocked });
     const note = found.errors.length ? 'Corrige las filas con errores y vuelve a revisar el archivo: no se importa nada a medias.'
@@ -99,7 +99,7 @@ if (importer) {
       const answered = await dialog({
         title: 'Confirmar la importación', message: `Se crearán ${found.create} registros.`,
         phrase: 'IMPORTAR', password: true, confirmLabel: 'Importar',
-        submit: (extra) => api('/api/admin/data/import', { ...request, ...extra }),
+        submit: (extra) => api('/api/admin/datos/import', { ...request, ...extra }),
       });
       if (answered) reloadWith(answered.response.message);
     });
