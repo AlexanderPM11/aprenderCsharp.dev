@@ -3,7 +3,8 @@ import '../styles/global.css';
 import Sidebar from '../components/Sidebar.astro';
 import { COURSE_NAME } from '../data/course.js';
 
-const { title } = Astro.props;
+// wide: la página controla su propio ancho (portada).
+const { title, wide = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="es">
@@ -14,7 +15,6 @@ const { title } = Astro.props;
     <link rel="icon" href="data:," />
     <script is:inline>
       // Antes de pintar: evita un destello con el tema equivocado.
-      document.documentElement.classList.add('js');
       try {
         const theme = localStorage.getItem('aprendecsharp:theme');
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
@@ -24,21 +24,30 @@ const { title } = Astro.props;
   <body>
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <header class="topbar">
-      <button type="button" class="secondary menu-button" data-menu-toggle aria-controls="menu" aria-expanded="false">Menú</button>
-      <a class="brand" href="/">{COURSE_NAME}</a>
-      <div class="status">
-        <progress max="100" value="0" data-progress-bar aria-label="Progreso total del curso"></progress>
-        <span data-progress-label>0%</span>
-      </div>
-      <button type="button" class="secondary" data-theme-toggle>Cambiar tema</button>
+      <a class="brand" href="/" aria-label={COURSE_NAME}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16" />
+        </svg>
+        <span>Aprende C#</span>
+      </a>
+      <span class="status" data-progress-label>0%</span>
+      <progress max="100" value="0" data-progress-bar aria-label="Progreso total del curso"></progress>
+      <button type="button" class="icon-button" data-theme-toggle aria-label="Cambiar tema" title="Cambiar tema">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+        </svg>
+      </button>
+      <button type="button" class="icon-button" popovertarget="menu" aria-label="Menú del curso" title="Menú">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
     </header>
-    <div class="layout">
-      <Sidebar />
-      <main id="contenido" tabindex="-1">
-        <p class="card warning" data-storage-warning hidden>Tu navegador no permite guardar. Puedes seguir el curso, pero el progreso se perderá al cambiar de página.</p>
-        <slot />
-      </main>
-    </div>
+    <Sidebar />
+    <main id="contenido" tabindex="-1" style={wide ? 'max-width: none; padding: 0' : undefined}>
+      <p class="card warning" data-storage-warning hidden>Tu navegador no permite guardar. Puedes seguir el curso, pero el progreso se perderá al cambiar de página.</p>
+      <slot />
+    </main>
     <footer>
       <a href="/glosario">Glosario</a>
       <a href="/reportar">Reportar un error</a>

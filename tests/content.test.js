@@ -32,7 +32,7 @@ for (const lesson of LESSONS) {
     for (const heading of ['Explicación', 'Analogía de la vida diaria', 'Definición técnica', 'Ejemplo de código', 'Cuidado:', 'Mini quiz']) {
       assert.ok(html.includes(`${heading}</h2>`), heading);
     }
-    const code = html.match(/<code id="codigo"[^>]*>([\s\S]*?)<\/code>/)?.[1].trimEnd();
+    const code = html.match(/id="codigo"[^>]*><pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/)?.[1].trimEnd();
     assert.ok(code, 'code');
     assert.ok(code.split('\n').length <= 25, `code has ${code.split('\n').length} lines`);
     const questions = [...html.matchAll(/<fieldset[^>]*data-answer="(\d+)"[^>]*>([\s\S]*?)<\/fieldset>/g)];

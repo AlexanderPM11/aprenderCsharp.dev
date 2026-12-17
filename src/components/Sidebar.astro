@@ -2,20 +2,25 @@
 import { PHASES } from '../data/course.js';
 const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 const currentAttr = (path) => (path === current ? 'page' : undefined);
+const two = (n) => String(n).padStart(2, '0');
 ---
-<nav class="sidebar" id="menu" aria-label="Fases del curso">
+<nav class="sidebar" id="menu" popover aria-label="Fases del curso">
+  <div class="sidebar-head">
+    <strong>Temario</strong>
+    <button type="button" class="icon-button" popovertarget="menu" popovertargetaction="hide" aria-label="Cerrar menú">✕</button>
+  </div>
   {PHASES.map((phase) => (
     <details open={current.startsWith(phase.path + '/')}>
       <summary>
-        Fase {phase.number}. {phase.title}
-        <span class="meta">{phase.weeks} · {phase.lessons.length} lecciones · <span data-phase-done={phase.number}>0</span> completadas</span>
-        <span class="meta">{phase.description}</span>
+        {phase.title}
+        <span class="meta">Fase {two(phase.number)} · {phase.weeks} · <span data-phase-done={phase.number}>0</span>/{phase.lessons.length} lecciones</span>
+        <span class="about">{phase.description}</span>
       </summary>
       <ol>
         {phase.lessons.map((lesson) => (
-          <li><a href={lesson.path} data-lesson={lesson.id} aria-current={currentAttr(lesson.path)}>{lesson.number}. {lesson.title}</a></li>
+          <li><a href={lesson.path} data-lesson={lesson.id} aria-current={currentAttr(lesson.path)}>→ {two(lesson.number)} {lesson.title}</a></li>
         ))}
-        <li><a href={phase.examPath} aria-current={currentAttr(phase.examPath)}>Examen de la fase</a> <span class="exam-state" data-exam-state={phase.number}></span></li>
+        <li><a href={phase.examPath} aria-current={currentAttr(phase.examPath)}>Examen de la fase <span class="exam-state" data-exam-state={phase.number}></span></a></li>
       </ol>
     </details>
   ))}

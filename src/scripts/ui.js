@@ -9,7 +9,10 @@ export function renderProgress() {
   const total = percent(state);
   $$('[data-progress-bar]').forEach((el) => { el.value = total; });
   $$('[data-progress-label]').forEach((el) => {
-    el.textContent = `${total}% · ${completedLessons(state)}/${LESSONS.length} lecciones`;
+    const long = document.createElement('span');
+    long.className = 'long';
+    long.textContent = ' lecciones';
+    el.replaceChildren(`${total}% · ${completedLessons(state)}/${LESSONS.length}`, long);
   });
   $$('[data-lesson]').forEach((el) => el.classList.toggle('done', state.lessons.includes(el.dataset.lesson)));
   $$('[data-phase-done]').forEach((el) => { el.textContent = completedInPhase(state, Number(el.dataset.phaseDone)); });
@@ -26,7 +29,11 @@ export function renderProgress() {
 const themeButton = document.querySelector('[data-theme-toggle]');
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => (document.documentElement.dataset.theme ?? (systemDark.matches ? 'dark' : 'light')) === 'dark';
-const labelTheme = () => { themeButton.textContent = isDark() ? 'Modo claro' : 'Modo oscuro'; };
+const labelTheme = () => {
+  const label = isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  themeButton.setAttribute('aria-label', label);
+  themeButton.title = label;
+};
 
 themeButton.addEventListener('click', () => {
   const theme = isDark() ? 'light' : 'dark';
@@ -36,12 +43,6 @@ themeButton.addEventListener('click', () => {
 });
 systemDark.addEventListener('change', labelTheme);
 labelTheme();
-
-const menuButton = document.querySelector('[data-menu-toggle]');
-menuButton.addEventListener('click', () => {
-  const open = document.querySelector('.sidebar').classList.toggle('open');
-  menuButton.setAttribute('aria-expanded', String(open));
-});
 
 $$('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
   const text = document.querySelector(button.dataset.copy).textContent;

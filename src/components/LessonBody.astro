@@ -1,8 +1,16 @@
 ---
 // Plantilla de lección: fija el orden de las secciones (a-h).
 // Slots: por defecto = explicación; "diagram" = SVG (opcional).
+import { Code } from 'astro:components';
 import Question from './Question.astro';
 const { objectives, analogy, definition, code, output, warning, quiz } = Astro.props;
+
+// Lenguaje para colorear el ejemplo, según cómo empieza.
+const lang = /^--/.test(code) ? 'sql'
+  : /^FROM /m.test(code) ? 'dockerfile'
+  : /^# .*\.yml/.test(code) ? 'yaml'
+  : /^#/.test(code) ? 'bash'
+  : 'csharp';
 ---
 <section>
   <h2>Qué vas a aprender</h2>
@@ -23,9 +31,10 @@ const { objectives, analogy, definition, code, output, warning, quiz } = Astro.p
 <section>
   <div class="code-head">
     <h2>Ejemplo de código</h2>
-    <button type="button" class="secondary" data-copy="#codigo">Copiar</button>
+    <span class="lang">{lang}</span>
+    <button type="button" class="secondary" data-copy="#codigo code">Copiar</button>
   </div>
-  <pre tabindex="0"><code id="codigo">{code}</code></pre>
+  <div id="codigo"><Code code={code.trimEnd()} lang={lang} theme="github-dark-high-contrast" /></div>
   {output && (<><h3>Salida esperada</h3><pre tabindex="0"><code>{output}</code></pre></>)}
 </section>
 {Astro.slots.has('diagram') && (

@@ -19,7 +19,7 @@ const previous = LESSONS[position - 1];
 const next = LESSONS[position + 1];
 ---
 <Base title={lesson.title}>
-  <p class="muted">Fase {phase.number}. {phase.title} · Lección {lesson.number} de {phase.lessons.length}</p>
+  <p class="eyebrow">Fase {phase.number} · {phase.title} · Lección {lesson.number} de {phase.lessons.length}</p>
   <h1>{lesson.title}</h1>
   {Content ? <Content /> : <p class="card">Esta lección está en preparación.</p>}
   <div class="actions">

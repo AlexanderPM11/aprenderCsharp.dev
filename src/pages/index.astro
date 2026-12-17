@@ -1,38 +1,66 @@
 ---
 import Base from '../layouts/Base.astro';
-import { PHASES, LESSONS } from '../data/course.js';
+import { PHASES, LESSONS, PASS_SCORE } from '../data/course.js';
 
-// Numeración corrida del índice: lecciones y exámenes intercalados.
-let position = 0;
-const blocks = PHASES.map((phase) => ({ phase, start: (position += phase.lessons.length + 1) - phase.lessons.length }));
+// Adornos de la portada: [símbolo, izquierda %, arriba %]
+const GLYPHS = [['{ }', 8, 14], ['=>', 84, 10], [';', 15, 44], ['< >', 90, 38], ['async', 5, 70], ['[ ]', 80, 66], ['var', 24, 88], ['//', 70, 90]];
+const two = (n) => String(n).padStart(2, '0');
+const faq = [
+  ['¿El curso es gratuito?', 'Sí. Todas las lecciones, los exámenes y los proyectos están aquí.'],
+  ['¿Hay que registrarse?', 'No. Tu progreso se guarda en este navegador. Si borras sus datos, se pierde.'],
+  ['¿Necesito saber programar?', 'No. Cada término se explica antes de usarlo, y tienes un glosario.'],
+  ['¿Cómo consigo el certificado?', `Aprueba los ${PHASES.length} exámenes con ${PASS_SCORE}% o más. Después puedes guardarlo como PDF.`],
+];
 ---
-<Base>
-  <h1>Backend con C# y .NET, de cero a profesional</h1>
-  <p>Aprende paso a paso, aunque nunca hayas programado. "Backend" es la parte de un programa que trabaja por detrás: guarda datos, aplica reglas y responde peticiones.</p>
-  <p class="muted">{PHASES.length} fases · {LESSONS.length} lecciones · {PHASES.length} exámenes · 4 proyectos. Sin registro: tu progreso se guarda en este navegador.</p>
-  <div class="actions">
-    <a class="button" href={LESSONS[0].path}>Empezar la primera lección →</a>
-    <a class="button secondary" href="/certificado">Certificado</a>
-    <a class="button secondary" href="/proyectos">Proyectos</a>
-  </div>
+<Base wide>
+  <section class="hero">
+    {GLYPHS.map(([glyph, x, y]) => <span class="glyph" style={`left:${x}%;top:${y}%`} aria-hidden="true">{glyph}</span>)}
+    <div class="window" aria-hidden="true">
+      <div class="window-bar"><i></i><i></i><i></i><span>csharp</span></div>
+      <pre><b>var</b> yo = <b>new</b> Programador();
+yo.Aprender("C#");
+<b>await</b> yo.CrearBackend();</pre>
+    </div>
+    <h1>Backend con C# y .NET, de cero a profesional</h1>
+    <p class="meta-line">Curso gratuito · {LESSONS.length} lecciones · 4 proyectos · <a href="/certificado">Certificado</a></p>
+    <p>Aprende paso a paso, aunque nunca hayas programado. El backend es la parte de un programa que trabaja por detrás: guarda datos, aplica reglas y responde peticiones.</p>
+    <div class="actions">
+      <a class="button" href={LESSONS[0].path}>Comenzar primera lección →</a>
+      <a class="button secondary" href="/certificado">Certificado</a>
+      <a class="button secondary" href="/proyectos">Proyectos</a>
+    </div>
+  </section>
 
-  {blocks.map(({ phase, start }) => (
-    <section class="card">
-      <p class="muted">Bloque {phase.number} · {phase.lessons.length} lecciones · {phase.weeks}</p>
-      <h2>{phase.title}</h2>
-      <p>{phase.description}</p>
-      <ol class="index-list" data-index>
-        {phase.lessons.map((lesson, i) => (
-          <li>
-            <span class="num" aria-hidden="true">{start + i}.</span>
-            <span>→ Lección {lesson.number} <a href={lesson.path} data-lesson={lesson.id}>{lesson.title}</a></span>
-          </li>
-        ))}
-        <li>
-          <span class="num" aria-hidden="true">{start + phase.lessons.length}.</span>
-          <span><a href={phase.examPath}>Examen de la fase {phase.number}</a> <span class="exam-state" data-exam-state={phase.number}></span></span>
-        </li>
-      </ol>
+  <div style="max-width: 44rem; margin: 0 auto; padding: 4rem 1.25rem">
+    <section class="syllabus">
+      <p class="eyebrow">Temario</p>
+      <h2>{LESSONS.length} lecciones para aprender backend</h2>
+      <p class="muted">{PHASES.length} fases, con un examen al final de cada una. De tu primera variable hasta publicar un sistema en la nube.</p>
+
+      {PHASES.map((phase) => (
+        <article class="block">
+          <div class="block-head"><span>{two(phase.number)}</span><span>{phase.lessons.length} lecciones · {phase.weeks}</span></div>
+          <h3>{phase.title}</h3>
+          <p>{phase.description}</p>
+          <ol class="index-list" data-index>
+            {phase.lessons.map((lesson) => (
+              <li><span class="mark" aria-hidden="true">→</span><a href={lesson.path} data-lesson={lesson.id}>{lesson.title}</a></li>
+            ))}
+            <li class="exam">
+              <span class="mark" aria-hidden="true">★</span>
+              <span><a href={phase.examPath}>Examen de la fase {phase.number}</a> <span class="exam-state" data-exam-state={phase.number}></span></span>
+            </li>
+          </ol>
+        </article>
+      ))}
     </section>
-  ))}
+
+    <section class="syllabus faq">
+      <p class="eyebrow">Preguntas frecuentes</p>
+      <h2>Antes de empezar</h2>
+      {faq.map(([question, answer]) => (
+        <details><summary>{question}</summary><p class="muted">{answer}</p></details>
+      ))}
+    </section>
+  </div>
 </Base>
