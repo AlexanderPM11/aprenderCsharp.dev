@@ -1,0 +1,53 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import '../../../../styles/admin-content.css';
+import { adminPage, content, service } from '../../../../server/app.js';
+
+const user = adminPage(Astro, 'content.view');
+if (user instanceof Response) return user;
+if (!content.listCourses().some((c) => c.id === Number(Astro.params.id))) return new Response(null, { status: 404 });
+
+const { course, enrolled, certified, lessons, evaluations } = service.courseStats(Astro.params.id);
+const share = (n) => (enrolled ? `${Math.round((n / enrolled) * 100)} %` : '—');
+const kinds = { quiz: 'Evaluación', exercise: 'Ejercicio', exam: 'Examen' };
+---
+<AdminLayout title="Estadísticas" user={user}>
+  <p class="crumbs"><a href="/admin/cursos">Cursos</a> / <a href={`/admin/cursos/${course.id}`}>{course.title}</a> / Estadísticas</p>
+  <div class="stats">
+    <p class="stat"><strong>{enrolled}</strong><span>Personas matriculadas (con alguna actividad)</span></p>
+    <p class="stat"><strong>{certified}</strong><span>Con certificado vigente</span></p>
+    <p class="stat"><strong>{share(certified)}</strong><span>Finalización</span></p>
+  </div>
+
+  <h2>Lecciones completadas</h2>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Módulo</th><th scope="col">Lección</th><th scope="col">Personas</th><th scope="col">De las matriculadas</th></tr></thead>
+      <tbody>
+        {lessons.map((l) => (
+          <tr>
+            <td data-label="Módulo">{l.module}</td><td data-label="Lección"><a href={`/admin/cursos/leccion/${l.id}`}>{l.title}</a></td>
+            <td data-label="Personas">{l.completed}</td><td data-label="De las matriculadas">{share(l.completed)}</td>
+          </tr>
+        ))}
+        {lessons.length === 0 && <tr><td colspan="4" class="muted">No hay lecciones.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Evaluaciones y exámenes</h2>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Sobre</th><th scope="col">Tipo</th><th scope="col">Intentos</th><th scope="col">Personas</th><th scope="col">Aprobaron</th><th scope="col">Nota media</th></tr></thead>
+      <tbody>
+        {evaluations.map((e) => (
+          <tr>
+            <td data-label="Sobre">{e.title}</td><td data-label="Tipo">{kinds[e.kind]}</td><td data-label="Intentos">{e.attempts}</td>
+            <td data-label="Personas">{e.people}</td><td data-label="Aprobaron">{e.passed}</td><td data-label="Nota media">{e.average} %</td>
+          </tr>
+        ))}
+        {evaluations.length === 0 && <tr><td colspan="6" class="muted">Todavía no hay intentos.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

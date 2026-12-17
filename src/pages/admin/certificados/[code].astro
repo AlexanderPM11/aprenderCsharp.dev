@@ -1,0 +1,39 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import '../../../styles/admin-content.css';
+import { adminPage, db } from '../../../server/app.js';
+import { createCertificates } from '../../../server/certificates.js';
+
+const user = adminPage(Astro, 'certificates.manage');
+if (user instanceof Response) return user;
+const certificate = createCertificates(db).get(Astro.params.code ?? '');
+if (!certificate) return new Response(null, { status: 404 });
+
+const date = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' });
+const api = `/api/admin/content/certificates/${certificate.code}`;
+---
+<AdminLayout title={`Certificado ${certificate.code}`} user={user}>
+  <p class="crumbs"><a href="/admin/cursos">Cursos</a> / <a href="/admin/certificados">Certificados</a> / {certificate.code}</p>
+  <p>
+    <span class:list={['badge-state', certificate.revoked_at ? 'bad' : 'ok']}>{certificate.revoked_at ? 'Revocado' : 'Vigente'}</span>
+  </p>
+  <dl>
+    <dt>Nombre en el certificado</dt><dd>{certificate.name}</dd>
+    <dt>Cuenta</dt><dd>{certificate.account_name} · {certificate.email}</dd>
+    <dt>Curso</dt><dd>{certificate.course_title}</dd>
+    <dt>Alcance al emitirlo</dt><dd>{certificate.lesson_count} lecciones y {certificate.exam_count} exámenes</dd>
+    <dt>Emitido (UTC)</dt><dd>{date.format(certificate.issued_at)}</dd>
+    {certificate.revoked_at && (<><dt>Revocado (UTC)</dt><dd>{date.format(certificate.revoked_at)}</dd></>)}
+  </dl>
+  <div class="toolbar">
+    {!certificate.revoked_at && <a class="button secondary" href={`${api}/pdf`} target="_blank" rel="noopener">Ver PDF</a>}
+    <a class="button secondary" href={`/verificar/${certificate.code}`}>Página de verificación</a>
+    {certificate.revoked_at ? (
+      <button type="button" data-action={`${api}/restore`} data-title="Restaurar el certificado"
+        data-message="Volverá a verificarse como válido." data-phrase="RESTAURAR" data-password="">Restaurar</button>
+    ) : (
+      <button type="button" class="danger" data-action={`${api}/revoke`} data-title="Revocar el certificado"
+        data-message="Dejará de verificarse y no se podrá descargar." data-phrase="REVOCAR" data-password="" data-danger>Revocar</button>
+    )}
+  </div>
+</AdminLayout>

@@ -1,0 +1,81 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import '../../../../styles/admin-content.css';
+import { adminPage, content, db } from '../../../../server/app.js';
+import { can } from '../../../../server/permissions.js';
+import { ICONS } from '../../../../lib/icons.js';
+
+const user = adminPage(Astro, 'content.view');
+if (user instanceof Response) return user;
+if (!db.prepare('SELECT 1 FROM lessons WHERE id = ?').get(Number(Astro.params.id) || 0)) return new Response(null, { status: 404 });
+
+const lesson = content.getLesson(Astro.params.id);
+const module = content.getModule(lesson.module_id);
+const edit = can(user, 'content.edit');
+const publish = can(user, 'content.publish');
+const api = '/api/admin/content';
+const states = { published: ['Publicada', 'ok'], draft: ['Borrador', 'off'], archived: ['Archivada', 'bad'] };
+const status = (value) => JSON.stringify({ status: value });
+const embed = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
+// El navegador se come el primer salto de línea de un textarea: se le da uno de sobra.
+const area = (value) => `\n${value}`;
+const evaluations = [
+  { scope: 'quiz', title: 'Evaluación', hint: 'Se preguntan como máximo 5 al azar; hace falta 80 % para aprobar.', items: lesson.quiz },
+  { scope: 'exercise', title: 'Ejercicio', hint: 'Como mucho uno. Hay que resolverlo entero.', items: lesson.exercise ? [lesson.exercise] : [] },
+];
+---
+<AdminLayout title={lesson.title} user={user}>
+  <p class="crumbs">
+    <a href="/admin/cursos">Cursos</a> / <a href={`/admin/cursos/${module.course.id}`}>{module.course.title}</a> /
+    <a href={`/admin/cursos/modulo/${module.id}`}>{module.title}</a> / {lesson.short}
+  </p>
+  <div class="toolbar">
+    <span class:list={['badge-state', states[lesson.status][1]]}>{states[lesson.status][0]}</span>
+    {publish && lesson.status !== 'published' && <button type="button" data-action={`${api}/lessons/${lesson.id}/status`} data-body={status('published')}>Publicar</button>}
+    {publish && lesson.status === 'published' && <button type="button" class="secondary" data-action={`${api}/lessons/${lesson.id}/status`} data-body={status('draft')}
+      data-title="Retirar la lección" data-message="Dejará de verse en el sitio. El avance se conserva.">Retirar del sitio</button>}
+    {publish && lesson.status !== 'archived' && <button type="button" class="secondary" data-action={`${api}/lessons/${lesson.id}/status`} data-body={status('archived')}
+      data-title="Archivar la lección" data-message="Dejará de verse en el sitio. El avance se conserva.">Archivar</button>}
+    {lesson.status === 'published' && module.course.status === 'published' && <a href={`/${lesson.key}`}>Ver en el sitio</a>}
+  </div>
+
+  {edit ? (
+    <form class="content-form" data-content-form={`${api}/lessons/${lesson.id}`}>
+      <div class="content-row">
+        <label>Título<input name="title" required maxlength="300" value={lesson.title} /></label>
+        <label>Título corto (menú)<input name="short" required maxlength="80" value={lesson.short} /></label>
+        <label>Icono<select name="icon">{Object.keys(ICONS).map((name) => <option value={name} selected={name === lesson.icon}>{name}</option>)}</select></label>
+      </div>
+      <label>Objetivos (uno por línea, hasta 6)<textarea name="objectives" data-type="lines" rows="4">{area(lesson.objectives.join('\n'))}</textarea></label>
+      <label>Explicación (HTML)<textarea class="code" name="explanation" rows="14">{area(lesson.explanation)}</textarea></label>
+      <p class="muted">Al guardar se quitan scripts, marcos, formularios, eventos y direcciones peligrosas.</p>
+      <label>Analogía<textarea name="analogy" rows="3" maxlength="2000">{area(lesson.analogy)}</textarea></label>
+      <label>Definición técnica<textarea name="definition" rows="3" maxlength="2000">{area(lesson.definition)}</textarea></label>
+      <label>Código de ejemplo<textarea class="code" name="code" rows="12">{area(lesson.code)}</textarea></label>
+      <label class="check"><input type="checkbox" name="runnable" data-type="bool" checked={lesson.runnable} />El código se puede ejecutar en el navegador</label>
+      <label>Salida esperada<textarea class="code" name="output" rows="4">{area(lesson.output)}</textarea></label>
+      <label>Cuidado (aviso)<textarea name="warning" rows="3" maxlength="2000">{area(lesson.warning)}</textarea></label>
+      <label>Diagrama (SVG o HTML)<textarea class="code" name="diagram" rows="8">{area(lesson.diagram)}</textarea></label>
+      <button type="submit">Guardar lección</button>
+    </form>
+  ) : (
+    <pre tabindex="0"><code>{lesson.explanation}</code></pre>
+  )}
+
+  {evaluations.map(({ scope, title, hint, items }) => (
+    <section>
+      <h2>{title}</h2>
+      <p class="muted">{hint}</p>
+      {edit ? (
+        <div data-questions-url={`${api}/lessons/${lesson.id}/questions`} data-scope={scope}>
+          <script type="application/json" is:inline set:html={embed(items)} />
+        </div>
+      ) : (
+        <ol>{items.map((item) => <li>{item.q ?? item.prompt}</li>)}</ol>
+      )}
+    </section>
+  ))}
+</AdminLayout>
+<script>
+  import '../../../../scripts/admin-content.js';
+</script>

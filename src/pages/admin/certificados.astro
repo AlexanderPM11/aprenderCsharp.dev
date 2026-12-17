@@ -1,0 +1,37 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import DataTable from '../../components/admin/DataTable.astro';
+import '../../styles/admin-content.css';
+import { adminPage, db } from '../../server/app.js';
+import { createCertificates } from '../../server/certificates.js';
+import { tableQuery, paginate } from '../../lib/table.js';
+
+const user = adminPage(Astro, 'certificates.manage');
+if (user instanceof Response) return user;
+
+const all = createCertificates(db).list().map((c) => ({
+  code: c.code, name: c.name, email: c.email, curso: c.course_title, issued: c.issued_at,
+  estado: c.revoked_at ? 'revocado' : 'vigente',
+}));
+const query = tableQuery(Astro.url, { sortable: ['issued', 'name', 'curso'], defaultDir: 'desc', filters: ['estado', 'curso'] });
+const found = paginate(all, query, { search: ['code', 'name', 'email'] });
+const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' });
+const rows = found.rows.map((row) => ({
+  ...row,
+  code: { text: row.code, href: `/admin/certificados/${row.code}` },
+  issued: date.format(row.issued),
+  estado: { badge: row.estado === 'revocado' ? 'Revocado' : 'Vigente', tone: row.estado === 'revocado' ? 'bad' : 'ok' },
+}));
+---
+<AdminLayout title="Certificados" user={user}>
+  <p class="crumbs"><a href="/admin/cursos">Cursos</a> / Certificados</p>
+  <DataTable rows={rows} total={found.total} query={query} search="Buscar por nombre, correo o identificador"
+    columns={[
+      { key: 'code', label: 'Identificador' }, { key: 'name', label: 'Nombre', sortable: true }, { key: 'email', label: 'Correo' },
+      { key: 'curso', label: 'Curso', sortable: true }, { key: 'issued', label: 'Emitido (UTC)', sortable: true }, { key: 'estado', label: 'Estado' },
+    ]}
+    filters={[
+      { name: 'estado', label: 'Estado', options: [['vigente', 'Vigente'], ['revocado', 'Revocado']] },
+      { name: 'curso', label: 'Curso', options: [...new Set(all.map((c) => c.curso))].map((title) => [title, title]) },
+    ]} />
+</AdminLayout>

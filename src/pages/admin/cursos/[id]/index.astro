@@ -1,0 +1,103 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import '../../../../styles/admin-content.css';
+import { adminPage, content } from '../../../../server/app.js';
+import { can } from '../../../../server/permissions.js';
+import { ICONS } from '../../../../lib/icons.js';
+
+const user = adminPage(Astro, 'content.view');
+if (user instanceof Response) return user;
+if (!content.listCourses().some((c) => c.id === Number(Astro.params.id))) return new Response(null, { status: 404 });
+
+const course = content.getCourse(Astro.params.id);
+const edit = can(user, 'content.edit');
+const publish = can(user, 'content.publish');
+const api = '/api/admin/content';
+const states = { published: ['Publicado', 'ok'], draft: ['Borrador', 'off'], archived: ['Archivado', 'bad'] };
+const lessonStates = { published: ['Publicada', 'ok'], draft: ['Borrador', 'off'], archived: ['Archivada', 'bad'] };
+const status = (value) => JSON.stringify({ status: value });
+const way = (direction) => JSON.stringify({ direction });
+---
+<AdminLayout title={course.title} user={user}>
+  <p class="crumbs"><a href="/admin/cursos">Cursos</a> / {course.title}</p>
+  <p><span class:list={['badge-state', states[course.status][1]]}>{states[course.status][0]}</span></p>
+  <div class="toolbar">
+    {publish && course.status !== 'published' && <button type="button" data-action={`${api}/courses/${course.id}/status`} data-body={status('published')}>Publicar</button>}
+    {publish && course.status === 'published' && <button type="button" class="secondary" data-action={`${api}/courses/${course.id}/status`} data-body={status('draft')}
+      data-title="Retirar el curso" data-message="Dejará de verse en el sitio. El avance y los certificados se conservan.">Retirar del sitio</button>}
+    {publish && course.status !== 'archived' && <button type="button" class="secondary danger" data-action={`${api}/courses/${course.id}/status`} data-body={status('archived')}
+      data-title="Archivar el curso" data-message="Dejará de verse en el sitio. El avance y los certificados se conservan." data-danger>Archivar</button>}
+    {publish && course.status === 'archived' && <button type="button" class="secondary" data-action={`${api}/courses/${course.id}/status`} data-body={status('draft')}>Sacar del archivo</button>}
+    <a class="button secondary" href={`/admin/cursos/${course.id}/resultados`}>Notas y resultados</a>
+    <a class="button secondary" href={`/admin/cursos/${course.id}/estadisticas`}>Estadísticas</a>
+  </div>
+
+  {edit && (
+    <section>
+      <h2>Datos del curso</h2>
+      <form class="content-form" data-content-form={`${api}/courses/${course.id}`}>
+        <label>Título<input name="title" required maxlength="200" value={course.title} /></label>
+        <label>Descripción<textarea name="description" rows="2" maxlength="2000">{`\n${course.description}`}</textarea></label>
+        <button type="submit">Guardar</button>
+      </form>
+    </section>
+  )}
+
+  <h2>Módulos y lecciones</h2>
+  {course.modules.length === 0 && <p class="muted">Este curso todavía no tiene módulos.</p>}
+  {course.modules.map((module, i) => (
+    <article class="module-card">
+      <header>
+        <h3>{i + 1}. <a href={`/admin/cursos/modulo/${module.id}`}>{module.title}</a></h3>
+        {edit && (
+          <span class="order-actions">
+            <button type="button" class="secondary" aria-label={`Subir el módulo ${module.title}`} disabled={i === 0} data-action={`${api}/modules/${module.id}/move`} data-body={way('up')}>↑</button>
+            <button type="button" class="secondary" aria-label={`Bajar el módulo ${module.title}`} disabled={i === course.modules.length - 1} data-action={`${api}/modules/${module.id}/move`} data-body={way('down')}>↓</button>
+            <a class="button secondary" href={`/admin/cursos/modulo/${module.id}`}>Editar, examen y nueva lección</a>
+            <button type="button" class="secondary danger" data-action={`${api}/modules/${module.id}`} data-method="DELETE" data-title="Borrar el módulo"
+              data-message={`Se borrarán "${module.title}", sus ${module.lessons.length} lecciones y su examen. No se puede deshacer.`} data-phrase="ELIMINAR" data-password="" data-danger>Borrar</button>
+          </span>
+        )}
+      </header>
+      <ul class="lesson-list">
+        {module.lessons.map((lesson, at) => (
+          <li>
+            <span><a href={`/admin/cursos/leccion/${lesson.id}`}>{lesson.title}</a> <span class="muted">/{lesson.key}</span></span>
+            <span class="order-actions">
+              <span class:list={['badge-state', lessonStates[lesson.status][1]]}>{lessonStates[lesson.status][0]}</span>
+              {edit && <button type="button" class="secondary" aria-label={`Subir la lección ${lesson.title}`} disabled={at === 0} data-action={`${api}/lessons/${lesson.id}/move`} data-body={way('up')}>↑</button>}
+              {edit && <button type="button" class="secondary" aria-label={`Bajar la lección ${lesson.title}`} disabled={at === module.lessons.length - 1} data-action={`${api}/lessons/${lesson.id}/move`} data-body={way('down')}>↓</button>}
+              {publish && lesson.status !== 'published' && <button type="button" class="secondary" data-action={`${api}/lessons/${lesson.id}/status`} data-body={status('published')}>Publicar</button>}
+              {publish && lesson.status === 'published' && <button type="button" class="secondary" data-action={`${api}/lessons/${lesson.id}/status`} data-body={status('draft')}
+                data-title="Retirar la lección" data-message="Dejará de verse en el sitio. El avance se conserva.">Retirar</button>}
+              {publish && lesson.status !== 'archived' && <button type="button" class="secondary" data-action={`${api}/lessons/${lesson.id}/status`} data-body={status('archived')}
+                data-title="Archivar la lección" data-message="Dejará de verse en el sitio. El avance se conserva.">Archivar</button>}
+              {edit && <button type="button" class="secondary danger" data-action={`${api}/lessons/${lesson.id}`} data-method="DELETE" data-title="Borrar la lección"
+                data-message={`Se borrará "${lesson.title}" y sus preguntas. Su identificador no se podrá volver a usar.`} data-phrase="ELIMINAR" data-password="" data-danger>Borrar</button>}
+            </span>
+          </li>
+        ))}
+        {module.lessons.length === 0 && <li class="muted">Sin lecciones.</li>}
+      </ul>
+    </article>
+  ))}
+
+  {edit && (
+    <section>
+      <h2>Nuevo módulo</h2>
+      <form class="content-form" data-content-form={`${api}/courses/${course.id}/modules`} data-goto="/admin/cursos/modulo/">
+        <div class="content-row">
+          <label>Título<input name="title" required maxlength="200" /></label>
+          <label>Identificador (será la dirección)<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
+          <label>Duración<input name="weeks" maxlength="60" placeholder="Semanas 1 a 3" /></label>
+          <label>Icono<select name="icon">{Object.keys(ICONS).map((name) => <option value={name} selected={name === 'book'}>{name}</option>)}</select></label>
+        </div>
+        <label>Descripción<input name="description" maxlength="500" /></label>
+        <button type="submit">Crear módulo</button>
+      </form>
+    </section>
+  )}
+</AdminLayout>
+<script>
+  import '../../../../scripts/admin-content.js';
+</script>
