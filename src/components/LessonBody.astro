@@ -36,12 +36,13 @@ const runnable = RUNNABLE.includes(Astro.url.pathname.replace(/^\/|\/$/g, ''));
   <div class="code-head">
     <h2>Ejemplo de código</h2>
     <span class="lang">{lang}</span>
-    <button type="button" class="secondary" data-copy="#codigo code">Copiar</button>
+    <button type="button" class="secondary" data-copy={runnable ? '#codigo' : '#codigo code'}>Copiar</button>
   </div>
-  <div id="codigo"><Code code={code.trimEnd()} lang={lang} theme="github-dark-high-contrast" /></div>
+  {runnable
+    ? <Playground code={code.trimEnd()} />
+    : <div id="codigo"><Code code={code.trimEnd()} lang={lang} theme="github-dark-high-contrast" /></div>}
   {output && (<><h3>Salida esperada</h3><pre tabindex="0"><code>{output}</code></pre></>)}
 </section>
-{runnable && <Playground code={code.trimEnd()} />}
 {Astro.slots.has('diagram') && (
   <section class="diagram">
     <h2>Diagrama</h2>

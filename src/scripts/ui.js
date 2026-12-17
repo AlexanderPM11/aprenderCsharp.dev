@@ -45,7 +45,8 @@ systemDark.addEventListener('change', labelTheme);
 labelTheme();
 
 $$('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
-  const text = document.querySelector(button.dataset.copy).textContent;
+  const source = document.querySelector(button.dataset.copy);
+  const text = source.value ?? source.textContent; // en el editor, lo que hayas escrito
   try {
     await navigator.clipboard.writeText(text);
     button.textContent = 'Copiado';

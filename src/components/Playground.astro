@@ -1,19 +1,21 @@
 ---
-// Editor para probar el ejemplo. El compilador solo se descarga al pulsar "Ejecutar".
+// El propio ejemplo de la lección, editable y ejecutable.
+// El compilador solo se descarga al pulsar "Ejecutar".
 const { code } = Astro.props;
 ---
-<section class="card playground" data-playground>
-  <h2>Pruébalo tú</h2>
-  <p class="muted">Cambia el código y pulsa Ejecutar. La primera vez se descarga el compilador (varios megas) y puede tardar.</p>
-  <label for="editor">Tu código</label>
-  <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" rows={code.split('\n').length + 1}>{code}</textarea>
+<div class="playground" data-playground>
+  <p class="muted">Puedes cambiar este código y ejecutarlo aquí mismo. La primera vez se descarga el compilador (varios megas) y puede tardar.</p>
+  <textarea id="codigo" aria-label="Código del ejemplo, editable" spellcheck="false" autocapitalize="off" autocomplete="off" rows={code.split('\n').length + 1}>{code}</textarea>
   <div class="actions">
     <button type="button" data-run>▶ Ejecutar</button>
     <button type="button" class="secondary" data-restore>Restablecer</button>
     <span class="muted" role="status" data-run-status></span>
   </div>
-  <pre tabindex="0" aria-label="Resultado" aria-live="polite" data-run-output hidden></pre>
-</section>
+  <div data-run-result hidden>
+    <h3>Tu resultado</h3>
+    <pre tabindex="0" aria-live="polite" data-run-output></pre>
+  </div>
+</div>
 <script>
   import '../scripts/playground.js';
 </script>

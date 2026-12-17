@@ -7,6 +7,7 @@ const editor = box.querySelector('textarea');
 const run = box.querySelector('[data-run]');
 const status = box.querySelector('[data-run-status]');
 const output = box.querySelector('[data-run-output]');
+const result = box.querySelector('[data-run-result]');
 const original = editor.value;
 
 let worker;
@@ -18,7 +19,7 @@ function finish(text) {
   clearTimeout(timer);
   run.disabled = false;
   status.textContent = '';
-  output.hidden = false;
+  result.hidden = false;
   output.textContent = text || '(El programa no escribió nada.)';
 }
 
@@ -54,7 +55,7 @@ function createWorker() {
 
 run.addEventListener('click', () => {
   run.disabled = true;
-  output.hidden = true;
+  result.hidden = true;
   if (!worker) createWorker();
   if (loaded) {
     startTimer();
@@ -68,7 +69,7 @@ run.addEventListener('click', () => {
 
 box.querySelector('[data-restore]').addEventListener('click', () => {
   editor.value = original;
-  output.hidden = true;
+  result.hidden = true;
 });
 
 // Tab escribe espacios; con Esc antes, Tab vuelve a mover el foco.

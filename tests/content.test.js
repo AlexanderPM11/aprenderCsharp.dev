@@ -39,7 +39,8 @@ for (const lesson of LESSONS) {
       assert.match(figure, /<svg[^>]*aria-label="[^"]+"/, 'diagram description');
       assert.match(figure, /<figcaption/, 'diagram caption');
     }
-    const code = html.match(/id="codigo"[^>]*><pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/)?.[1].trimEnd();
+    const code = (html.match(/<textarea id="codigo"[^>]*>([\s\S]*?)<\/textarea>/)
+      ?? html.match(/id="codigo"[^>]*><pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/))?.[1].trimEnd();
     assert.ok(code, 'code');
     assert.ok(code.split('\n').length <= 25, `code has ${code.split('\n').length} lines`);
     const questions = [...html.matchAll(/<fieldset[^>]*data-answer="(\d+)"[^>]*>([\s\S]*?)<\/fieldset>/g)];
@@ -54,5 +55,7 @@ test('only the runnable lessons offer the editor', async () => {
   for (const lesson of LESSONS) {
     const html = readFileSync(new URL(`${lesson.id}/index.html`, dist), 'utf8');
     assert.equal(html.includes('data-playground'), RUNNABLE.includes(lesson.id), lesson.id);
+    // El editor es el propio ejemplo, no una copia aparte.
+    assert.equal(/<textarea id="codigo"/.test(html), RUNNABLE.includes(lesson.id), lesson.id);
   }
 });
