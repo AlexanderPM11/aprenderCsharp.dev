@@ -1,0 +1,27 @@
+---
+import { PHASES } from '../data/course.js';
+const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+const currentAttr = (path) => (path === current ? 'page' : undefined);
+---
+<nav class="sidebar" id="menu" aria-label="Fases del curso">
+  {PHASES.map((phase) => (
+    <details open={current.startsWith(phase.path + '/')}>
+      <summary>
+        Fase {phase.number}. {phase.title}
+        <span class="meta">{phase.weeks} · {phase.lessons.length} lecciones · <span data-phase-done={phase.number}>0</span> completadas</span>
+        <span class="meta">{phase.description}</span>
+      </summary>
+      <ol>
+        {phase.lessons.map((lesson) => (
+          <li><a href={lesson.path} data-lesson={lesson.id} aria-current={currentAttr(lesson.path)}>{lesson.number}. {lesson.title}</a></li>
+        ))}
+        <li><a href={phase.examPath} aria-current={currentAttr(phase.examPath)}>Examen de la fase</a> <span class="exam-state" data-exam-state={phase.number}></span></li>
+      </ol>
+    </details>
+  ))}
+  <ul>
+    <li><a href="/progreso" aria-current={currentAttr('/progreso')}>Mi progreso</a></li>
+    <li><a href="/proyectos" aria-current={currentAttr('/proyectos')}>Proyectos</a></li>
+    <li><a href="/glosario" aria-current={currentAttr('/glosario')}>Glosario</a></li>
+  </ul>
+</nav>

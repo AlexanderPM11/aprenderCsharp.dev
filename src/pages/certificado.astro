@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { PHASES, LESSONS, COURSE_NAME } from '../data/course.js';
+---
+<Base title="Certificado">
+  <h1 class="no-print">Certificado</h1>
+  <div class="card" data-locked>
+    <p>El certificado se desbloquea al aprobar los {PHASES.length} exámenes.</p>
+    <ul>{PHASES.map((p) => <li><a href={p.examPath}>Examen de la fase {p.number}</a> <span data-exam-state={p.number}></span></li>)}</ul>
+  </div>
+  <div data-unlocked hidden>
+    <p class="no-print"><label>Escribe tu nombre como quieres que aparezca<input type="text" data-name maxlength="60" autocomplete="name" /></label></p>
+    <article class="certificate">
+      <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+        <circle cx="36" cy="36" r="33" fill="none" stroke="currentColor" stroke-width="4" />
+        <path d="M22 37l10 10 19-21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h2>Certificado de finalización</h2>
+      <p>Se reconoce que</p>
+      <p class="name" data-output>Tu nombre</p>
+      <p>completó el curso <strong>{COURSE_NAME}</strong>: {LESSONS.length} lecciones y {PHASES.length} exámenes aprobados.</p>
+      <p data-date></p>
+      <p class="muted">Certificado de autoaprendizaje generado en el navegador. No es una acreditación oficial.</p>
+    </article>
+    <div class="actions no-print"><button type="button" data-print>Imprimir o guardar como PDF</button></div>
+  </div>
+</Base>
+<script>
+  import { store, hasCertificate } from '../lib/progress.js';
+
+  const locked = document.querySelector('[data-locked]') as HTMLElement;
+  const unlocked = document.querySelector('[data-unlocked]') as HTMLElement;
+  const paint = () => {
+    const open = hasCertificate(store.get());
+    locked.hidden = open;
+    unlocked.hidden = !open;
+  };
+  addEventListener('pageshow', paint);
+  paint();
+
+  const output = document.querySelector('[data-output]')!;
+  document.querySelector<HTMLInputElement>('[data-name]')!.addEventListener('input', (event) => {
+    output.textContent = (event.target as HTMLInputElement).value.trim() || 'Tu nombre';
+  });
+  document.querySelector('[data-date]')!.textContent = new Date().toLocaleDateString('es', { dateStyle: 'long' });
+  document.querySelector('[data-print]')!.addEventListener('click', () => print());
+</script>

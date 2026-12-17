@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import { PHASES, PASS_SCORE } from '../data/course.js';
+---
+<Base title="Mi progreso">
+  <h1>Mi progreso</h1>
+  <p><progress max="100" value="0" data-progress-bar aria-label="Porcentaje total"></progress> <strong data-progress-label>0%</strong></p>
+  <p class="muted">El porcentaje total cuenta lecciones completadas y exámenes aprobados (desde {PASS_SCORE}%).</p>
+  <table>
+    <thead><tr><th scope="col">Fase</th><th scope="col">Lecciones</th><th scope="col">Examen</th></tr></thead>
+    <tbody>
+      {PHASES.map((phase) => (
+        <tr>
+          <th scope="row">{phase.number}. {phase.title}</th>
+          <td><span data-phase-done={phase.number}>0</span> de {phase.lessons.length}</td>
+          <td><a href={phase.examPath}>Ver</a> <span data-exam-state={phase.number}></span></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <h2>Lecciones</h2>
+  {PHASES.map((phase) => (
+    <details class="card">
+      <summary>Fase {phase.number}. {phase.title}</summary>
+      <ul>{phase.lessons.map((l) => <li><a href={l.path} data-lesson={l.id}>{l.title}</a></li>)}</ul>
+    </details>
+  ))}
+  <div class="actions">
+    <a class="button" href="/certificado">Ver certificado</a>
+    <button type="button" class="secondary" data-reset>Reiniciar progreso</button>
+  </div>
+</Base>
+<script>
+  import { store } from '../lib/progress.js';
+  import { renderProgress } from '../scripts/ui.js';
+
+  document.querySelector('[data-reset]')!.addEventListener('click', () => {
+    if (!confirm('Se borrarán lecciones, notas y checklists. ¿Continuar?')) return;
+    store.reset();
+    renderProgress();
+  });
+</script>

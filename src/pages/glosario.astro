@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import { GLOSSARY } from '../data/glossary.js';
+---
+<Base title="Glosario">
+  <h1>Glosario</h1>
+  <label>Buscar un término<input type="search" data-search autocomplete="off" /></label>
+  <p class="muted" role="status" data-count>{GLOSSARY.length} términos</p>
+  <dl>
+    {GLOSSARY.map(([term, definition]) => (
+      <div data-term><dt>{term}</dt><dd>{definition}</dd></div>
+    ))}
+  </dl>
+</Base>
+<script>
+  // Ignora mayúsculas y acentos: "cache" encuentra "Caché".
+  const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const items = [...document.querySelectorAll<HTMLElement>('[data-term]')];
+  const count = document.querySelector('[data-count]')!;
+  document.querySelector<HTMLInputElement>('[data-search]')!.addEventListener('input', (event) => {
+    const query = plain((event.target as HTMLInputElement).value.trim());
+    let visible = 0;
+    for (const item of items) {
+      item.hidden = !plain(item.textContent!).includes(query);
+      if (!item.hidden) visible++;
+    }
+    count.textContent = visible === 1 ? '1 término' : `${visible} términos`;
+  });
+</script>

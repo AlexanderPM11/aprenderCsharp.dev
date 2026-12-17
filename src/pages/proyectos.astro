@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { PROJECTS } from '../data/projects.js';
+import { PHASES } from '../data/course.js';
+---
+<Base title="Proyectos">
+  <h1>Proyectos para tu portafolio</h1>
+  <p>Un portafolio es una muestra de tu trabajo. Marca cada requisito cuando lo cumplas. Las marcas se guardan en este navegador.</p>
+  <p class="muted">Si ves un término nuevo, búscalo en el <a href="/glosario">glosario</a>.</p>
+  {PROJECTS.map((project, i) => (
+    <section class="card" id={project.id}>
+      <h2>{i + 1}. {project.title}</h2>
+      <p>{project.description}</p>
+      <p><strong>Stack</strong> (herramientas que usarás): {project.stack.join(', ')}.</p>
+      <p><strong>Fases recomendadas:</strong> {project.phases.map((n) => (
+        <Fragment><a href={PHASES[n - 1].lessons[0].path}>Fase {n}</a>{' '}</Fragment>
+      ))}</p>
+      <fieldset>
+        <legend>Requisitos</legend>
+        {project.requirements.map((r) => (
+          <label><input type="checkbox" data-check={r.id} />{r.text}</label>
+        ))}
+      </fieldset>
+    </section>
+  ))}
+</Base>
+<script>
+  import { store } from '../lib/progress.js';
+
+  const boxes = document.querySelectorAll<HTMLInputElement>('[data-check]');
+  const paint = () => boxes.forEach((box) => { box.checked = store.get().checks.includes(box.dataset.check!); });
+  boxes.forEach((box) => box.addEventListener('change', () => store.setCheck(box.dataset.check!, box.checked)));
+  addEventListener('pageshow', paint);
+  paint();
+</script>

@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro';
+import Question from '../../components/Question.astro';
+import { PHASES, PASS_SCORE } from '../../data/course.js';
+
+export function getStaticPaths() {
+  return PHASES.map((phase) => ({ params: { fase: `fase-${phase.number}` }, props: { phase } }));
+}
+
+// Cada examen vive en src/content/examenes/fase-N.js (10 preguntas).
+const exams = import.meta.glob('../../content/examenes/*.js', { eager: true });
+const { phase } = Astro.props;
+const questions = exams[`../../content/examenes/fase-${phase.number}.js`]?.default;
+---
+<Base title={`Examen de la fase ${phase.number}`}>
+  <p class="muted">Fase {phase.number}. {phase.title}</p>
+  <h1>Examen de la fase {phase.number}</h1>
+  <p>Necesitas {PASS_SCORE}% o más para aprobar. Puedes repetirlo. Se guarda tu mejor nota.</p>
+
+  <div class="card" data-locked={phase.number}>
+    <p>Este examen está bloqueado. Completa las {phase.lessons.length} lecciones de la fase.</p>
+    <ul>{phase.lessons.map((l) => <li><a href={l.path} data-lesson={l.id}>{l.title}</a></li>)}</ul>
+  </div>
+
+  <div data-unlocked hidden>
+    {questions ? (
+      <form data-exam={phase.number}>
+        {questions.map((question, index) => <Question name="exam" index={index} question={question} />)}
+        <div class="actions">
+          <button type="submit">Calificar examen</button>
+          <button type="reset" class="secondary">Repetir</button>
+        </div>
+        <p class="card" role="status" data-result hidden></p>
+      </form>
+    ) : <p class="card">Las preguntas de este examen están en preparación.</p>}
+  </div>
+</Base>
+<script>
+  import { store, grade, isExamUnlocked } from '../../lib/progress.js';
+  import { renderProgress } from '../../scripts/ui.js';
+  import { showFeedback } from '../../scripts/feedback.js';
+
+  const locked = document.querySelector('[data-locked]') as HTMLElement;
+  const unlocked = document.querySelector('[data-unlocked]') as HTMLElement;
+  const paint = () => {
+    const open = isExamUnlocked(store.get(), Number(locked.dataset.locked));
+    locked.hidden = open;
+    unlocked.hidden = !open;
+  };
+  addEventListener('pageshow', paint);
+  paint();
+
+  const form = document.querySelector<HTMLFormElement>('[data-exam]');
+  const result = form?.querySelector<HTMLElement>('[data-result]');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const questions = [...form.querySelectorAll<HTMLFieldSetElement>('[data-question]')];
+    const picks = questions.map((q) => q.querySelector<HTMLInputElement>('input:checked')?.value);
+    result!.hidden = false;
+    if (picks.includes(undefined)) {
+      result!.textContent = 'Responde todas las preguntas antes de calificar.';
+      return;
+    }
+    const { score, passed } = grade(questions.map((q) => Number(q.dataset.answer)), picks.map(Number));
+    store.setExam(Number(form.dataset.exam), score);
+    questions.forEach(showFeedback);
+    result!.textContent = passed
+      ? `Aprobaste con ${score}%.`
+      : `Sacaste ${score}%. Revisa las explicaciones y vuelve a intentarlo.`;
+    renderProgress();
+  });
+  form?.addEventListener('reset', () => {
+    result!.hidden = true;
+    form.querySelectorAll('.feedback').forEach((el) => { el.textContent = ''; });
+  });
+</script>

@@ -1,0 +1,52 @@
+---
+import '../styles/global.css';
+import Sidebar from '../components/Sidebar.astro';
+import { COURSE_NAME } from '../data/course.js';
+
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · ${COURSE_NAME}` : COURSE_NAME}</title>
+    <link rel="icon" href="data:," />
+    <script is:inline>
+      // Antes de pintar: evita un destello con el tema equivocado.
+      document.documentElement.classList.add('js');
+      try {
+        const theme = localStorage.getItem('aprendecsharp:theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="topbar">
+      <button type="button" class="secondary menu-button" data-menu-toggle aria-controls="menu" aria-expanded="false">Menú</button>
+      <a class="brand" href="/">{COURSE_NAME}</a>
+      <div class="status">
+        <progress max="100" value="0" data-progress-bar aria-label="Progreso total del curso"></progress>
+        <span data-progress-label>0%</span>
+      </div>
+      <button type="button" class="secondary" data-theme-toggle>Cambiar tema</button>
+    </header>
+    <div class="layout">
+      <Sidebar />
+      <main id="contenido" tabindex="-1">
+        <p class="card warning" data-storage-warning hidden>Tu navegador no permite guardar. Puedes seguir el curso, pero el progreso se perderá al cambiar de página.</p>
+        <slot />
+      </main>
+    </div>
+    <footer>
+      <a href="/glosario">Glosario</a>
+      <a href="/reportar">Reportar un error</a>
+      <a href="/proyectos">Proyectos</a>
+      <a href="/progreso">Mi progreso</a>
+    </footer>
+    <script>
+      import '../scripts/ui.js';
+    </script>
+  </body>
+</html>

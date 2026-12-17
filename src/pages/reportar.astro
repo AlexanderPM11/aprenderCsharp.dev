@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Reportar un error">
+  <h1>Reportar un error</h1>
+  <p>Este sitio no tiene servidor. El formulario prepara un texto y lo copia. Pégalo en un mensaje para la persona que mantiene el curso.</p>
+  <form data-report>
+    <p><label>Página donde viste el error<input name="page" required /></label></p>
+    <p><label>Qué pasó y qué esperabas<textarea name="detail" rows="5" required></textarea></label></p>
+    <button type="submit">Copiar reporte</button>
+  </form>
+  <p role="status" data-status></p>
+  <pre data-preview tabindex="0" hidden></pre>
+</Base>
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-report]')!;
+  const status = document.querySelector('[data-status]')!;
+  const preview = document.querySelector<HTMLElement>('[data-preview]')!;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    preview.textContent = `Página: ${data.get('page')}\nDetalle: ${data.get('detail')}`;
+    preview.hidden = false;
+    try {
+      await navigator.clipboard.writeText(preview.textContent);
+      status.textContent = 'Reporte copiado.';
+    } catch {
+      status.textContent = 'No se pudo copiar. Selecciona el texto de abajo y cópialo.';
+    }
+  });
+</script>

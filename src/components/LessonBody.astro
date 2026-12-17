@@ -1,0 +1,49 @@
+---
+// Plantilla de lección: fija el orden de las secciones (a-h).
+// Slots: por defecto = explicación; "diagram" = SVG (opcional).
+import Question from './Question.astro';
+const { objectives, analogy, definition, code, output, warning, quiz } = Astro.props;
+---
+<section>
+  <h2>Qué vas a aprender</h2>
+  <ul>{objectives.map((objective) => <li>{objective}</li>)}</ul>
+</section>
+<section>
+  <h2>Explicación</h2>
+  <slot />
+</section>
+<section class="card">
+  <h2>Analogía de la vida diaria</h2>
+  <p>{analogy}</p>
+</section>
+<section class="card">
+  <h2>Definición técnica</h2>
+  <p>{definition}</p>
+</section>
+<section>
+  <div class="code-head">
+    <h2>Ejemplo de código</h2>
+    <button type="button" class="secondary" data-copy="#codigo">Copiar</button>
+  </div>
+  <pre tabindex="0"><code id="codigo">{code}</code></pre>
+  {output && (<><h3>Salida esperada</h3><pre tabindex="0"><code>{output}</code></pre></>)}
+</section>
+{Astro.slots.has('diagram') && (
+  <section class="diagram">
+    <h2>Diagrama</h2>
+    <slot name="diagram" />
+  </section>
+)}
+<section class="card warning">
+  <h2>Cuidado:</h2>
+  <p>{warning}</p>
+</section>
+<section>
+  <h2>Mini quiz</h2>
+  {quiz.map((question, index) => <Question name="quiz" index={index} question={question} />)}
+</section>
+<script>
+  import { showFeedback } from '../scripts/feedback.js';
+  document.querySelectorAll('[data-question]').forEach((fieldset) =>
+    fieldset.addEventListener('change', () => showFeedback(fieldset)));
+</script>

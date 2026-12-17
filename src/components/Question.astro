@@ -1,0 +1,11 @@
+---
+// Una pregunta de opción múltiple. La usan los mini quizzes y los exámenes.
+const { name, index, question } = Astro.props;
+---
+<fieldset data-question data-answer={question.answer}>
+  <legend>{index + 1}. {question.q}</legend>
+  {question.options.map((option, i) => (
+    <label><input type="radio" name={`${name}-${index}`} value={i} />{option}</label>
+  ))}
+  <p class="feedback" role="status" data-why={question.why}></p>
+</fieldset>
