@@ -141,6 +141,21 @@ const MIGRATIONS = [
     WHERE EXISTS (SELECT 1 FROM settings WHERE key = 'content.seeded') AND key NOT IN (SELECT key FROM lessons);
   ${FREEZE_CERTIFICATES}
   `,
+  // 4: copias de seguridad. El historial no vuelve atrás al restaurar (backup.js lo traslada).
+  `
+  CREATE TABLE backups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, file TEXT NOT NULL UNIQUE, directory TEXT NOT NULL,
+    origin TEXT NOT NULL CHECK (origin IN ('manual', 'scheduled', 'safety', 'imported')),
+    status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'ok', 'failed', 'incomplete')),
+    size INTEGER, sha256 TEXT, created_at INTEGER NOT NULL, duration_ms INTEGER, created_by INTEGER,
+    actor_email TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', validation TEXT);
+  CREATE TABLE restores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor_id INTEGER, actor_email TEXT NOT NULL,
+    backup_file TEXT NOT NULL, backup_created_at INTEGER, safety_file TEXT NOT NULL DEFAULT '',
+    result TEXT NOT NULL CHECK (result IN ('ok', 'error')), message TEXT NOT NULL DEFAULT '');
+  CREATE TABLE backup_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1), signature TEXT NOT NULL, armed_at INTEGER NOT NULL, last_slot INTEGER NOT NULL);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -1,0 +1,78 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import '../../../styles/admin-backups.css';
+import { adminPage } from '../../../server/app.js';
+import { backups } from '../../../server/plugins/backup.js';
+import { ORIGINS } from '../../../server/backup.js';
+import { can } from '../../../server/permissions.js';
+import { size, when } from '../../../server/backup-format.js';
+
+const user = adminPage(Astro, 'backups.view');
+if (user instanceof Response) return user;
+const item = backups.get(Astro.params.id);
+if (!item) return new Response(null, { status: 404 });
+
+const states = { ok: ['Correcta', 'ok'], failed: ['Fallida', 'bad'], incomplete: ['Incompleta', 'bad'], running: ['En curso', 'off'], queued: ['En cola', 'off'] };
+const manifest = item.validation?.manifest;
+const counts = manifest?.counts;
+const labels = [
+  ['users', 'Cuentas'], ['courses', 'Cursos'], ['modules', 'Módulos'], ['lessons', 'Lecciones'], ['questions', 'Preguntas'],
+  ['attempts', 'Intentos de evaluación'], ['completions', 'Lecciones completadas'], ['certificates', 'Certificados'], ['files', 'Archivos subidos'],
+];
+const current = backups.liveCounts();
+const settled = item.status === 'ok' || item.status === 'failed' || item.status === 'incomplete';
+const canRestore = can(user, 'backups.restore') && settled;
+const warnings = [];
+if (counts && counts.superadmins === 0) warnings.push('Esta copia no tiene ninguna cuenta de superadministración activa: tras restaurarla tendrías que crear una desde la terminal (npm run admin:create).');
+if (counts && counts.users < current.users) warnings.push(`Hay ${current.users - counts.users} cuenta(s) más ahora que en la copia: dejarán de existir.`);
+---
+<AdminLayout title="Copia de seguridad" user={user}>
+  <p><a href="/admin/copias">← Volver al historial</a></p>
+  <dl class="facts">
+    <div><dt>Archivo</dt><dd><code>{item.file}</code></dd></div>
+    <div><dt>Tipo</dt><dd>{ORIGINS[item.origin]}</dd></div>
+    <div><dt>Estado</dt><dd><span class:list={['badge-state', states[item.status][1]]}>{states[item.status][0]}</span></dd></div>
+    <div><dt>Creada</dt><dd>{when(item.createdAt)}{item.actorEmail ? ` por ${item.actorEmail}` : ' (automática)'}</dd></div>
+    <div><dt>Tamaño</dt><dd>{item.size ? size(item.size) : '—'}</dd></div>
+    <div><dt>Duración</dt><dd>{item.durationMs === null ? '—' : `${(item.durationMs / 1000).toFixed(1)} s`}</dd></div>
+    {item.sha256 && <div><dt>Huella SHA-256</dt><dd><code>{item.sha256}</code></dd></div>}
+  </dl>
+  {item.message && <p class="notice bad" role="alert">{item.message}</p>}
+
+  <div data-job-status></div>
+
+  <h2>Contenido</h2>
+  {counts ? (
+    <>
+      <p class="muted">Comprobada: huellas de todas las entradas, integridad de la base de datos y compatibilidad (esquema {manifest.schemaVersion}, hecha el {when(manifest.createdAt)}).</p>
+      <div class="stats">
+        {labels.map(([key, label]) => <p class="stat"><strong>{counts[key]}</strong><span>{label}</span></p>)}
+      </div>
+      {warnings.map((text) => <p class="notice bad">{text}</p>)}
+    </>
+  ) : <p class="muted">Todavía no hay una comprobación guardada de esta copia. Pulsa «Comprobar» para verla.</p>}
+
+  <div class="actions">
+    {can(user, 'backups.import') && settled && (
+      <button type="button" class="secondary" data-action={`/api/admin/backups/${item.id}/verify`} data-success="Comprobación terminada.">{counts ? 'Comprobar de nuevo' : 'Comprobar'}</button>
+    )}
+    {can(user, 'backups.download') && item.status === 'ok' && (
+      <button type="button" class="secondary" data-download={`/api/admin/backups/${item.id}/download`}>Descargar</button>
+    )}
+    {canRestore && counts && (
+      <button type="button" class="danger" data-restore={`/api/admin/backups/${item.id}/restore`}>Restaurar esta copia</button>
+    )}
+  </div>
+
+  {canRestore && counts && (
+    <div class="notice bad" role="note">
+      <strong>Restaurar sustituye todo lo actual</strong> (base de datos y archivos subidos) por el contenido de esta copia.
+      Antes se hace una copia de seguridad automática, el sitio queda en mantenimiento unos instantes y, si algo falla, se conserva lo de ahora.
+      Todas las sesiones se cierran y tendrás que volver a entrar. La auditoría no se pierde.
+    </div>
+  )}
+
+  <script>
+    import '../../../scripts/admin-backups.js';
+  </script>
+</AdminLayout>
