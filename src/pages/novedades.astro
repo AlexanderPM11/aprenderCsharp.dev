@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import { CHANGELOG } from '../server/changelog.js';
+
+const dateFmt = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' });
+const formatDate = (value) => dateFmt.format(new Date(`${value}T12:00:00Z`));
+---
+<Base title="Novedades">
+  <p class="eyebrow">Historial de cambios</p>
+  <h1>Novedades del curso</h1>
+  <p>Aquí se registran las versiones y los cambios de contenido que se van publicando, con enlaces a las lecciones y herramientas afectadas.</p>
+
+  <ol class="changelog">
+    {CHANGELOG.map((entry) => (
+      <li class="card changelog-entry" data-version={entry.version}>
+        <header class="changelog-head">
+          <span class="badge-state ok">{entry.version}</span>
+          <time datetime={entry.date}>{formatDate(entry.date)}</time>
+        </header>
+        <h2>{entry.title}</h2>
+        <p>{entry.summary}</p>
+        <ul class="changelog-changes">
+          {entry.changes.map((change) => (
+            <li>
+              <p class="eyebrow">{change.area}</p>
+              <h3>{change.title}</h3>
+              <p>{change.description}</p>
+              {change.href && <a href={change.href}>Ver contenido →</a>}
+            </li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ol>
+
+  <p class="actions"><a class="button secondary" href="/">Volver al curso</a></p>
+</Base>

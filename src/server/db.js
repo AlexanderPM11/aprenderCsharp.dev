@@ -244,6 +244,11 @@ const MIGRATIONS = [
     WHEN OLD.status IN ('completed', 'abandoned', 'expired')
     BEGIN SELECT RAISE(ABORT, 'La entrevista ya está cerrada y no se puede modificar.'); END;
   `,
+  // 9: fecha de creación de las lecciones para mostrarla al final de cada lección.
+  `
+  ALTER TABLE lessons ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0;
+  UPDATE lessons SET created_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE created_at = 0;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

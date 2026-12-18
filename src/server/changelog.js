@@ -1,0 +1,102 @@
+// Historial público de versiones y cambios de contenido. Se añaden las entradas nuevas al principio.
+export const CHANGELOG = [
+  {
+    version: 'v1.4',
+    date: '2026-12-18',
+    title: 'Lección 3 ampliada, fechas de lección y novedades',
+    summary: 'Más profundidad en operadores y decisiones, fecha de creación y actualización al final de cada lección y un historial público de cambios.',
+    changes: [
+      {
+        area: 'Fase 1 · Lección 3',
+        title: 'Operadores y decisiones ampliada',
+        description: 'Precedencia, división entera, asignación compuesta, tabla de verdad, cortocircuito, ejemplos con if/else if/else y errores frecuentes.',
+        href: '/fase-1/leccion-3',
+      },
+      {
+        area: 'Lecciones',
+        title: 'Fecha de creación y última actualización',
+        description: 'Cada lección muestra al final la fecha en que se creó y la última vez que se actualizó su contenido.',
+      },
+      {
+        area: 'Novedades',
+        title: 'Historial público de versiones',
+        description: 'Nueva página con los cambios de contenido publicados y enlaces directos a las lecciones afectadas.',
+        href: '/novedades',
+      },
+    ],
+  },
+  {
+    version: 'v1.3',
+    date: '2026-12-18',
+    title: 'Lección 2: tipos básicos de C#',
+    summary: 'La lección de variables y tipos amplía los tipos primitivos que faltaban y refuerza su pregunta de evaluación.',
+    changes: [
+      {
+        area: 'Fase 1 · Lección 2',
+        title: 'Tipos básicos ampliados',
+        description: 'Se añaden char, long, short, byte, float, object, variantes enteras con y sin signo y una aclaración sobre var, con tabla comparativa y ejemplos.',
+        href: '/fase-1/leccion-2',
+      },
+    ],
+  },
+  {
+    version: 'v1.2',
+    date: '2026-12-17',
+    title: 'Experiencia de aprendizaje guiada',
+    summary: 'Nuevas herramientas formativas que acompañan el estudio sin cambiar el progreso ni el certificado.',
+    changes: [
+      {
+        area: 'Práctica',
+        title: 'Laboratorios, pistas progresivas y retos de C#',
+        description: 'Cada lección incluye pasos y pistas que no revelan la solución; la sección de retos añade problemas con pruebas ocultas y explicación.',
+        href: '/retos',
+      },
+      {
+        area: 'Aprendizaje',
+        title: 'Mapa de competencias y recomendaciones',
+        description: 'Resumen de dominio por áreas, puntos débiles y recomendaciones personalizadas según la actividad y los errores frecuentes.',
+        href: '/competencias',
+      },
+      {
+        area: 'Repaso',
+        title: 'Evaluaciones de recuperación',
+        description: 'Práctica de conocimientos de fases anteriores con explicación de cada respuesta y sin alterar el progreso.',
+        href: '/repaso',
+      },
+    ],
+  },
+  {
+    version: 'v1.1',
+    date: '2026-12-17',
+    title: 'Entrevistas técnicas con IA por fase',
+    summary: 'Práctica complementaria y opcional al final de cada fase, con informe autodeclarado y no verificado.',
+    changes: [
+      {
+        area: 'Evaluación',
+        title: 'Entrevista técnica con IA',
+        description: 'Cada fase tiene una entrevista propia con prompt contextual, rúbrica, historial de intentos, estados y aviso de resultado no verificado.',
+        href: '/fase-1/entrevista',
+      },
+    ],
+  },
+  {
+    version: 'v1.0',
+    date: '2026-12-17',
+    title: 'Curso ampliado a 8 fases y 47 lecciones',
+    summary: 'Nueva estructura del curso con proyectos integradores, contenido ampliado y mejoras del sitio.',
+    changes: [
+      {
+        area: 'Contenido',
+        title: 'Ocho fases y proyectos integradores',
+        description: 'Se añaden las fases 1 a 3 y se reorganizan las antiguas fases 4 a 8 conservando progreso, intentos y certificados.',
+        href: '/proyectos',
+      },
+      {
+        area: 'Sitio',
+        title: 'Playground móvil y certificados editables',
+        description: 'Mejoras de uso del playground en pantallas pequeñas y edición con vista previa de los certificados desde el panel.',
+        href: '/playground',
+      },
+    ],
+  },
+];

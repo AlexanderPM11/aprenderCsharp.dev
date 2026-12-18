@@ -10,6 +10,7 @@ Este documento es la **fuente de verdad técnica** del repositorio. Si otro docu
 - **Contenido actual**: **8 fases, 47 lecciones**, 8 proyectos integradores de fase y 4 proyectos de portafolio adicionales.
 - **Evaluaciones**: quiz por lección (5 de 6 preguntas al azar; aprueba 80%), examen de fase (10 preguntas al azar; aprueba 70%), ejercicio obligatorio por lección y **entrevistas técnicas complementarias con IA** al final de cada fase.
 - **Experiencia de aprendizaje**: laboratorios guiados con pistas progresivas en cada lección, evaluaciones de recuperación (`/repaso`), retos de C# con pruebas ocultas (`/retos`) y mapa de competencias con recomendaciones personalizadas (`/competencias`). Todo es formativo y no altera el progreso, los exámenes ni el certificado.
+- **Fechas y novedades**: cada lección muestra al final su fecha de creación y última actualización; `/novedades` publica el historial de versiones y cambios de contenido.
 - **Certificado**: PDF verificable emitido al completar todas las lecciones publicadas y aprobar todos los exámenes de fase. La entrevista técnica es opcional y no afecta al certificado.
 - **Panel**: administración completa en `/admin` (usuarios, contenido, certificados, copias, importación/exportación, auditoría y ajustes).
 
@@ -30,6 +31,7 @@ src/
     interviews.js       entrevistas técnicas con IA: prompts, intentos, informes y notas
     learning.js         mapa de competencias, recomendaciones y laboratorios guiados
     challenges.js       catálogo de retos de C# y generador de arnés con pruebas ocultas
+    changelog.js        historial público de versiones y cambios de contenido
     settings.js         ajustes tipados, tema, logo y marca del certificado
     certificates.js     listado/revocación/restauración de certificados emitidos
     certificate-pdf.js  generación del PDF del certificado
@@ -56,7 +58,7 @@ odd/                    notas históricas y guías de apoyo (ver docs/ARCHITECTU
 
 La base vive en `DATABASE_PATH` o `<DATA_DIR>/course.db` (por defecto `data/course.db`). Las migraciones están en `src/server/db.js`, numeradas y **no se editan una vez publicadas**; cualquier cambio de esquema se añade al final.
 
-Versiones actuales (hasta `SCHEMA_VERSION = 8`):
+Versiones actuales (hasta `SCHEMA_VERSION = 9`):
 
 1. Esquema original: `users`, `sessions`, `attempts`, `completions`, `certificates`.
 2. Panel: roles/estados de usuario, `password_resets`, `courses`, `modules`, `lessons`, `questions`, `certificates` con curso congelado, `audit`, `settings`, `jobs`, `notifications`.
@@ -66,6 +68,7 @@ Versiones actuales (hasta `SCHEMA_VERSION = 8`):
 6. Niveles en lecciones (`lessons.level`), proyecto de fase (`modules.project`) y auditoría de migraciones de contenido (`content_migrations`).
 7. Entrevistas técnicas (`interview_attempts`).
 8. Integridad de entrevistas: estados `in_progress|completed|abandoned|expired`, `evaluation_source`, `verified`, `expires_at`, `abandoned_at`, `expired_at` y bloqueo de modificación de intentos cerrados.
+9. Fecha de creación de lecciones (`lessons.created_at`) para mostrarla al final de cada lección junto con la última actualización.
 
 Tablas relevantes:
 
@@ -89,10 +92,10 @@ Tablas relevantes:
   8. Calidad, DevOps y nube (`examKey: 5`)
 - Las fases 4–8 conservan los `examKey` antiguos (`1`–`5`) para no perder intentos ni certificados. La numeración visible y los slugs son `fase-1`…`fase-8`.
 - **Migración de contenido v1→v2**: al arrancar, si `content.seeded` existe y `content.version` no es `2`, `content.js` renumera las 5 fases antiguas a 4–8 conservando IDs internos, progreso, intentos y certificados. Inserta las fases 1–3 y registra el mapeo en `content_migrations` (con triggers inmutables). `downgradeContent` revierte a v1 guardando el progreso de fases nuevas en la auditoría.
-- **Parches de contenido**: las actualizaciones puntuales de lecciones ya publicadas viven en `CONTENT_PATCHES` (`content.js`). Se aplican una sola vez al arrancar, al migrar o al restaurar una copia, y su identificador queda en `settings['content.patches']` para no pisar ediciones posteriores del panel. Las bases nuevas ya reciben la semilla actualizada. Ejemplo: ampliación de tipos básicos en `fase-1/leccion-2`.
+- **Parches de contenido**: las actualizaciones puntuales de lecciones ya publicadas viven en `CONTENT_PATCHES` (`content.js`). Se aplican una sola vez al arrancar, al migrar o al restaurar una copia, y su identificador queda en `settings['content.patches']` para no pisar ediciones posteriores del panel. Las bases nuevas ya reciben la semilla actualizada. Ejemplos: ampliación de tipos básicos en `fase-1/leccion-2` y de operadores/decisiones en `fase-1/leccion-3`.
 - **Niveles**: `basico`, `intermedio`, `avanzado`; visibles en el temario y la lección.
 - **Proyectos**: cada fase tiene un proyecto integrador con `name`, `description`, `objective`, `functionalRequirements`, `technicalRequirements`, `knowledge`, `instructions`, `criteria`, `expectedResult`. Se muestran en `/proyectos`.
-- **Lecciones**: campos `title`, `short`, `icon`, `level`, `objectives` (3), `explanation` (HTML saneado con al menos 2 diagramas), `analogy`, `definition`, `code`, `output`, `warning`, `diagram` (SVG/HTML saneado), `runnable`, `quiz` y `exercise`.
+- **Lecciones**: campos `title`, `short`, `icon`, `level`, `objectives` (3), `explanation` (HTML saneado con al menos 2 diagramas), `analogy`, `definition`, `code`, `output`, `warning`, `diagram` (SVG/HTML saneado), `runnable`, `created_at`, `updated_at`, `quiz` y `exercise`. La fecha de creación y la última actualización se muestran al final de cada lección; el historial de versiones y cambios de contenido se mantiene en `src/server/changelog.js` y se publica en `/novedades`.
 
 Guía de formato de banco: `odd/bank-guide.md`. Guía de contenido: `odd/content-guide.md`. Ambas actualizadas a la estructura actual.
 

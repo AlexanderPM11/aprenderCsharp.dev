@@ -23,6 +23,10 @@ const questions = Math.min(RULES.quizSize, content.publishedQuestions(lesson.key
 const exercise = content.publishedQuestions(lesson.key, 'exercise')?.[0] ?? null;
 const lab = lessonLab(lesson, exercise);
 const retos = CHALLENGES.filter((challenge) => challenge.lessonKey === lesson.key).map((challenge) => ({ id: challenge.id, title: challenge.title }));
+const dateFmt = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' });
+const formatDate = (value) => dateFmt.format(new Date(Number(value) || Date.now()));
+const createdDate = formatDate(lesson.created_at || lesson.updated_at);
+const updatedDate = formatDate(lesson.updated_at || lesson.created_at);
 ---
 <Base title={lesson.title}>
   <p class="eyebrow">Fase {module.number} · {module.title} · Lección {number} de {module.lessons.length} · Nivel {levelName}</p>
@@ -35,4 +39,8 @@ const retos = CHALLENGES.filter((challenge) => challenge.lessonKey === lesson.ke
     {previous && <a class="button secondary" href={previous.path}>← Anterior</a>}
     {next && <a class="button secondary next" href={next.path}>Siguiente →</a>}
   </nav>
+  <footer class="lesson-meta">
+    <p>Creado el <time datetime={new Date(Number(lesson.created_at || lesson.updated_at)).toISOString().slice(0, 10)}>{createdDate}</time> · Última actualización: <time datetime={new Date(Number(lesson.updated_at || lesson.created_at)).toISOString().slice(0, 10)}>{updatedDate}</time></p>
+    <p><a href="/novedades">Ver historial de cambios</a></p>
+  </footer>
 </Base>

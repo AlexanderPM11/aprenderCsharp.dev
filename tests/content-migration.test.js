@@ -74,8 +74,8 @@ test('migration 6 upgrades v1 content to 8 phases, preserving progress, attempts
     try { db.close(); } catch { /* ya cerrada */ }
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
-  assert.equal(SCHEMA_VERSION, 8);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 8);
+  assert.equal(SCHEMA_VERSION, 9);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 9);
   assert.equal(db.prepare("SELECT level FROM lessons WHERE key = 'fase-1/leccion-1'").get().level, 'basico');
   assert.equal(db.prepare("SELECT project FROM modules WHERE slug = 'fase-1'").get().project, '');
   const beforeLesson = db.prepare("SELECT id, title, explanation FROM lessons WHERE key = 'fase-1/leccion-1'").get();
@@ -244,5 +244,34 @@ test('lesson 2 content patch updates existing databases once and is idempotent',
   db.prepare("UPDATE lessons SET explanation = '<p>Personalizado</p>' WHERE id = ?").run(lesson.id);
   seedContent(db);
   assert.equal(content.publishedLesson('fase-1/leccion-2').explanation, '<p>Personalizado</p>');
+  db.close();
+});
+
+test('lesson 3 content patch expands operators and decisions once', () => {
+  const db = openDatabase(':memory:');
+  seedContent(db);
+  const content = createContent(db);
+  const fresh = content.publishedLesson('fase-1/leccion-3');
+  assert.match(fresh.explanation, /<h3>Precedencia y división<\/h3>/);
+  assert.match(fresh.explanation, /Cortocircuito/);
+  assert.match(fresh.explanation, /<h3>Errores frecuentes<\/h3>/);
+  assert.match(fresh.code, /División:/);
+  assert.equal(fresh.output, 'División: 3, resto: 1\nBuenas tardes\nbien\nTrue');
+  assert.ok(fresh.created_at > 0);
+  assert.ok(fresh.updated_at >= fresh.created_at);
+
+  // Simula una base v2 anterior al parche de la lección 3.
+  db.prepare("UPDATE lessons SET objectives = '[\"Viejo\"]', explanation = '<p>Los <strong>operadores</strong> combinan valores.</p>', code = 'viejo', output = 'viejo', warning = 'viejo' WHERE key = 'fase-1/leccion-3'").run();
+  const applied = JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'content.patches'").get().value)
+    .filter((id) => id !== '2026-12-18-fase-1-leccion-3-operadores');
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'content.patches'").run(JSON.stringify(applied));
+  seedContent(db, undefined, 20_000);
+
+  const migrated = content.publishedLesson('fase-1/leccion-3');
+  assert.match(migrated.explanation, /<h3>Precedencia y división<\/h3>/);
+  assert.equal(migrated.code, fresh.code);
+  assert.equal(migrated.output, fresh.output);
+  assert.deepEqual(migrated.objectives, fresh.objectives);
+  assert.equal(migrated.updated_at, 20_000);
   db.close();
 });

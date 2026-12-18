@@ -297,6 +297,22 @@ fieldset label:hover { background: var(--surface); }
 .feedback.ok { color: var(--ok); }
 .feedback.bad { color: var(--bad); }
 
+/* Fechas de lección e historial de cambios */
+.lesson-meta { margin: 2rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; }
+.lesson-meta p { margin: 0; }
+.lesson-meta a { font-weight: 600; }
+.changelog { list-style: none; padding: 0; display: grid; gap: 1rem; margin: 1.25rem 0 2rem; }
+.changelog-entry { margin: 0; }
+.changelog-head { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; margin-bottom: .5rem; }
+.changelog-head time { color: var(--muted); font-size: .85rem; }
+.changelog-entry h2 { margin: .25rem 0 .5rem; font-size: 1.25rem; }
+.changelog-changes { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .75rem; }
+.changelog-changes li { border-top: 1px solid var(--border); padding-top: .75rem; }
+.changelog-changes .eyebrow { margin: 0 0 .2rem; }
+.changelog-changes h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.changelog-changes p { margin: .25rem 0; font-size: .9rem; }
+.changelog-changes a { font-size: .9rem; font-weight: 600; }
+
 /* Laboratorios, competencias, retos y repaso */
 .badge-state { font: .72rem var(--mono); padding: .1rem .45rem; border-radius: .35rem; border: 1px solid var(--border); white-space: nowrap; }
 .badge-state.ok { color: var(--ok); border-color: var(--ok); }

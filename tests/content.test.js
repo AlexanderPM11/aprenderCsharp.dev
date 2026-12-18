@@ -37,6 +37,10 @@ for (const lesson of LESSONS) {
     assert.ok(code.split('\n').length <= 25, `code has ${code.split('\n').length} lines`);
     assert.match(html, /data-complete[^>]*disabled/, 'locked until the server says so');
     assert.ok(!html.includes('data-answer'), 'answers must not be in the page');
+    assert.match(html, /class="lesson-meta"/, 'lesson creation and update dates');
+    assert.match(html, /Creado el <time datetime="\d{4}-\d{2}-\d{2}">\d{1,2} de [^<]+ de \d{4}<\/time>/, 'creation date');
+    assert.match(html, /Última actualización: <time datetime="\d{4}-\d{2}-\d{2}">\d{1,2} de [^<]+ de \d{4}<\/time>/, 'updated date');
+    assert.match(html, /href="\/novedades"/, 'changelog link');
   });
 }
 
@@ -48,6 +52,16 @@ test('only the runnable lessons offer the editor', async () => {
     // El editor es el propio ejemplo, no una copia aparte.
     assert.equal(/<textarea id="codigo"/.test(html), RUNNABLE.includes(lesson.id), lesson.id);
   }
+});
+
+test('novedades page shows the content changelog and is linked from the footer', async () => {
+  const html = await page('/novedades');
+  assert.match(html, /<h1>Novedades del curso<\/h1>/);
+  for (const expected of ['Historial de cambios', 'Lección 3 ampliada', '/fase-1/leccion-3', '/fase-1/leccion-2', 'v1.4', 'v1.0']) {
+    assert.ok(html.includes(expected), expected);
+  }
+  const home = await page('/');
+  assert.match(home, /<a href="\/novedades">Novedades<\/a>/);
 });
 
 test('the big playground page exists and runnable lessons link to it', async () => {

@@ -131,9 +131,9 @@ function insertModuleTree(db, courseId, module, { position = module.number, now 
   const lessonIds = [];
   for (const l of module.lessons) {
     const lessonId = insert(`INSERT INTO lessons (module_id, key, position, title, short, icon, status, objectives, explanation, analogy,
-        definition, code, output, warning, diagram, runnable, level, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        definition, code, output, warning, diagram, runnable, level, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     moduleId, l.key, l.number, l.title, l.short, l.icon, JSON.stringify(l.objectives), l.explanation, l.analogy,
-    l.definition, l.code, l.output, l.warning, l.diagram, Number(l.runnable), l.level ?? 'basico', now);
+    l.definition, l.code, l.output, l.warning, l.diagram, Number(l.runnable), l.level ?? 'basico', now, now);
     lessonIds.push({ id: lessonId, key: l.key });
     for (const [i, item] of l.quiz.entries()) {
       insert('INSERT INTO questions (scope, lesson_id, module_id, position, data) VALUES (?, ?, ?, ?, ?)', 'quiz', lessonId, null, i + 1, JSON.stringify(item));
@@ -175,6 +175,20 @@ const CONTENT_PATCHES = [
         }
       }
       return changed;
+    },
+  },
+  {
+    id: '2026-12-18-fase-1-leccion-3-operadores',
+    apply(db, at) {
+      const lesson = db.prepare("SELECT id, explanation FROM lessons WHERE key = 'fase-1/leccion-3'").get();
+      const source = f1.lessons.find((item) => item.key === 'fase-1/leccion-3');
+      if (!lesson || !source) return false;
+      const oldMarker = '<p>Los <strong>operadores</strong> combinan valores';
+      const newMarker = '<h3>Precedencia y división</h3>';
+      if (!lesson.explanation.includes(oldMarker) || lesson.explanation.includes(newMarker)) return false;
+      db.prepare('UPDATE lessons SET objectives = ?, explanation = ?, definition = ?, code = ?, output = ?, warning = ?, updated_at = ? WHERE id = ?')
+        .run(JSON.stringify(source.objectives), sanitize(source.explanation), source.definition, source.code, source.output, source.warning, at, lesson.id);
+      return true;
     },
   },
 ];
@@ -608,8 +622,9 @@ export function createContent(db, { now = Date.now } = {}) {
         if (one('SELECT 1 FROM lessons WHERE key = ?', key)) taken('Ya hay una lección con ese identificador.');
         // El avance guardado apunta a la clave: reutilizarla daría por hecho lo que nadie hizo.
         if (one('SELECT 1 FROM retired_lesson_keys WHERE key = ?', key)) taken('Ese identificador ya lo usó una lección borrada.');
-        const id = insert('INSERT INTO lessons (module_id, key, position, title, short, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-          module.id, key, next('lessons', 'module_id', module.id), title, short, now());
+        const at = now();
+        const id = insert('INSERT INTO lessons (module_id, key, position, title, short, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          module.id, key, next('lessons', 'module_id', module.id), title, short, at, at);
         patch('lessons', id, lessonRules, data);
         touch(module.course_id);
         return id;
