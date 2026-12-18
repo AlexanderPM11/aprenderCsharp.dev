@@ -1,4 +1,7 @@
-# Panel de administración
+# Panel de administración (documento histórico)
+
+> Estado actual y referencia técnica vigente: [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) y [`AGENTS.md`](../../AGENTS.md). El panel ya está implementado y desplegado; este archivo conserva el registro de la construcción inicial.
+
 Branch `feat/admin-panel` · delivery: ask-on-risk · tests: `npm run build`, `npm test`, `npm run check:links`
 
 ## Specs

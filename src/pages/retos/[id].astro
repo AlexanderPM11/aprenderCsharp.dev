@@ -1,0 +1,214 @@
+---
+import Base from '../../layouts/Base.astro';
+import { content, currentUser } from '../../server/app.js';
+import { CHALLENGES, getChallenge } from '../../server/challenges.js';
+
+const challenge = getChallenge(Astro.params.id ?? '');
+if (!challenge) return new Response(null, { status: 404 });
+const modules = content.publishedTree().flatMap((course) => course.modules);
+const module = modules.find((item) => item.slug === challenge.phase);
+const lesson = module?.lessons.find((item) => item.key === challenge.lessonKey);
+const user = currentUser(Astro);
+const loginHref = `/cuenta?volver=${encodeURIComponent(Astro.url.pathname)}`;
+---
+<Base title={`${challenge.title} · Retos`}>
+  <div data-challenge data-challenge-id={challenge.id}>
+    <p class="eyebrow">Reto de programación · {module ? `Fase ${module.number} · ${module.title}` : 'C#'} · {challenge.difficulty}</p>
+    <h1>{challenge.title}</h1>
+    <p>{challenge.statement}</p>
+
+    <div class="challenge-layout">
+      <aside class="card">
+        <h2>Pasos guiados</h2>
+        <ol class="lesson-lab-steps">
+          {challenge.steps.map((step) => <li>{step}</li>)}
+        </ol>
+        <h2>Pistas progresivas</h2>
+        <p class="muted">Pídelas de una en una; no revelan la solución.</p>
+        <ul data-challenge-hints>
+          {challenge.hints.map((hint) => <li data-challenge-hint hidden>{hint}</li>)}
+        </ul>
+        <div class="actions">
+          <button type="button" class="secondary" data-challenge-next-hint>Mostrar pista 1 de {challenge.hints.length}</button>
+          <span class="exam-state" role="status" data-challenge-hint-status></span>
+        </div>
+        {lesson && <p><a href={lesson.path}>Repasar la lección: {lesson.title}</a></p>}
+        {module && <p class="muted">Retos relacionados: {CHALLENGES.filter((item) => item.phase === module.slug && item.id !== challenge.id).map((item, i) => (
+          <Fragment>{i > 0 && ' · '}<a href={`/retos/${item.id}`}>{item.title}</a></Fragment>
+        ))}</p>}
+      </aside>
+
+      <section class="card">
+        <h2>Tu solución en C#</h2>
+        <p class="muted">Mantén la clase <code>Retos</code> y la firma del método. No hace falta escribir <code>using</code>.</p>
+        <textarea id="reto-codigo" class="challenge-editor" rows="18" spellcheck="false" aria-label="Editor de código del reto">{challenge.starter}</textarea>
+        <div class="actions">
+          <button type="button" data-challenge-check disabled={!user}>Comprobar solución</button>
+          <button type="button" class="secondary" data-challenge-restore>Restablecer</button>
+        </div>
+        {!user && <p><a href={loginHref}>Inicia sesión</a> para comprobar tu solución con las pruebas ocultas.</p>}
+        <p role="status" class="exam-state" data-challenge-status></p>
+        <div class="challenge-results" data-challenge-results hidden></div>
+        <pre tabindex="0" data-challenge-output hidden></pre>
+        <div class="challenge-explanation card" data-challenge-explanation hidden>
+          <h3>¿Por qué funciona esta solución?</h3>
+          <p>{challenge.explanation}</p>
+          <h4>Errores frecuentes</h4>
+          <ul>{challenge.commonErrors.map((item) => <li>{item}</li>)}</ul>
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+<script>
+  const root = document.querySelector<HTMLElement>('[data-challenge]');
+  if (root) {
+    const id = root.dataset.challengeId!;
+    const editor = root.querySelector<HTMLTextAreaElement>('#reto-codigo')!;
+    const starter = editor.value;
+    const checkButton = root.querySelector<HTMLButtonElement>('[data-challenge-check]');
+    const restoreButton = root.querySelector<HTMLButtonElement>('[data-challenge-restore]');
+    const status = root.querySelector<HTMLElement>('[data-challenge-status]')!;
+    const results = root.querySelector<HTMLElement>('[data-challenge-results]')!;
+    const output = root.querySelector<HTMLElement>('[data-challenge-output]')!;
+    const explanation = root.querySelector<HTMLElement>('[data-challenge-explanation]')!;
+
+    const hints = [...root.querySelectorAll<HTMLElement>('[data-challenge-hint]')];
+    const hintButton = root.querySelector<HTMLButtonElement>('[data-challenge-next-hint]');
+    const hintStatus = root.querySelector<HTMLElement>('[data-challenge-hint-status]');
+    let shown = 0;
+    const paintHints = () => {
+      if (!hintButton) return;
+      if (shown >= hints.length) {
+        hintButton.hidden = true;
+        if (hintStatus) hintStatus.textContent = 'Ya mostraste todas las pistas.';
+      } else {
+        hintButton.textContent = `Mostrar pista ${shown + 1} de ${hints.length}`;
+        if (hintStatus) hintStatus.textContent = `Pistas mostradas: ${shown} de ${hints.length}`;
+      }
+    };
+    hintButton?.addEventListener('click', () => {
+      if (shown < hints.length) hints[shown].hidden = false;
+      shown = Math.min(hints.length, shown + 1);
+      paintHints();
+    });
+    paintHints();
+
+    let worker: Worker | undefined;
+    let loaded = false;
+    let pending = '';
+    let timer: number | undefined;
+    const stopWorker = () => {
+      worker?.terminate();
+      worker = undefined;
+      loaded = false;
+      clearTimeout(timer);
+    };
+    const setBusy = (busy: boolean) => { if (checkButton) checkButton.disabled = busy; };
+
+    const parseAndShow = (text: string) => {
+      clearTimeout(timer);
+      setBusy(false);
+      const lines = text.split(/\r?\n/);
+      const testLines = lines.filter((line) => line.startsWith('__TEST__|'));
+      const summaryLine = lines.find((line) => line.startsWith('__SUMMARY__|'));
+      if (testLines.length) {
+        const parsed = testLines.map((line) => {
+          const parts = line.split('|');
+          return { ok: parts[1] === 'OK', name: parts[2] ?? '', detail: parts.slice(3).join('|') };
+        });
+        results.replaceChildren(...parsed.map((item) => {
+          const row = document.createElement('p');
+          row.className = `feedback ${item.ok ? 'ok' : 'bad'}`;
+          row.textContent = `${item.ok ? '✓' : '✗'} ${item.name}${item.ok ? '' : ` — ${item.detail || 'resultado incorrecto'}`}`;
+          return row;
+        }));
+        results.hidden = false;
+        output.hidden = true;
+        explanation.hidden = false;
+        const summary = summaryLine ? summaryLine.split('|').slice(1).map(Number) : [];
+        const passed = summary[0] ?? parsed.filter((item) => item.ok).length;
+        const total = summary[1] ?? parsed.length;
+        status.textContent = passed === total
+          ? `¡Todos los casos pasaron! (${passed}/${total})`
+          : `Pasaron ${passed} de ${total} casos. Revisa los pasos, las pistas y la explicación.`;
+      } else {
+        results.hidden = true;
+        output.hidden = false;
+        output.textContent = text || '(El programa no produjo salida.)';
+        explanation.hidden = false;
+        status.textContent = /^(No compila|El programa falló|No se pudo|Tardó demasiado)/.test(text)
+          ? 'Revisa el error antes de volver a comprobar.'
+          : 'La ejecución no devolvió resultados de pruebas.';
+      }
+    };
+
+    const execute = () => {
+      clearTimeout(timer);
+      status.textContent = 'Ejecutando pruebas…';
+      results.hidden = true;
+      output.hidden = true;
+      explanation.hidden = true;
+      timer = window.setTimeout(() => {
+        stopWorker();
+        setBusy(false);
+        status.textContent = 'Tardó demasiado y se detuvo. Revisa si hay un bucle infinito.';
+      }, 20_000);
+      worker!.postMessage({ code: pending });
+    };
+
+    const ensureWorker = () => {
+      if (!worker) {
+        worker = new Worker('/playground/worker.js', { type: 'module' });
+        worker.onmessage = ({ data }) => {
+          if (data.type === 'ready') {
+            loaded = true;
+            execute();
+          } else if (data.type === 'result') {
+            parseAndShow(data.text);
+          } else {
+            stopWorker();
+            setBusy(false);
+            status.textContent = 'No se pudo cargar el compilador del playground.';
+          }
+        };
+        worker.onerror = () => {
+          stopWorker();
+          setBusy(false);
+          status.textContent = 'No se pudo cargar el compilador del playground.';
+        };
+      }
+      if (loaded) execute();
+      else status.textContent = 'Descargando el compilador…';
+    };
+
+    checkButton?.addEventListener('click', async () => {
+      setBusy(true);
+      status.textContent = 'Preparando las pruebas ocultas…';
+      results.hidden = true;
+      output.hidden = true;
+      explanation.hidden = true;
+      try {
+        const response = await fetch(`/api/challenges/${encodeURIComponent(id)}/check`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: editor.value }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw Object.assign(new Error(data.error || 'No se pudo preparar la comprobación.'), { status: response.status });
+        pending = data.code;
+        ensureWorker();
+      } catch (error: any) {
+        setBusy(false);
+        status.textContent = error.message;
+      }
+    });
+
+    restoreButton?.addEventListener('click', () => {
+      editor.value = starter;
+      results.hidden = true;
+      output.hidden = true;
+      explanation.hidden = true;
+      status.textContent = '';
+      setBusy(false);
+    });
+  }
+</script>

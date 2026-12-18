@@ -13,6 +13,7 @@ const loginHref = `/cuenta?volver=${encodeURIComponent(`${module.path}/entrevist
   <p class="eyebrow">Evaluación complementaria · Fase {module.number}</p>
   {headingTag === 'h1' ? <h1>Entrevista técnica con IA</h1> : <h2>Entrevista técnica con IA</h2>}
   <p>{description}</p>
+  <p class="interview-disclaimer"><strong>Importante:</strong> en esta versión la entrevista se realiza con un agente de IA externo. El informe y la nota que aportes se guardan como <strong>resultado autodeclarado (no verificado)</strong>: son orientativos y no constituyen una certificación oficial de dominio.</p>
 
   <dl class="interview-meta">
     <div><dt>Duración estimada</dt><dd>{meta.durationMinutes} min <span class="muted">(15 a 25 min)</span></dd></div>
@@ -20,7 +21,8 @@ const loginHref = `/cuenta?volver=${encodeURIComponent(`${module.path}/entrevist
     <div><dt>Examen técnico</dt><dd>{meta.examExercises} ejercicios individualizados</dd></div>
     <div><dt>Nivel de dificultad</dt><dd>{meta.difficulty.label}</dd></div>
     <div><dt>Modalidad</dt><dd>Agente de IA externo con conversación por voz</dd></div>
-    <div><dt>Carácter</dt><dd>Complementaria: no modifica tus exámenes ni tu certificado</dd></div>
+    <div><dt>Carácter</dt><dd>Complementaria y orientativa: no modifica tus exámenes ni tu certificado</dd></div>
+    <div><dt>Validez del resultado</dt><dd>Autodeclarado por agente externo (no verificado por la plataforma)</dd></div>
   </dl>
 
   <h3>Competencias que se evaluarán</h3>
@@ -44,7 +46,7 @@ const loginHref = `/cuenta?volver=${encodeURIComponent(`${module.path}/entrevist
     <li>Copia el prompt completo con el botón de arriba.</li>
     <li>Pégalo en un agente de IA por voz (por ejemplo, un asistente conversacional compatible con voz). El prompt ya incluye el temario real de este bloque.</li>
     <li>Responde las preguntas con tus palabras; el agente esperará tu respuesta antes de continuar y después hará un examen técnico.</li>
-    <li>Cuando termine, copia el bloque JSON de su informe final y pégalo abajo para guardar el intento y ver tu informe completo.</li>
+    <li>Cuando termine, copia el bloque JSON de su informe final y pégalo abajo para guardar el intento y ver tu informe completo. Debe incluir la respuesta del estudiante y la evidencia concreta de cada pregunta y ejercicio.</li>
   </ol>
 
   <h3>Tu progreso en esta entrevista</h3>
@@ -57,22 +59,26 @@ const loginHref = `/cuenta?volver=${encodeURIComponent(`${module.path}/entrevist
     <Fragment>
       <div class="interview-stats">
         <div class="stat"><strong>{stats.completed}</strong><span>Entrevistas realizadas</span></div>
-        <div class="stat"><strong>{stats.best ? `${stats.best.totalScore} / 100` : '—'}</strong><span>Mejor calificación</span></div>
-        <div class="stat"><strong>{stats.last ? `${stats.last.totalScore} / 100` : '—'}</strong><span>Último resultado</span></div>
+        <div class="stat"><strong>{stats.best ? `${stats.best.totalScore} / 100` : '—'}</strong><span>Mejor calificación{stats.best ? (stats.best.verified ? ' (verificada)' : ' (autodeclarada, no verificada)') : ''}</span></div>
+        <div class="stat"><strong>{stats.last ? `${stats.last.totalScore} / 100` : '—'}</strong><span>Último resultado{stats.last ? (stats.last.verified ? ' (verificado)' : ' (autodeclarado)') : ''}</span></div>
       </div>
 
       {active ? (
         <div class="card interview-active" data-interview-active data-attempt-id={active.id}>
           <h4>Entrevista en curso</h4>
-          <p class="muted">Iniciada el {dateFmt.format(active.startedAt)} UTC. Copia el prompt, realiza la entrevista con tu agente y guarda aquí su informe final.</p>
+          <p class="muted">Iniciada el {dateFmt.format(active.startedAt)} UTC{active.expiresAt ? ` · válida hasta el ${dateFmt.format(active.expiresAt)} UTC` : ''}. Copia el prompt, realiza la entrevista con tu agente y guarda aquí su informe final.</p>
           <form data-interview-report-form data-report-url={`/api/interviews/${active.id}/report`} data-report-page={`${module.path}/entrevista/${active.id}`}>
             <label>Informe final del agente (JSON)
               <textarea name="report" rows="9" spellcheck="false" placeholder='Pega aquí el bloque JSON que generó el agente al terminar la entrevista y el examen.'></textarea>
             </label>
-            <p class="help">El servidor validará la estructura, recalculará la calificación con la rúbrica oficial y guardará el intento. Una vez guardado no se puede modificar.</p>
+            <p class="help">El servidor validará la estructura y recalculará la calificación con la rúbrica. Se guardará como resultado autodeclarado (no verificado) y no se podrá modificar después.</p>
             <p class="auth-error" role="alert" data-interview-error></p>
             <button type="submit">Guardar informe y finalizar entrevista</button>
           </form>
+          <div class="actions">
+            <button type="button" class="secondary" data-interview-abandon data-abandon-url={`/api/interviews/${active.id}/abandon`}>Abandonar entrevista</button>
+          </div>
+          <p class="auth-error" role="alert" data-interview-abandon-error></p>
         </div>
       ) : (
         <div class="interview-start">
@@ -91,9 +97,20 @@ const loginHref = `/cuenta?volver=${encodeURIComponent(`${module.path}/entrevist
                 {item.status === 'completed' ? (
                   <Fragment>
                     <span><strong>{item.totalScore} / 100</strong> · {item.readiness}</span>
+                    <span class:list={['interview-badge', item.verified ? 'verified' : 'unverified']}>{item.verified ? 'Verificado' : 'Autodeclarado · no verificado'}</span>
                     <span class="muted">Entrevista {item.interviewScore}/60 · Examen {item.examScore}/40 · {duration(item.durationSeconds)}</span>
                     <span class="muted">{dateFmt.format(item.completedAt)} UTC</span>
                     <a href={`${module.path}/entrevista/${item.id}`}>Ver informe</a>
+                  </Fragment>
+                ) : item.status === 'abandoned' ? (
+                  <Fragment>
+                    <span><strong>Abandonada</strong></span>
+                    <span class="muted">Iniciada el {dateFmt.format(item.startedAt)} UTC · {dateFmt.format(item.abandonedAt ?? item.startedAt)} UTC</span>
+                  </Fragment>
+                ) : item.status === 'expired' ? (
+                  <Fragment>
+                    <span><strong>Expirada</strong></span>
+                    <span class="muted">Iniciada el {dateFmt.format(item.startedAt)} UTC · {dateFmt.format(item.expiredAt ?? item.startedAt)} UTC</span>
                   </Fragment>
                 ) : (
                   <Fragment>
@@ -144,6 +161,21 @@ const loginHref = `/cuenta?volver=${encodeURIComponent(`${module.path}/entrevist
       if (startError) startError.textContent = error.message;
       startButton.disabled = false;
       startButton.textContent = 'Iniciar nueva entrevista';
+    }
+  });
+
+  const abandonButton = document.querySelector<HTMLButtonElement>('[data-interview-abandon]');
+  const abandonError = document.querySelector<HTMLElement>('[data-interview-abandon-error]');
+  abandonButton?.addEventListener('click', async () => {
+    if (!confirm('¿Abandonar esta entrevista? Quedará en tu historial como abandonada y podrás iniciar una nueva.')) return;
+    if (abandonError) abandonError.textContent = '';
+    abandonButton.disabled = true;
+    try {
+      await api(abandonButton.dataset.abandonUrl!, {}, 'POST');
+      location.reload();
+    } catch (error: any) {
+      if (abandonError) abandonError.textContent = error.message;
+      abandonButton.disabled = false;
     }
   });
 

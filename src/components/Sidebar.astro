@@ -7,7 +7,11 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 const currentAttr = (path) => (path === current ? 'page' : undefined);
 // Fuera de una fase, se muestra abierta la primera.
 const active = modules.find((m) => current.startsWith(m.path + '/')) ?? modules[0];
-const pages = [['/playground', 'Playground', 'braces'], ['/progreso', 'Mi progreso', 'chart'], ['/proyectos', 'Proyectos', 'briefcase'], ['/glosario', 'Glosario', 'book']];
+const pages = [
+  ['/playground', 'Playground', 'braces'], ['/retos', 'Retos de código', 'puzzle'],
+  ['/competencias', 'Competencias', 'gauge'], ['/repaso', 'Repaso', 'loop'],
+  ['/progreso', 'Mi progreso', 'chart'], ['/proyectos', 'Proyectos', 'briefcase'], ['/glosario', 'Glosario', 'book'],
+];
 ---
 <nav class="sidebar" id="menu" popover aria-label="Fases del curso">
   <div class="sidebar-head">

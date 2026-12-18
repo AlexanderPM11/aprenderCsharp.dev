@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { CHALLENGES, publicChallenge } from '../../server/challenges.js';
+import { content } from '../../server/app.js';
+
+const modules = content.publishedTree().flatMap((course) => course.modules);
+const groups = modules.map((module) => ({
+  module,
+  challenges: CHALLENGES.filter((challenge) => challenge.phase === module.slug).map(publicChallenge),
+})).filter((group) => group.challenges.length);
+const total = CHALLENGES.length;
+---
+<Base title="Retos de programación">
+  <p class="eyebrow">Práctica de código</p>
+  <h1>Retos de programación</h1>
+  <p>Resuelve problemas reales escribiendo C# y compruébalo con casos de prueba. Los casos están ocultos hasta que pulsas «Comprobar» y el código se ejecuta en tu navegador con el compilador del playground. Son retos de práctica: no modifican tu progreso ni tu certificado.</p>
+  <p class="muted">{total} retos disponibles, cada uno con pasos guiados, pistas progresivas y explicación de la solución.</p>
+  {groups.map((group) => (
+    <section class="card">
+      <h2>Fase {group.module.number} · {group.module.title}</h2>
+      <ul class="challenge-list">
+        {group.challenges.map((challenge) => (
+          <li>
+            <a href={`/retos/${challenge.id}`}><strong>{challenge.title}</strong></a>
+            <span class="exam-state">{challenge.difficulty} · {challenge.testCount} casos de prueba</span>
+            <p class="muted">{challenge.statement}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <div class="actions">
+    <a class="button secondary" href="/competencias">Ver mi mapa de competencias</a>
+    <a class="button secondary" href="/repaso">Evaluación de recuperación</a>
+  </div>
+</Base>

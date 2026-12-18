@@ -201,6 +201,49 @@ const MIGRATIONS = [
     WHEN OLD.status = 'completed'
     BEGIN SELECT RAISE(ABORT, 'La entrevista ya está completada y no se puede modificar.'); END;
   `,
+  // 8: integridad de entrevistas: origen/verificación del resultado, evidencias, vencimiento y estados abandonada/expirada.
+  `
+  CREATE TABLE interview_attempts_new (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    module_id INTEGER REFERENCES modules(id) ON DELETE SET NULL,
+    phase_slug TEXT NOT NULL,
+    phase_number INTEGER NOT NULL,
+    phase_title TEXT NOT NULL,
+    prompt_version TEXT NOT NULL,
+    prompt_hash TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'completed', 'abandoned', 'expired')),
+    evaluation_source TEXT NOT NULL DEFAULT 'external_agent' CHECK (evaluation_source IN ('external_agent', 'backend_ai', 'manual_review')),
+    verified INTEGER NOT NULL DEFAULT 0 CHECK (verified IN (0, 1)),
+    started_at INTEGER NOT NULL,
+    expires_at INTEGER,
+    completed_at INTEGER,
+    abandoned_at INTEGER,
+    expired_at INTEGER,
+    duration_seconds INTEGER,
+    interview_score INTEGER,
+    exam_score INTEGER,
+    total_score INTEGER,
+    readiness TEXT,
+    report TEXT NOT NULL DEFAULT '{}'
+  );
+  INSERT INTO interview_attempts_new
+    (id, user_id, module_id, phase_slug, phase_number, phase_title, prompt_version, prompt_hash, prompt,
+     status, evaluation_source, verified, started_at, expires_at, completed_at, abandoned_at, expired_at,
+     duration_seconds, interview_score, exam_score, total_score, readiness, report)
+    SELECT id, user_id, module_id, phase_slug, phase_number, phase_title, prompt_version, prompt_hash, prompt,
+     status, 'external_agent', 0, started_at,
+     CASE WHEN status = 'in_progress' THEN started_at + 86400000 ELSE NULL END,
+     completed_at, NULL, NULL, duration_seconds, interview_score, exam_score, total_score, readiness, report
+    FROM interview_attempts;
+  DROP TABLE interview_attempts;
+  ALTER TABLE interview_attempts_new RENAME TO interview_attempts;
+  CREATE INDEX interview_attempts_by_user_phase ON interview_attempts (user_id, phase_slug, started_at DESC);
+  CREATE TRIGGER interview_attempts_terminal_immutable BEFORE UPDATE ON interview_attempts
+    WHEN OLD.status IN ('completed', 'abandoned', 'expired')
+    BEGIN SELECT RAISE(ABORT, 'La entrevista ya está cerrada y no se puede modificar.'); END;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

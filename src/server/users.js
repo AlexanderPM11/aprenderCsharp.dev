@@ -59,7 +59,7 @@ export function createUsers(db, { now = Date.now } = {}) {
   /** Todo lo que la persona ha hecho en los cursos. "Inscrita" = con alguna actividad. */
   function learning(id) {
     const done = new Set(all('SELECT lesson_id FROM completions WHERE user_id = ?', id).map((r) => r.lesson_id));
-    const submitted = all('SELECT kind, target, score, passed, created_at, submitted_at FROM attempts WHERE user_id = ? AND submitted_at IS NOT NULL ORDER BY submitted_at DESC', id);
+    const submitted = all("SELECT kind, target, score, passed, created_at, submitted_at FROM attempts WHERE user_id = ? AND submitted_at IS NOT NULL AND kind IN ('quiz', 'exercise', 'exam') ORDER BY submitted_at DESC", id);
     const certificates = all('SELECT * FROM certificates WHERE user_id = ? ORDER BY issued_at DESC', id);
     const modules = all('SELECT id, course_id, exam_key, title FROM modules ORDER BY position, id');
     const lessons = all('SELECT module_id, key, title, status FROM lessons ORDER BY position, id');

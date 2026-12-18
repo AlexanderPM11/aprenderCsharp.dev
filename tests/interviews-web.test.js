@@ -27,14 +27,21 @@ function reportFor(phase = 'fase-1', full = false) {
       questions: [
         {
           question: '¿Cómo modelarías el problema?', type: 'aplicación', answerSummary: 'Con clases y métodos pequeños',
+          studentAnswer: 'Usaría una clase base y clases derivadas con métodos pequeños.',
+          evidence: 'Menciona herencia y reutilización sin duplicar código.',
           score: 8, maxScore: 10, feedback: 'Correcto', improvement: 'Añadir un ejemplo de validación',
         },
       ],
-      followUps: [{ question: '¿Por qué?', answerSummary: 'Para evitar duplicación', assessment: 'Suficiente', score: 2, maxScore: 2 }],
+      followUps: [{
+        question: '¿Por qué?', answerSummary: 'Para evitar duplicación',
+        studentAnswer: 'Para evitar duplicar código y facilitar el mantenimiento.',
+        evidence: 'Justifica la reutilización.', assessment: 'Suficiente', score: 2, maxScore: 2,
+      }],
     },
     exam: {
       exercises: Array.from({ length: 8 }, (_, i) => ({
         number: i + 1, type: 'output', prompt: `Ejercicio ${i + 1}`, answerSummary: 'Respuesta',
+        studentAnswer: `Respuesta literal del ejercicio ${i + 1}`, evidence: `Evidencia del ejercicio ${i + 1}`,
         correct: true, score: full ? 5 : [5, 4, 4, 4, 3, 4, 3, 3][i], maxScore: 5,
         feedback: 'Evaluación', solution: 'Solución esperada', improvement: 'Mejora sugerida',
       })),
@@ -69,6 +76,7 @@ test('each phase exam links to its own interview section with prompt and instruc
     assert.ok(page.text.includes('Duración estimada'), `fase-${n} duración`);
     assert.ok(page.text.includes('Nivel de dificultad'), `fase-${n} dificultad`);
     assert.ok(page.text.includes('Iniciar nueva entrevista'), `fase-${n} iniciar`);
+    assert.ok(page.text.includes('resultado autodeclarado (no verificado)'), `fase-${n} aviso de integridad`);
   }
   assert.equal((await call('/fase-1/entrevista')).status, 200);
   assert.match((await call('/fase-1/entrevista')).text, /Inicia sesión/);
@@ -104,6 +112,9 @@ test('interview API requires login, validates reports on the server and preserve
   const first = await call(`/api/interviews/${start.data.id}/report`, { cookie: student, body: { report: '```json\n' + JSON.stringify(reportFor('fase-1')) + '\n```' } });
   assert.equal(first.status, 200, JSON.stringify(first.data));
   assert.deepEqual([first.data.status, first.data.interviewScore, first.data.examScore, first.data.totalScore, first.data.readiness], ['completed', 44, 30, 74, 'Dominio aceptable']);
+  assert.equal(first.data.verified, false);
+  assert.equal(first.data.evaluationSource, 'external_agent');
+  assert.equal(first.data.report.evaluationSource, 'external_agent');
   assert.equal((await call(`/api/interviews/${start.data.id}/report`, { cookie: student, body: { report: reportFor('fase-1') } })).status, 409);
   // No hay ruta para editar el intento completado.
   assert.notEqual((await call(`/api/interviews/${start.data.id}`, { cookie: student, method: 'PUT', body: { totalScore: 100 } })).status, 200);
@@ -131,12 +142,25 @@ test('interview API requires login, validates reports on the server and preserve
   assert.match(page.text, /Ver informe/);
   const reportPage = await call(`/fase-1/entrevista/${start.data.id}`, { cookie: student });
   assert.equal(reportPage.status, 200);
-  for (const expected of ['Informe de entrevista técnica con IA', 'Fase 1', 'Resultado de la entrevista verbal', 'Preguntas realizadas', 'Resultado del examen técnico', 'Competencias demostradas', 'Fortalezas identificadas', 'Debilidades y conceptos', 'Errores conceptuales', 'Recomendaciones de estudio', 'Ejemplos de respuestas mejoradas', 'Resumen de la evaluación']) {
+  for (const expected of ['Informe de entrevista técnica con IA', 'Fase 1', 'Resultado autodeclarado (no verificado)', 'Resultado de la entrevista verbal', 'Evidencia observable', 'Preguntas realizadas', 'Respuesta del estudiante:', 'Evidencia:', 'Resultado del examen técnico', 'Competencias demostradas', 'Fortalezas identificadas', 'Debilidades y conceptos', 'Errores conceptuales', 'Recomendaciones de estudio', 'Ejemplos de respuestas mejoradas', 'Resumen de la evaluación']) {
     assert.ok(reportPage.text.includes(expected), expected);
   }
   assert.equal((await call(`/fase-1/entrevista/${start.data.id}`, { cookie: other })).status, 404);
   assert.equal((await call(`/fase-1/entrevista/${start.data.id}`)).status, 302);
   assert.match((await call('/progreso', { cookie: student })).text, /100\/100/);
+
+  // Estado abandonado: no se puede completar después y queda en el historial.
+  const abandonedStart = await call('/api/interviews/start', { cookie: student, body: { phase: 'fase-2' } });
+  assert.equal(abandonedStart.status, 200);
+  const abandoned = await call(`/api/interviews/${abandonedStart.data.id}/abandon`, { cookie: student, body: {} });
+  assert.equal(abandoned.status, 200, JSON.stringify(abandoned.data));
+  assert.equal(abandoned.data.status, 'abandoned');
+  assert.equal(abandoned.data.verified, false);
+  assert.equal((await call(`/api/interviews/${abandonedStart.data.id}/report`, { cookie: student, body: { report: reportFor('fase-2') } })).status, 409);
+  assert.equal((await call(`/api/interviews/${abandonedStart.data.id}/abandon`, { cookie: other, body: {} })).status, 404);
+  const abandonedOverview = await call('/api/interviews?phase=fase-2', { cookie: student });
+  assert.equal(abandonedOverview.data.stats.completed, 0);
+  assert.equal(abandonedOverview.data.history[0].status, 'abandoned');
 
   // La entrevista es complementaria: no cambia el progreso existente.
   assert.deepEqual((await call('/api/me', { cookie: student })).data.progress, progressBefore);

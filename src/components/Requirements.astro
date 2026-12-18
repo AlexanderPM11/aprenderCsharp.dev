@@ -5,7 +5,7 @@ import { RULES } from '../lib/rules.js';
 const { lesson, kinds, questions } = Astro.props;
 const needed = Math.ceil((questions * RULES.quizScore) / 100);
 ---
-<section class="card requirements" data-lesson-gate={lesson}>
+<section class="card requirements" id="practica" data-lesson-gate={lesson}>
   <h2>Para completar esta lección</h2>
   <p data-gate-login hidden><a data-login href="/cuenta">Inicia sesión o crea tu cuenta</a> para hacer la evaluación y guardar tu avance.</p>
   <ul class="checklist">

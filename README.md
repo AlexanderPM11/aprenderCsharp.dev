@@ -13,6 +13,12 @@ npm run check:links        # después de build
 
 `npm run dev` sirve para desarrollar. En un servidor real: `npm run build` y `npm start`.
 
+## Documentación técnica
+
+- Arquitectura, base de datos, evaluaciones, entrevistas con IA, seguridad y despliegue: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- Guía operativa para agentes y desarrolladores: [`AGENTS.md`](AGENTS.md).
+- Formato de contenido y banco: [`odd/content-guide.md`](odd/content-guide.md) y [`odd/bank-guide.md`](odd/bank-guide.md).
+
 ## Cuentas, evaluaciones y certificado
 
 - Las páginas, la API (`src/pages/api`) y las reglas (`src/server`) se ejecutan en el servidor:
@@ -21,7 +27,7 @@ npm run check:links        # después de build
   Una base anterior se actualiza sola al arrancar, sin perder cuentas ni avance.
 - Una lección se completa al aprobar su evaluación (4 de 5) y resolver su ejercicio. El examen de fase
   se abre con todas sus lecciones (aprobado: 70%). El certificado se emite solo al completar todo.
-- Las respuestas están en `src/server/bank/` y nunca se envían al navegador antes de aprobar.
+- Las preguntas y respuestas viven en la base de datos (semilla en `src/server/seed/`) y nunca se envían al navegador antes de aprobar.
 
 | Variable | Uso | Por defecto |
 | --- | --- | --- |
@@ -59,9 +65,15 @@ El contenido está en la base de datos. `src/server/seed/` llena una base **vac�
 actualiza una base anterior con el contenido v1 (5 fases) al formato v2 (8 fases y 47 lecciones).
 La actualización renumera fases y lecciones conservando el avance, los intentos y los certificados
 ya emitidos, y deja el mapeo en la tabla `content_migrations`; también puede revertirse con
-`downgradeContent`. El formato de las preguntas (incluidos `bug`, `analysis`, `problem`, `code`,
-`output` y `order`) está en `odd/bank-guide.md`. Los proyectos integradores de cada fase viven en
-`modules.project` y se muestran en `/proyectos`; el glosario sigue en `src/data/`.
+`downgradeContent`. El formato actual del banco está en `src/server/seed/fase-1.json`…`fase-8.json`
+y en `odd/bank-guide.md` (tipos `choice`, `case`, `multi`, `truefalse`, `bug`, `analysis`, `output`,
+`order`, `problem` y `code`). Los proyectos integradores de cada fase viven en `modules.project` y
+se muestran en `/proyectos`; el glosario sigue en `src/data/`.
+
+Al final de cada fase hay una **Entrevista técnica con IA** opcional y complementaria: genera un
+prompt contextualizado para usar con un agente externo, guarda intentos/evidencias y muestra un
+informe. En esta etapa los resultados externos se guardan como **autodeclarados (no verificados)** y
+no afectan al progreso ni al certificado. Detalles en `docs/ARCHITECTURE.md`.
 
 ## Licencia
 

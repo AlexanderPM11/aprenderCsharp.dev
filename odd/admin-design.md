@@ -16,7 +16,7 @@ UI text in Spanish (neutral, "tú"); code comments in Spanish like the rest of t
 - S11 Long operations run in background and show progress and status.
 
 ## Current state
-Accounts/sessions: src/server/{db,service,app}.js. Question bank in src/server/bank/*.js. Curriculum in src/data/course.js. Lessons are .astro files in src/content/lecciones using LessonBody.astro. No enrollments, uploads, roles or e-mail. Tests: tests/*.test.js (`npm run build` first).
+> **Documento histórico de diseño.** La fuente de verdad técnica actual es [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md). El curso tiene 8 fases y 47 lecciones; el contenido y el banco viven en SQLite (semilla en `src/server/seed/fase-1.json`…`fase-8.json`), y el panel ya está implementado con roles, copias, importación/exportación, auditoría, ajustes y certificados. Lo que sigue describe el diseño con el que se construyó el panel.
 
 ## Decisions
 - Roles: `student`, `admin`, `superadmin`. First superadmin only via CLI `npm run admin:create -- <email>` (promotes an existing account; prints nothing secret). Permissions are a fixed map role -> permission list in src/server/permissions.js. Only superadmin: roles, delete users, mass operations, backup download/import/restore, security settings.

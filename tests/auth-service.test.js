@@ -157,7 +157,7 @@ test('self-service recovery does nothing when mail is disabled', async () => {
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM password_resets').get().n, 0);
 });
 
-test('migration 7 adds indexes, lesson levels, phase projects, content history and interview attempts', (t) => {
+test('migration 8 adds indexes, lesson levels, phase projects, content history and interview attempts', (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'curso-migra-'));
   t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const path = join(folder, 'course.db');
@@ -171,8 +171,8 @@ test('migration 7 adds indexes, lesson levels, phase projects, content history a
   old.close();
 
   const db = openDatabase(path);
-  assert.equal(SCHEMA_VERSION, 7);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 7);
+  assert.equal(SCHEMA_VERSION, 8);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 8);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'ana@example.com'").get().n, 1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE token_hash = 'ficha'").get().n, 1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM password_resets WHERE token_hash = 'resumen'").get().n, 1);
@@ -186,9 +186,11 @@ test('migration 7 adds indexes, lesson levels, phase projects, content history a
   assert.ok(moduleColumns.includes('project'));
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'content_migrations'").get().n, 1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'interview_attempts'").get().n, 1);
+  const interviewColumns = db.prepare('PRAGMA table_info(interview_attempts)').all().map((r) => r.name);
+  for (const name of ['evaluation_source', 'verified', 'expires_at', 'abandoned_at', 'expired_at']) assert.ok(interviewColumns.includes(name), name);
   // Volver a abrir no repite la migración.
   db.close();
   const again = openDatabase(path);
-  assert.equal(again.prepare('PRAGMA user_version').get().user_version, 7);
+  assert.equal(again.prepare('PRAGMA user_version').get().user_version, 8);
   again.close();
 });

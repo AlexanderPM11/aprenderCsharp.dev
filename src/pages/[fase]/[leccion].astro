@@ -1,8 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import LessonBody from '../../components/LessonBody.astro';
+import LessonLab from '../../components/LessonLab.astro';
 import Requirements from '../../components/Requirements.astro';
 import { content } from '../../server/app.js';
+import { lessonLab } from '../../server/learning.js';
+import { CHALLENGES } from '../../server/challenges.js';
 import { RULES } from '../../lib/rules.js';
 
 const lesson = content.publishedLesson(`${Astro.params.fase}/${Astro.params.leccion}`);
@@ -17,11 +20,15 @@ const number = lessons[position].number;
 const levelName = { basico: 'Básico', intermedio: 'Intermedio', avanzado: 'Avanzado' }[lesson.level] ?? lesson.level;
 // Solo la cantidad: las preguntas y sus respuestas no salen del servidor.
 const questions = Math.min(RULES.quizSize, content.publishedQuestions(lesson.key, 'quiz').length);
+const exercise = content.publishedQuestions(lesson.key, 'exercise')?.[0] ?? null;
+const lab = lessonLab(lesson, exercise);
+const retos = CHALLENGES.filter((challenge) => challenge.lessonKey === lesson.key).map((challenge) => ({ id: challenge.id, title: challenge.title }));
 ---
 <Base title={lesson.title}>
   <p class="eyebrow">Fase {module.number} · {module.title} · Lección {number} de {module.lessons.length} · Nivel {levelName}</p>
   <h1>{lesson.title}</h1>
   {lesson.explanation ? <LessonBody lesson={lesson} /> : <p class="card">Esta lección está en preparación.</p>}
+  {lesson.explanation && <LessonLab lab={lab} retos={retos} />}
   <Requirements lesson={lesson.key} kinds={lesson.kinds} questions={questions} />
   {number === module.lessons.length && module.hasExam && <p><a class="button secondary" href={module.examPath}>Ir al examen de la fase</a></p>}
   <nav class="actions" aria-label="Lección anterior y siguiente">

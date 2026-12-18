@@ -24,7 +24,7 @@ const interviewStats = Object.fromEntries(modules.map((module) => [module.slug, 
             <td>
               {module.hasExam && (
                 user && stats?.best ? (
-                  <Fragment><a href={`${module.path}/entrevista`}>{stats.best.totalScore}/100</a> <span class="muted">({stats.completed} {stats.completed === 1 ? 'intento' : 'intentos'})</span></Fragment>
+                  <Fragment><a href={`${module.path}/entrevista`}>{stats.best.totalScore}/100</a> <span class="muted">({stats.best.verified ? 'verificada' : 'no verificada'} · {stats.completed} {stats.completed === 1 ? 'intento' : 'intentos'})</span></Fragment>
                 ) : (
                   <a href={`${module.path}/entrevista`}>{user ? 'Hacer' : 'Ver'}</a>
                 )
@@ -43,7 +43,10 @@ const interviewStats = Object.fromEntries(modules.map((module) => [module.slug, 
     </details>
   ))}
   <div class="actions">
-    <a class="button" href="/certificado">Ver certificado</a>
+    <a class="button" href="/competencias">Mapa de competencias</a>
+    <a class="button secondary" href="/repaso">Evaluación de recuperación</a>
+    <a class="button secondary" href="/retos">Retos de programación</a>
+    <a class="button secondary" href="/certificado">Ver certificado</a>
     <button type="button" class="secondary" data-reset>Reiniciar progreso</button>
   </div>
 </Base>

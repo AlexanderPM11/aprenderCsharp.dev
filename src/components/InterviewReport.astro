@@ -7,12 +7,19 @@ const duration = attempt.durationSeconds == null ? '—'
   : attempt.durationSeconds < 60 ? `${attempt.durationSeconds} s`
     : `${Math.floor(attempt.durationSeconds / 60)} min ${attempt.durationSeconds % 60} s`;
 const rubric = [
-  ['conceptual', 'Comprensión conceptual', 15],
-  ['reasoning', 'Capacidad de razonamiento', 15],
-  ['application', 'Aplicación práctica', 15],
-  ['clarity', 'Claridad y profundidad técnica', 10],
-  ['justification', 'Capacidad de justificar decisiones', 5],
+  ['conceptual', 'Comprensión conceptual', 15, 'Explica con precisión los conceptos, relaciones y límites, sin contradicciones.'],
+  ['reasoning', 'Capacidad de razonamiento', 15, 'Justifica paso a paso, compara alternativas y detecta casos límite o supuestos.'],
+  ['application', 'Aplicación práctica', 15, 'Resuelve situaciones y ejercicios con una solución correcta o parcialmente correcta y verificable.'],
+  ['clarity', 'Claridad y profundidad técnica', 10, 'Organiza la respuesta y usa terminología con propiedad; no valora acento, velocidad ni elocuencia.'],
+  ['justification', 'Capacidad de justificar decisiones', 5, 'Da razones técnicas concretas y reconoce compromisos o trade-offs.'],
 ];
+const sourceLabels = {
+  external_agent: 'Agente externo',
+  backend_ai: 'Evaluador de IA del backend',
+  manual_review: 'Revisión manual',
+};
+const sourceLabel = sourceLabels[attempt.evaluationSource] ?? 'Agente externo';
+const verified = Boolean(attempt.verified);
 const listOrEmpty = (items, empty = 'Sin elementos registrados.') => (items?.length ? items : [empty]);
 const multi = (value) => Array.isArray(value) && value.length > 0;
 ---
@@ -20,6 +27,13 @@ const multi = (value) => Array.isArray(value) && value.length > 0;
   <header class="card interview-report-head">
     <p class="eyebrow">Informe de entrevista técnica con IA</p>
     <h2>Fase {attempt.phaseNumber} · {attempt.phaseTitle}</h2>
+    <div class:list={['card', 'interview-source', verified ? 'verified' : 'unverified']} data-interview-source={verified ? 'verified' : 'self-reported'}>
+      {verified ? (
+        <p><strong>Evaluación verificada por la plataforma.</strong> Fuente: {sourceLabel}.</p>
+      ) : (
+        <p><strong>Resultado autodeclarado (no verificado).</strong> El informe fue generado por un agente externo ({sourceLabel}) y aportado por el estudiante. La nota es orientativa, sirve como retroalimentación formativa y no constituye una certificación oficial de dominio.</p>
+      )}
+    </div>
     <dl class="interview-meta">
       <div><dt>Fecha de realización</dt><dd>{date.format(attempt.completedAt)} UTC</dd></div>
       <div><dt>Duración</dt><dd>{duration}</dd></div>
@@ -31,18 +45,19 @@ const multi = (value) => Array.isArray(value) && value.length > 0;
   <section class="interview-scores">
     <div class="stat"><strong>{attempt.interviewScore}<span class="muted"> / 60</span></strong><span>Entrevista verbal</span></div>
     <div class="stat"><strong>{attempt.examScore}<span class="muted"> / 40</span></strong><span>Examen técnico</span></div>
-    <div class="stat"><strong>{attempt.totalScore}<span class="muted"> / 100</span></strong><span>Calificación general</span></div>
-    <div class="stat"><strong>{attempt.readiness}</strong><span>Nivel de preparación</span></div>
+    <div class="stat"><strong>{attempt.totalScore}<span class="muted"> / 100</span></strong><span>Calificación general {verified ? '' : 'orientativa'}</span></div>
+    <div class="stat"><strong>{attempt.readiness}</strong><span>Nivel de preparación {verified ? '' : 'orientativo'}</span></div>
   </section>
+  {!verified && <p class="muted">Puntuación autodeclarada por el agente externo; la plataforma no ha verificado las respuestas ni el dominio demostrado.</p>}
 
   <section class="card">
     <h2>Resultado de la entrevista verbal</h2>
     <p><strong>{report.interview.score} / 60 puntos.</strong></p>
     <table>
-      <thead><tr><th scope="col">Criterio</th><th scope="col">Puntuación</th></tr></thead>
+      <thead><tr><th scope="col">Criterio</th><th scope="col">Evidencia observable</th><th scope="col">Puntuación</th></tr></thead>
       <tbody>
-        {rubric.map(([key, label, max]) => (
-          <tr><th scope="row">{label}</th><td>{report.interview.criteria[key]} / {max}</td></tr>
+        {rubric.map(([key, label, max, guide]) => (
+          <tr><th scope="row">{label}</th><td>{guide}</td><td>{report.interview.criteria[key]} / {max}</td></tr>
         ))}
       </tbody>
     </table>
@@ -54,7 +69,9 @@ const multi = (value) => Array.isArray(value) && value.length > 0;
       <article class="interview-report-question">
         <h3>Pregunta {i + 1} <span class="exam-state">{item.type}</span>{item.score != null && item.maxScore != null && <span class="exam-state"> · {item.score}/{item.maxScore}</span>}</h3>
         <p><strong>Pregunta:</strong> {item.question}</p>
-        <p><strong>Resumen de la respuesta:</strong> {item.answerSummary}</p>
+        <p><strong>Respuesta del estudiante:</strong> {item.studentAnswer || item.answerSummary}</p>
+        {item.studentAnswer && item.answerSummary && item.studentAnswer !== item.answerSummary && <p><strong>Resumen de la respuesta:</strong> {item.answerSummary}</p>}
+        {item.evidence && <p><strong>Evidencia:</strong> {item.evidence}</p>}
         {item.feedback && <p><strong>Evaluación:</strong> {item.feedback}</p>}
         {item.improvement && <p><strong>Cómo mejorarla:</strong> {item.improvement}</p>}
       </article>
@@ -66,7 +83,9 @@ const multi = (value) => Array.isArray(value) && value.length > 0;
           <article class="interview-report-question">
             <h4>Profundización {i + 1}{item.score != null && item.maxScore != null && <span class="exam-state"> · {item.score}/{item.maxScore}</span>}</h4>
             <p><strong>Pregunta:</strong> {item.question}</p>
-            <p><strong>Resumen de la respuesta:</strong> {item.answerSummary}</p>
+            <p><strong>Respuesta del estudiante:</strong> {item.studentAnswer || item.answerSummary}</p>
+            {item.studentAnswer && item.answerSummary && item.studentAnswer !== item.answerSummary && <p><strong>Resumen de la respuesta:</strong> {item.answerSummary}</p>}
+            {item.evidence && <p><strong>Evidencia:</strong> {item.evidence}</p>}
             {item.assessment && <p><strong>Evaluación:</strong> {item.assessment}</p>}
           </article>
         ))}
@@ -81,7 +100,9 @@ const multi = (value) => Array.isArray(value) && value.length > 0;
       <article class="interview-report-question">
         <h3>Ejercicio {item.number} <span class="exam-state">{item.type}</span> <span class="exam-state">· {item.score}/{item.maxScore}</span>{item.correct === true && <span class="exam-state"> · correcto</span>}{item.correct === false && <span class="exam-state"> · con errores</span>}</h3>
         <p><strong>Enunciado:</strong> {item.prompt}</p>
-        <p><strong>Respuesta del estudiante:</strong> {item.answerSummary}</p>
+        <p><strong>Respuesta del estudiante:</strong> {item.studentAnswer || item.answerSummary}</p>
+        {item.studentAnswer && item.answerSummary && item.studentAnswer !== item.answerSummary && <p><strong>Resumen de la respuesta:</strong> {item.answerSummary}</p>}
+        {item.evidence && <p><strong>Evidencia:</strong> {item.evidence}</p>}
         {item.feedback && <p><strong>Evaluación:</strong> {item.feedback}</p>}
         {item.solution && <p><strong>Solución esperada:</strong> {item.solution}</p>}
         {item.improvement && <p><strong>Mejora sugerida:</strong> {item.improvement}</p>}

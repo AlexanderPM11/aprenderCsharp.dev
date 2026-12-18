@@ -7,6 +7,7 @@ import { createService } from '../src/server/service.js';
 import {
   createInterviews, validateInterviewReport, readinessFor,
   INTERVIEW_RUBRIC, INTERVIEW_TOTAL, EXAM_TOTAL, TOTAL_SCORE,
+  INTERVIEW_STATUSES, EVALUATION_SOURCES, INTERVIEW_TTL_MS,
 } from '../src/server/interviews.js';
 import { MODULES, PHASES } from './helpers/seed.js';
 
@@ -32,18 +33,26 @@ function reportFor(phase = 'fase-1', overrides = {}) {
       questions: [
         {
           question: 'Explique cómo modelaría el problema', type: 'aplicación', answerSummary: 'Propone clases y métodos',
+          studentAnswer: 'Crearía una clase base y clases derivadas con métodos pequeños.',
+          evidence: 'Menciona clases, métodos y reutilización sin duplicar.',
           score: 8, maxScore: 10, feedback: 'Correcto y con ejemplo', improvement: 'Añadir validación de entrada',
         },
       ],
       followUps: [
-        { question: '¿Por qué eligió esa solución?', answerSummary: 'Porque evita duplicar código', assessment: 'Justificación suficiente', score: 2, maxScore: 2 },
+        {
+          question: '¿Por qué eligió esa solución?', answerSummary: 'Porque evita duplicar código',
+          studentAnswer: 'Porque así reutilizo comportamiento común sin duplicar código.',
+          evidence: 'Justifica la reutilización y menciona el mantenimiento.',
+          assessment: 'Justificación suficiente', score: 2, maxScore: 2,
+        },
       ],
     },
     exam: {
       exercises: Array.from({ length: 8 }, (_, i) => ({
         number: i + 1, type: i % 3 === 0 ? 'multiple-choice' : i % 3 === 1 ? 'output' : 'bug',
-        prompt: `Ejercicio ${i + 1} del bloque`, answerSummary: 'Respuesta del estudiante', correct: i !== 2,
-        score: [5, 4, 4, 4, 3, 4, 3, 3][i], maxScore: 5, feedback: 'Evaluación del ejercicio',
+        prompt: `Ejercicio ${i + 1} del bloque`, answerSummary: 'Respuesta del estudiante',
+        studentAnswer: `Respuesta literal del ejercicio ${i + 1}`, evidence: `El estudiante aplicó correctamente el concepto ${i + 1}.`,
+        correct: i !== 2, score: [5, 4, 4, 4, 3, 4, 3, 3][i], maxScore: 5, feedback: 'Evaluación del ejercicio',
         solution: 'Solución esperada', improvement: 'Mejora sugerida',
       })),
     },
@@ -91,6 +100,9 @@ test('each block generates a different prompt from its real academic content', (
       assert.ok(!definition.prompt.includes(question.why), `${slug}: no debe filtrar explicaciones de respuestas`);
     }
     assert.ok(definition.prompt.includes('No reveles las preguntas de antemano'), slug);
+    assert.ok(definition.prompt.includes('Evidencia observable'), slug);
+    assert.ok(definition.prompt.includes('"studentAnswer"') && definition.prompt.includes('"evidence"'), slug);
+    assert.ok(definition.prompt.includes('no verificada') && definition.prompt.includes('no constituye una certificación oficial'), slug);
     assert.ok(definition.meta.mainQuestions >= 8 && definition.meta.mainQuestions <= 12, slug);
     assert.ok(definition.meta.followUpQuestions >= 2 && definition.meta.followUpQuestions <= 4, slug);
     assert.ok(definition.meta.examExercises >= 8 && definition.meta.examExercises <= 12, slug);
@@ -122,6 +134,20 @@ test('the report validation enforces the rubric and recalculates scores on the s
   assert.equal(valid.report.exam.score, 30);
   assert.equal(valid.report.readiness, 'Dominio aceptable');
   assert.equal(valid.report.competencies[0].score, 80);
+  assert.equal(valid.report.interview.questions[0].studentAnswer, 'Crearía una clase base y clases derivadas con métodos pequeños.');
+  assert.ok(valid.report.interview.questions[0].evidence.includes('Menciona clases'));
+  assert.ok(valid.report.exam.exercises[0].studentAnswer.startsWith('Respuesta literal'));
+  assert.ok(valid.report.exam.exercises[0].evidence.startsWith('El estudiante aplicó'));
+  // Compatibilidad: un informe anterior sin studentAnswer/evidence sigue siendo válido y se normaliza.
+  const legacy = reportFor('fase-1');
+  delete legacy.interview.questions[0].studentAnswer;
+  delete legacy.interview.questions[0].evidence;
+  delete legacy.exam.exercises[0].studentAnswer;
+  delete legacy.exam.exercises[0].evidence;
+  const normalizedLegacy = validateInterviewReport(legacy, { phaseSlug: 'fase-1', phaseTitle: title });
+  assert.equal(normalizedLegacy.report.interview.questions[0].studentAnswer, 'Propone clases y métodos');
+  assert.equal(normalizedLegacy.report.interview.questions[0].evidence, '');
+  assert.deepEqual(INTERVIEW_STATUSES, ['in_progress', 'completed', 'abandoned', 'expired']);
   // Acepta el JSON envuelto en un bloque markdown, como lo entrega un agente.
   const fenced = validateInterviewReport('Aquí tienes:\n```json\n' + JSON.stringify(reportFor('fase-1')) + '\n```', { phaseSlug: 'fase-1', phaseTitle: title });
   assert.equal(fenced.totalScore, 74);
@@ -159,6 +185,9 @@ test('attempts are isolated per user, immutable once completed, and keep the who
   assert.equal(first.status, 'in_progress');
   assert.ok(first.id && first.prompt.length > 5000);
   assert.equal(first.promptHash, interviews.phase('fase-1').promptHash);
+  assert.ok(first.expiresAt > first.startedAt);
+  assert.equal(first.verified, false);
+  assert.equal(first.evaluationSource, 'external_agent');
   // Volver a pulsar iniciar reutiliza el intento abierto.
   assert.equal(interviews.start(user, 'fase-1').id, first.id);
   assert.throws(() => interviews.start(user, 'fase-inexistente'), (error) => error.status === 404);
@@ -180,6 +209,10 @@ test('attempts are isolated per user, immutable once completed, and keep the who
   assert.equal(completed.totalScore, 74);
   assert.equal(completed.readiness, 'Dominio aceptable');
   assert.equal(completed.report.phase, 'fase-1');
+  assert.equal(completed.verified, false);
+  assert.equal(completed.evaluationSource, 'external_agent');
+  assert.equal(completed.report.verified, false);
+  assert.equal(completed.report.evaluationSource, 'external_agent');
   // No se puede volver a calificar ni modificar por SQL.
   assert.throws(() => interviews.submitReport(user, first.id, reportFor('fase-1')), (error) => error.status === 409);
   assert.throws(() => db.prepare('UPDATE interview_attempts SET total_score = 100 WHERE id = ?').run(first.id));
@@ -209,5 +242,51 @@ test('attempts are isolated per user, immutable once completed, and keep the who
 
   // La entrevista es complementaria y no altera el progreso existente.
   assert.deepEqual(service.progress(user), progressBefore);
+  db.close();
+});
+
+test('interview states include abandoned and expired, and only backend/manual evaluation can be verified', () => {
+  const { db, interviews, user, advance } = setup();
+  const active = interviews.start(user, 'fase-2');
+  assert.equal(active.expiresAt, active.startedAt + INTERVIEW_TTL_MS);
+  const abandoned = interviews.abandon(user, active.id);
+  assert.equal(abandoned.status, 'abandoned');
+  assert.ok(abandoned.abandonedAt);
+  assert.equal(abandoned.report, null);
+  assert.equal(abandoned.verified, false);
+  assert.throws(() => interviews.submitReport(user, active.id, reportFor('fase-2')), (error) => error.status === 409 && /abandonada/.test(error.message));
+  assert.throws(() => interviews.abandon(user, active.id), (error) => error.status === 409);
+
+  const expiring = interviews.start(user, 'fase-2');
+  advance(INTERVIEW_TTL_MS + 1);
+  const expired = interviews.get(user, expiring.id);
+  assert.equal(expired.status, 'expired');
+  assert.ok(expired.expiredAt);
+  assert.throws(() => interviews.submitReport(user, expiring.id, reportFor('fase-2')), (error) => error.status === 409 && /expiró/.test(error.message));
+  const stats = interviews.stats(user, 'fase-2');
+  assert.deepEqual([stats.total, stats.completed, stats.inProgress], [2, 0, null]);
+
+  // Un intento abandonado o expirado no bloquea iniciar uno nuevo.
+  const fresh = interviews.start(user, 'fase-2');
+  assert.notEqual(fresh.id, expiring.id);
+  assert.equal(fresh.status, 'in_progress');
+  // Solo una evaluación del backend o una revisión manual pueden marcarse como verificadas.
+  const verified = interviews.submitVerifiedEvaluation(user, fresh.id, reportFor('fase-2'), { source: EVALUATION_SOURCES.backendAi });
+  assert.equal(verified.status, 'completed');
+  assert.equal(verified.verified, true);
+  assert.equal(verified.evaluationSource, 'backend_ai');
+  assert.equal(verified.report.verified, true);
+  assert.equal(verified.report.evaluationSource, 'backend_ai');
+  assert.throws(() => interviews.submitVerifiedEvaluation(user, fresh.id, reportFor('fase-2'), { source: EVALUATION_SOURCES.externalAgent }), (error) => error.status === 400);
+  assert.throws(() => interviews.submitVerifiedEvaluation(user, fresh.id, reportFor('fase-2'), { source: EVALUATION_SOURCES.manualReview, verified: false }), (error) => error.status === 400);
+
+  const manualAttempt = interviews.start(user, 'fase-2');
+  const manual = interviews.submitVerifiedEvaluation(user, manualAttempt.id, reportFor('fase-2'), { source: EVALUATION_SOURCES.manualReview });
+  assert.equal(manual.verified, true);
+  assert.equal(manual.evaluationSource, 'manual_review');
+  const finalStats = interviews.stats(user, 'fase-2');
+  assert.deepEqual([finalStats.total, finalStats.completed], [4, 2]);
+  assert.equal(finalStats.best.verified, true);
+  assert.deepEqual(interviews.history(user, 'fase-2').map((item) => item.status).toSorted(), ['abandoned', 'completed', 'completed', 'expired']);
   db.close();
 });

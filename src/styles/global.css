@@ -297,8 +297,62 @@ fieldset label:hover { background: var(--surface); }
 .feedback.ok { color: var(--ok); }
 .feedback.bad { color: var(--bad); }
 
+/* Laboratorios, competencias, retos y repaso */
+.badge-state { font: .72rem var(--mono); padding: .1rem .45rem; border-radius: .35rem; border: 1px solid var(--border); white-space: nowrap; }
+.badge-state.ok { color: var(--ok); border-color: var(--ok); }
+.badge-state.bad { color: var(--bad); border-color: var(--bad); }
+.badge-state.warn { color: #b45309; border-color: #b45309; }
+.badge-state.off { color: var(--muted); }
+.lesson-lab .lesson-lab-steps { padding-left: 1.25rem; font-size: .95rem; }
+.lesson-lab .lesson-lab-steps li { margin: .35rem 0; }
+.lesson-lab-hints h3 { margin: 1.25rem 0 .25rem; font-size: 1rem; }
+.lesson-lab-hints ul { margin: .5rem 0; padding-left: 1.25rem; }
+.lesson-lab-hints li { margin: .35rem 0; color: var(--text); }
+.lesson-lab-retos { margin: 1rem 0; }
+.competency-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+.competency-summary .stat { border: 1px solid var(--border); border-radius: .65rem; padding: .75rem .9rem; background: var(--surface); display: flex; flex-direction: column; gap: .2rem; }
+.competency-summary .stat strong { font-size: 1.4rem; }
+.competency-summary .stat span { font-size: .78rem; color: var(--muted); }
+.competency-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+.competency-card { margin: 0; }
+.competency-head { display: flex; gap: .7rem; align-items: flex-start; }
+.competency-head > div { flex: 1; min-width: 0; }
+.competency-head h3 { margin: 0 0 .25rem; font-size: 1.05rem; }
+.competency-head p { margin: 0; font-size: .85rem; }
+.mastery-row { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; }
+.mastery-bar { flex: 1; height: .55rem; background: var(--border); border-radius: 99rem; overflow: hidden; }
+.mastery-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.mastery-row strong { font: .85rem var(--mono); min-width: 2.5rem; text-align: right; }
+.recommendations { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.recommendations .card { margin: 0; }
+.recommendations h3 { margin: .1rem 0 .35rem; font-size: 1.05rem; }
+.recommendations p { margin: .35rem 0; }
+.challenge-list { list-style: none; padding: 0; display: grid; gap: .85rem; }
+.challenge-list li { border-top: 1px solid var(--border); padding-top: .85rem; }
+.challenge-list li:first-child { border-top: 0; padding-top: 0; }
+.challenge-list a { font-size: 1.05rem; }
+.challenge-list .exam-state { display: block; margin: .15rem 0; }
+.challenge-list p { margin: .25rem 0 0; font-size: .9rem; }
+.challenge-layout { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: 1.25rem; }
+.challenge-layout .card { margin: 0; }
+.challenge-layout h2 { margin: .2rem 0 .5rem; font-size: 1.1rem; }
+.challenge-layout h4 { margin: 1rem 0 .35rem; }
+.challenge-editor { font: .85rem/1.55 var(--mono); min-height: 19rem; resize: vertical; tab-size: 4; white-space: pre; overflow: auto; }
+.challenge-results { margin: .75rem 0; }
+.challenge-results .feedback { margin: .35rem 0; font-size: .88rem; }
+.challenge-explanation { margin-top: 1rem; }
+.challenge-explanation h3 { margin: 0 0 .5rem; font-size: 1rem; }
+@media (max-width: 48rem) { .challenge-layout { grid-template-columns: 1fr; } }
+
 /* Entrevista técnica con IA */
 .interview-section h4 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; }
+.interview-disclaimer { border-left: 3px solid var(--accent); background: var(--soft); border-radius: .5rem; padding: .65rem .85rem; font-size: .88rem; }
+.interview-badge { font: .7rem var(--mono); padding: .12rem .45rem; border-radius: .35rem; border: 1px solid var(--border); white-space: nowrap; }
+.interview-badge.verified { color: var(--ok); border-color: var(--ok); }
+.interview-badge.unverified { color: var(--muted); }
+.interview-source { border-left: 3px solid var(--muted); }
+.interview-source.verified { border-left-color: var(--ok); }
+.interview-source.unverified { border-left-color: var(--bad); }
 .interview-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: 1.25rem 0; }
 .interview-meta > div { border: 1px solid var(--border); border-radius: .6rem; padding: .65rem .8rem; background: var(--bg); }
 .interview-meta dt { margin: 0; border: 0; padding: 0; font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }

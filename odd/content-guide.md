@@ -1,75 +1,43 @@
-# Content guide for phase writers
+# Guía de contenido (arquitectura actual)
 
-## Files (only these, for your phase N)
-- `src/content/lecciones/fase-N/leccion-M.astro` (one per lesson in `src/data/course.js`)
-- `src/content/examenes/fase-N.js`
-Do not touch anything else. No git commands. No `npm install`. Do not run `npm run build` (other writers work in this tree).
+La referencia técnica completa está en [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md). Esta guía resume cómo se crea y edita contenido.
 
-## Reader
-Spanish, neutral, "tú". Has never programmed; knows no SQL or technical English.
-- Short sentences. One idea per paragraph.
-- No technical term before it is defined. Translate or explain English terms the first time.
-- Each lesson stands on its own: redefine the basics it relies on.
-- If a topic needs a lot of theory, split the explanation into "Parte 1" and "Parte 2" (`<h3>`) and say so. Keep one page per lesson.
-- Cover every item named in the lesson title.
-- When there are pros and cons, show both and a rule for choosing.
-- C# 12 / .NET 8. T-SQL for SQL Server. Facts must be accurate; if a library changed its licence or status, say so only if you are sure.
+## Dónde vive el contenido
 
-## Lesson skeleton
-```astro
----
-import LessonBody from '../../../components/LessonBody.astro';
+- **En ejecución:** base de datos SQLite (`courses`, `modules`, `lessons`, `questions`). Se edita desde `/admin/cursos`.
+- **Semilla versionada:** `src/server/seed/fase-1.json` … `fase-8.json` y `src/server/seed/course.json`. Solo llena una base vacía; para cambios en una base existente usa el panel o la migración de contenido (`content.js`).
+- **Fases actuales:** 8 fases y 47 lecciones:
+  1. Introducción a la programación y C# desde cero (`inicio`)
+  2. Lógica y fundamentos de C# (`logica`)
+  3. POO y fundamentos .NET (`poo`)
+  4. C# moderno, estructuras de datos e ingeniería de software (`1`)
+  5. ASP.NET Core profesional (`2`)
+  6. Datos y persistencia (`3`)
+  7. Arquitectura y patrones (`4`)
+  8. Calidad, DevOps y nube (`5`)
 
-const code = String.raw`// comentarios en español
-Console.WriteLine("Hola");`;
----
-<LessonBody
-  objectives={['...', '...', '...']}
-  analogy="..."
-  definition="Una sola frase."
-  code={code}
-  output="Hola"
-  warning="Un error común y cómo evitarlo."
-  quiz={[
-    { q: '¿...?', options: ['a', 'b', 'c'], answer: 1, why: 'Porque ...' },
-    { q: '¿...?', options: ['a', 'b', 'c'], answer: 0, why: 'Porque ...' },
-  ]}
->
-  <p>Explicación (slot por defecto). Usa h3, p, ul y table.</p>
-  <svg slot="diagram" viewBox="0 0 600 200" role="img" aria-label="Descripción completa del diagrama">...</svg>
-</LessonBody>
-```
-- `objectives`: exactly 3, plain language.
-- `code`: at most 25 lines, comments in Spanish. `output` only if the code prints something; omit otherwise. It must be the real output.
-- `quiz`: 2 or 3 questions, 3 or 4 options. `answer` is 0-based; vary its position. `why` explains why the right option is right. Do not refer to options by letter or position.
-- `diagram`: include when there is structure (flow, layers, relations, comparisons); most lessons have it.
+## Estructura de una fase (`fase-N.json`)
 
-## Astro and SVG pitfalls
-- In template HTML, `<`, `>`, `{`, `}` must not appear raw: write `List&lt;T&gt;`, or `{'List<T>'}`.
-- Inside `String.raw` backticks: no backtick and no `${`.
-- SVG: inline, only `currentColor` and `var(--accent)`, `var(--soft)`, `var(--surface)`, `var(--border)`, `var(--muted)`, `var(--on-accent)`, so dark mode works. viewBox width about 600, `font-size` 16 or more, text must fit inside its box. No `<style>`, no external references, unique `id` values (prefix `fN-lM-`).
+Cada archivo contiene un objeto con:
 
-## Exam
-`export default [ { q, options: [4 strings], answer, why } ]`: exactly 10, covering every lesson of the phase, answer positions varied.
+- `number`, `examKey`, `title`, `weeks`, `icon`, `description`.
+- `project`: `name`, `description`, `objective`, `functionalRequirements[]`, `technicalRequirements[]`, `knowledge[]`, `instructions[]`, `criteria[]`, `expectedResult`.
+- `lessons[]`: cada lección tiene `number`, `key` (`fase-N/leccion-M`), `title`, `short`, `icon`, `level` (`basico|intermedio|avanzado`), `objectives` (3), `explanation` (HTML saneado con al menos 2 diagramas `<figure class="diagram">`), `analogy`, `definition`, `code` (<= 25 líneas), `output`, `warning`, `diagram` (SVG/HTML), `runnable`, `quiz[]` y `exercise`.
+- `exam[]`: banco de preguntas de examen (16 o 18 preguntas; la plataforma muestra 10 al azar).
 
-## Verify your C#
-`dotnet` 10 SDK is installed. Compile and run console examples in a `mktemp -d`-style folder under the system temp directory (outside the repo) with `<LangVersion>12</LangVersion>`; report the scratch paths. Examples needing packages or a server: check API names carefully and say they were not compiled.
+## Reglas de redacción
 
-## Report back (short)
-Files written; which examples were compiled and which were not; technical terms used that are missing from `src/data/glossary.js` (term + one-line plain definition).
+- Español neutro, pensado para alguien que nunca programó.
+- Cada término técnico se define antes de usarlo; cada lección se entiende por sí sola.
+- C# 12/.NET 8+ en ejemplos; T-SQL para SQL Server.
+- Ejemplos de código reales y verificados; salida esperada exacta si el código imprime.
+- Diagramas SVG inline, accesibles (`role="img"`, `aria-label`), colores con variables CSS del tema y caption.
+- Evaluaciones exigentes de análisis/aplicación; ver formato exacto en `odd/bank-guide.md`.
+- Records de proyecto: los proyectos integradores se gestionan en `modules.project`; los proyectos de portafolio adicionales viven en `src/data/projects.js`.
 
-## Diagrams inside the explanation (second pass)
-Each explanation (default slot) needs diagrams placed right next to the idea they illustrate, not grouped at the end: at least 2 per lesson, ideally one per main idea or "Parte" (usually 3 or 4). Keep the existing `slot="diagram"` one.
-```astro
-<figure class="diagram">
-  <svg viewBox="0 0 600 180" role="img" aria-label="Descripción completa">...</svg>
-  <figcaption>Una frase sencilla que dice qué mirar.</figcaption>
-</figure>
-```
-- Each diagram teaches one thing: step-by-step flow, before/after, good vs bad, boxes and arrows, memory picture, timeline. Vary the kinds. No decoration-only art.
-- Few words, large text (font-size 17 or more), generous spacing. Text must fit its box (about 9.5 units per character at 17); no overlapping text; arrows do not cross text.
-- Same SVG rules as above (theme colors, unique ids with `fN-lM-` prefix, including markers). On `var(--accent)` fills use `var(--on-accent)` text.
-- A term must be defined in the text before a diagram uses it.
+## Validación y publicación
 
-## Review (second pass)
-While there, proofread the lesson as a total beginner: fix unclear sentences, undefined terms, factual mistakes and typos. Keep edits targeted; do not rewrite what works. Do not change quiz answers unless wrong (report it).
+1. Edita desde el panel (`/admin/cursos`) o, si es semilla para una base vacía, el JSON correspondiente.
+2. Para comprobar el banco: `node --test tests/bank.test.js` (necesita build si aplica a páginas).
+3. Antes de terminar: `npm run build`, `npm test`, `npm run check:links`.
+4. El contenido publicado se sirve desde la base de datos; los cambios no requieren tocar componentes.

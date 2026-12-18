@@ -1,0 +1,60 @@
+---
+// Laboratorio práctico guiado de cada lección: pasos, pistas progresivas y enlaces a retos.
+const { lab, retos = [] } = Astro.props;
+---
+<section class="card lesson-lab" data-lesson-lab>
+  <p class="eyebrow">Práctica guiada</p>
+  <h2>{lab.title}</h2>
+  <p>{lab.intro}</p>
+  <ol class="lesson-lab-steps">
+    {lab.steps.map((step) => <li>{step}</li>)}
+  </ol>
+  <div class="lesson-lab-hints">
+    <h3>Pistas progresivas</h3>
+    <p class="muted">Pídelas de una en una; no revelan la solución completa.</p>
+    <ul data-lab-hints>
+      {lab.hints.map((hint) => <li data-lab-hint hidden>{hint}</li>)}
+    </ul>
+    <div class="actions">
+      <button type="button" class="secondary" data-lab-next-hint>Mostrar pista 1 de {lab.hints.length}</button>
+      <span class="exam-state" role="status" data-lab-hint-status></span>
+    </div>
+  </div>
+  {retos.length > 0 && (
+    <p class="lesson-lab-retos"><strong>Retos de programación relacionados:</strong>{' '}
+      {retos.map((reto, index) => (
+        <Fragment>{index > 0 && ' · '}<a href={`/retos/${reto.id}`}>{reto.title}</a></Fragment>
+      ))}
+    </p>
+  )}
+  <p class="muted">{lab.explanation}</p>
+  <div class="actions">
+    <a class="button secondary" href="#practica">Ir al ejercicio de la lección</a>
+  </div>
+</section>
+<script>
+  const lab = document.querySelector<HTMLElement>('[data-lesson-lab]');
+  if (lab) {
+    const hints = [...lab.querySelectorAll<HTMLElement>('[data-lab-hint]')];
+    const button = lab.querySelector<HTMLButtonElement>('[data-lab-next-hint]');
+    const status = lab.querySelector<HTMLElement>('[data-lab-hint-status]');
+    let shown = 0;
+    const paint = () => {
+      if (!button) return;
+      if (shown >= hints.length) {
+        button.hidden = true;
+        if (status) status.textContent = 'Ya mostraste todas las pistas.';
+      } else {
+        button.hidden = false;
+        button.textContent = `Mostrar pista ${shown + 1} de ${hints.length}`;
+        if (status) status.textContent = `Pistas mostradas: ${shown} de ${hints.length}`;
+      }
+    };
+    button?.addEventListener('click', () => {
+      if (shown < hints.length) hints[shown].hidden = false;
+      shown = Math.min(hints.length, shown + 1);
+      paint();
+    });
+    paint();
+  }
+</script>

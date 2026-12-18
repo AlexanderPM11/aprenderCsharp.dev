@@ -72,6 +72,9 @@ const curriculum = courses.flatMap((course) => course.modules.map((m) => ({
       {(organization || description) && <p style="flex-basis: 100%; margin: 0; text-align: center">{[organization, description].filter(Boolean).join(' · ')}</p>}
       {contact && <a href={`mailto:${contact}`}>Contacto</a>}
       <a href="/playground">Playground</a>
+      <a href="/retos">Retos de código</a>
+      <a href="/competencias">Competencias</a>
+      <a href="/repaso">Repaso</a>
       <a href="/glosario">Glosario</a>
       <a href="/reportar">Reportar un error</a>
       <a href="/proyectos">Proyectos</a>

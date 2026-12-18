@@ -106,10 +106,13 @@ export async function startAssessment(container, kind, target) {
         }));
       });
       form.querySelectorAll('input, textarea, .order button').forEach((input) => { input.disabled = true; });
-      message.textContent = passed
-        ? `Aprobado con ${score}%.`
-        : `Sacaste ${score}%. Necesitas ${minimum}%. No se indica cuáles fallaste: repasa la lección y vuelve a intentarlo.`;
-      const again = make('button', { type: 'button', className: 'secondary', textContent: passed ? 'Practicar de nuevo' : 'Nuevo intento' });
+      const practice = kind === 'review';
+      message.textContent = practice
+        ? `Repaso completado: ${score}% de aciertos. Revisa la explicación de cada pregunta para reforzar lo que falló.`
+        : passed
+          ? `Aprobado con ${score}%.`
+          : `Sacaste ${score}%. Necesitas ${minimum}%. No se indica cuáles fallaste: repasa la lección y vuelve a intentarlo.`;
+      const again = make('button', { type: 'button', className: 'secondary', textContent: practice ? 'Hacer otro repaso' : passed ? 'Practicar de nuevo' : 'Nuevo intento' });
       again.addEventListener('click', () => startAssessment(container, kind, target));
       send.replaceWith(again);
       setProgress(progress);

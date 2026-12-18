@@ -86,6 +86,20 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
 
   /** Preguntas disponibles para un tipo de evaluación y su destino. */
   function pool(kind, target) {
+    if (kind === 'review') {
+      // Evaluación de recuperación: mezcla preguntas de fases anteriores (o de todo el curso).
+      const modules = content.publishedTree().flatMap((course) => course.modules);
+      let selected;
+      if (String(target) === 'general') selected = modules;
+      else {
+        const index = modules.findIndex((module) => module.slug === String(target));
+        if (index < 0) fail(404, 'Esa evaluación no existe.');
+        selected = modules.slice(0, Math.max(1, index));
+      }
+      const items = selected.flatMap((module) => module.lessons.flatMap((lesson) => content.publishedQuestions(lesson.id, 'quiz') ?? []));
+      if (!items.length) fail(404, 'Esa evaluación no existe.');
+      return { items, size: RULES.quizSize, score: RULES.quizScore };
+    }
     if (kind === 'exam') {
       const exam = content.publishedExam(target);
       if (!exam?.items.length) fail(404, 'Ese examen no existe.');
@@ -372,7 +386,7 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
         const missing = module.lessons.filter((l) => !done.includes(l.id)).map((l) => l.id);
         if (missing.length) fail(403, 'Completa todas las lecciones de la fase para abrir el examen.', { missing });
       }
-      checkCooldown(userId, kind, String(target));
+      if (kind !== 'review') checkCooldown(userId, kind, String(target));
       const chosen = shuffled(items.length).slice(0, size).map((i) => {
         const item = items[i];
         let order = shuffled(choicesOf(item).length);
@@ -392,7 +406,7 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
       const attempt = one('SELECT * FROM attempts WHERE id = ? AND user_id = ?', String(attemptId), userId)
         ?? fail(404, 'Ese intento no existe.');
       if (attempt.submitted_at !== null) fail(409, 'Ese intento ya se calificó. Empieza uno nuevo.');
-      checkCooldown(userId, attempt.kind, attempt.target);
+      if (attempt.kind !== 'review') checkCooldown(userId, attempt.kind, attempt.target);
       const { course, items, score: minimum } = pool(attempt.kind, attempt.target);
       const chosen = JSON.parse(attempt.items).map(({ id, order }) => ({ item: items.find((q) => q.id === id), order }));
       if (chosen.some(({ item, order }) => !item || choicesOf(item).length !== order.length)) {
@@ -404,8 +418,8 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
       const passed = score >= minimum;
       run('UPDATE attempts SET submitted_at = ?, score = ?, passed = ? WHERE id = ?', now(), score, Number(passed), attempt.id);
       if (passed && attempt.kind === 'exam') issueCertificate(userId, course.id);
-      // Al fallar solo se da la nota: saber qué se acertó permitiría aprobar descartando.
-      if (!passed) return { score, passed, minimum };
+      // En el repaso siempre se explica cada respuesta; en evaluaciones formales, solo al aprobar.
+      if (!passed && attempt.kind !== 'review') return { score, passed, minimum };
       return { score, passed, minimum, results: chosen.map(({ item }, i) => ({ ok: hits[i], why: item.why })) };
     },
 

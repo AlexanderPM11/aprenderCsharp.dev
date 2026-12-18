@@ -5,14 +5,23 @@ import { transaction } from './db.js';
 import { fail } from './errors.js';
 import { createContent } from './content.js';
 
-export const INTERVIEW_PROMPT_VERSION = '1';
+export const INTERVIEW_PROMPT_VERSION = '2';
+
+export const INTERVIEW_STATUSES = ['in_progress', 'completed', 'abandoned', 'expired'];
+export const EVALUATION_SOURCES = {
+  externalAgent: 'external_agent',
+  backendAi: 'backend_ai',
+  manualReview: 'manual_review',
+};
+export const EXTERNAL_EVALUATION_SOURCE = EVALUATION_SOURCES.externalAgent;
+export const INTERVIEW_TTL_MS = 24 * 60 * 60 * 1000;
 
 export const INTERVIEW_RUBRIC = [
-  { key: 'conceptual', label: 'Comprensión conceptual', max: 15 },
-  { key: 'reasoning', label: 'Capacidad de razonamiento', max: 15 },
-  { key: 'application', label: 'Aplicación práctica', max: 15 },
-  { key: 'clarity', label: 'Claridad y profundidad técnica', max: 10 },
-  { key: 'justification', label: 'Capacidad de justificar decisiones', max: 5 },
+  { key: 'conceptual', label: 'Comprensión conceptual', max: 15, guide: 'Explica con precisión los conceptos del bloque, sus relaciones y límites, sin contradicciones.' },
+  { key: 'reasoning', label: 'Capacidad de razonamiento', max: 15, guide: 'Justifica paso a paso, compara alternativas y detecta casos límite o supuestos.' },
+  { key: 'application', label: 'Aplicación práctica', max: 15, guide: 'Resuelve situaciones y ejercicios del bloque con una solución correcta o parcialmente correcta y verificable.' },
+  { key: 'clarity', label: 'Claridad y profundidad técnica', max: 10, guide: 'Organiza la respuesta y usa terminología técnica con propiedad; no valora acento, velocidad ni elocuencia.' },
+  { key: 'justification', label: 'Capacidad de justificar decisiones', max: 5, guide: 'Da razones técnicas concretas para sus decisiones y reconoce compromisos o trade-offs.' },
 ];
 export const INTERVIEW_TOTAL = 60;
 export const EXAM_TOTAL = 40;
@@ -163,12 +172,14 @@ function lessonSection(lesson) {
 /** Genera el prompt específico de un bloque a partir de su contenido académico real. */
 export function buildInterviewPrompt(context) {
   const { course, module, lessons, project, competencies, technologies, plan, difficulty } = context;
-  const rubricRows = INTERVIEW_RUBRIC.map((item) => `| ${item.label} | ${item.max} |`).join('\n');
+  const rubricRows = INTERVIEW_RUBRIC.map((item) => `| ${item.label} | ${item.max} | ${item.guide} |`).join('\n');
   const lessonLevels = lessons.map((lesson) => `Lección ${lesson.number}: ${LEVEL_LABEL[lesson.level] ?? lesson.level}`).join(' · ');
 
   return `# Entrevista técnica con IA — ${module.title}
 
 Actúa como un entrevistador técnico profesional especializado en C# y .NET. Vas a evaluar a una persona que acaba de completar el bloque «${module.title}» del curso «${course.title}». La entrevista debe demostrar si comprende los conocimientos del bloque y si sabe aplicarlos en situaciones reales de desarrollo de software. No evalúes el acento, la velocidad al hablar, la elocuencia ni la forma de expresarse: evalúa únicamente el conocimiento técnico y el razonamiento.
+
+Este resultado es formativo y orientativo. En esta versión la plataforma no dispone de un proveedor de IA integrado: el informe que generes se guardará como evaluación externa autodeclarada (no verificada) y no constituye una certificación oficial de dominio.
 
 ## Contexto académico real del bloque
 - Curso: ${course.title}
@@ -233,10 +244,10 @@ Cuando termines la entrevista verbal, genera un examen individualizado para comp
 
 ## Sistema de calificación sobre 100 puntos
 ### Entrevista verbal: 60 puntos
-| Criterio | Puntuación máxima |
-|---|---:|
+| Criterio | Puntuación máxima | Evidencia observable |
+|---|---:|---|
 ${rubricRows}
-| **Total** | **60** |
+| **Total** | **60** | |
 
 ### Examen técnico: 40 puntos
 Distribuye los 40 puntos entre los ${plan.examExercises} ejercicios según su dificultad, complejidad y competencias evaluadas. La suma de los puntajes máximos de los ejercicios debe ser exactamente 40.
@@ -279,15 +290,15 @@ Al finalizar, además de tu explicación al estudiante, entrega un único bloque
   "interview": {
     "criteria": { "conceptual": 0, "reasoning": 0, "application": 0, "clarity": 0, "justification": 0 },
     "questions": [
-      { "question": "Pregunta realizada", "type": "conceptual", "answerSummary": "Resumen de la respuesta", "score": 0, "maxScore": 10, "feedback": "Evaluación con evidencia", "improvement": "Cómo mejorarla" }
+      { "question": "Pregunta realizada", "type": "conceptual", "studentAnswer": "Respuesta o transcripción del estudiante", "answerSummary": "Resumen fiel de la respuesta", "evidence": "Cita o hecho concreto que justifica la puntuación", "score": 0, "maxScore": 10, "feedback": "Evaluación con evidencia", "improvement": "Cómo mejorarla" }
     ],
     "followUps": [
-      { "question": "Pregunta de profundización", "answerSummary": "Resumen de la respuesta", "assessment": "Evaluación breve", "score": 0, "maxScore": 2 }
+      { "question": "Pregunta de profundización", "studentAnswer": "Respuesta del estudiante", "answerSummary": "Resumen de la respuesta", "evidence": "Evidencia concreta", "assessment": "Evaluación breve", "score": 0, "maxScore": 2 }
     ]
   },
   "exam": {
     "exercises": [
-      { "number": 1, "type": "multiple-choice", "prompt": "Enunciado del ejercicio", "answerSummary": "Respuesta del estudiante", "correct": true, "score": 0, "maxScore": 5, "feedback": "Evaluación", "solution": "Solución esperada", "improvement": "Qué mejorar" }
+      { "number": 1, "type": "multiple-choice", "prompt": "Enunciado del ejercicio", "studentAnswer": "Respuesta del estudiante", "answerSummary": "Resumen de la respuesta", "evidence": "Evidencia que justifica la puntuación", "correct": true, "score": 0, "maxScore": 5, "feedback": "Evaluación", "solution": "Solución esperada", "improvement": "Qué mejorar" }
     ]
   },
   "competencies": [
@@ -305,7 +316,7 @@ Al finalizar, además de tu explicación al estudiante, entrega un único bloque
 }
 \`\`\`
 
-Reglas del JSON: "version" debe ser 1; "phase" debe ser exactamente "${module.slug}"; "criteria" debe tener como máximo conceptual 15, reasoning 15, application 15, clarity 10 y justification 5; los ejercicios del examen deben ser entre 8 y 12 y la suma de sus "maxScore" debe ser exactamente 40; cada "score" debe ser un entero entre 0 y su "maxScore"; las puntuaciones de competencias son porcentajes enteros entre 0 y 100. No inventes ejecuciones de código que no hayas realizado.
+Reglas del JSON: "version" debe ser 1; "phase" debe ser exactamente "${module.slug}"; "criteria" debe tener como máximo conceptual 15, reasoning 15, application 15, clarity 10 y justification 5; los ejercicios del examen deben ser entre 8 y 12 y la suma de sus "maxScore" debe ser exactamente 40; cada "score" debe ser un entero entre 0 y su "maxScore"; las puntuaciones de competencias son porcentajes enteros entre 0 y 100. Guarda en "studentAnswer" la respuesta del estudiante (o su transcripción fiel) y en "evidence" la cita o hecho concreto que justifica cada puntuación; no inventes evidencias. No inventes ejecuciones de código que no hayas realizado.
 `;
 }
 
@@ -386,10 +397,13 @@ export function validateInterviewReport(input, { phaseSlug, phaseTitle }) {
   if (raw.interview.questions.length > 20) bad('hay demasiadas preguntas en la entrevista');
   const questions = raw.interview.questions.map((item, i) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) bad(`la pregunta ${i + 1} no es válida`);
+    const answerSummary = clean(item.answerSummary, `el resumen de la respuesta ${i + 1}`, 3000, true);
     return {
       question: clean(item.question, `la pregunta ${i + 1}`, 1500, true),
       type: clean(item.type, `el tipo de la pregunta ${i + 1}`, 80) || 'conceptual',
-      answerSummary: clean(item.answerSummary, `el resumen de la respuesta ${i + 1}`, 3000, true),
+      studentAnswer: clean(item.studentAnswer, `la respuesta del estudiante ${i + 1}`, 12_000) || answerSummary,
+      answerSummary,
+      evidence: clean(item.evidence, `la evidencia de la pregunta ${i + 1}`, 4000),
       score: optionalInteger(item.score, `la puntuación de la pregunta ${i + 1}`, 100),
       maxScore: optionalInteger(item.maxScore, `el máximo de la pregunta ${i + 1}`, 100),
       feedback: clean(item.feedback, `la evaluación de la pregunta ${i + 1}`, 3000),
@@ -400,9 +414,12 @@ export function validateInterviewReport(input, { phaseSlug, phaseTitle }) {
   if (!Array.isArray(followUpsRaw) || followUpsRaw.length > 12) bad('las preguntas de profundización no son válidas');
   const followUps = followUpsRaw.map((item, i) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) bad(`la profundización ${i + 1} no es válida`);
+    const answerSummary = clean(item.answerSummary, `el resumen de la profundización ${i + 1}`, 3000, true);
     return {
       question: clean(item.question, `la profundización ${i + 1}`, 1500, true),
-      answerSummary: clean(item.answerSummary, `el resumen de la profundización ${i + 1}`, 3000, true),
+      studentAnswer: clean(item.studentAnswer, `la respuesta del estudiante en la profundización ${i + 1}`, 12_000) || answerSummary,
+      answerSummary,
+      evidence: clean(item.evidence, `la evidencia de la profundización ${i + 1}`, 4000),
       assessment: clean(item.assessment, `la evaluación de la profundización ${i + 1}`, 2000),
       score: optionalInteger(item.score, `la puntuación de la profundización ${i + 1}`, 100),
       maxScore: optionalInteger(item.maxScore, `el máximo de la profundización ${i + 1}`, 100),
@@ -421,11 +438,14 @@ export function validateInterviewReport(input, { phaseSlug, phaseTitle }) {
     if (!Number.isInteger(score) || score < 0 || score > maxScore) bad(`la puntuación del ejercicio ${i + 1} debe ser un entero entre 0 y ${maxScore}`);
     examMax += maxScore;
     examScore += score;
+    const answerSummary = clean(item.answerSummary, `la respuesta del ejercicio ${i + 1}`, 3000, true);
     return {
       number: i + 1,
       type: clean(item.type, `el tipo del ejercicio ${i + 1}`, 80) || 'ejercicio',
       prompt: clean(item.prompt, `el enunciado del ejercicio ${i + 1}`, 3000, true),
-      answerSummary: clean(item.answerSummary, `la respuesta del ejercicio ${i + 1}`, 3000, true),
+      studentAnswer: clean(item.studentAnswer, `la respuesta del estudiante en el ejercicio ${i + 1}`, 12_000) || answerSummary,
+      answerSummary,
+      evidence: clean(item.evidence, `la evidencia del ejercicio ${i + 1}`, 4000),
       correct: typeof item.correct === 'boolean' ? item.correct : null,
       score, maxScore,
       feedback: clean(item.feedback, `la evaluación del ejercicio ${i + 1}`, 3000),
@@ -481,20 +501,36 @@ export function validateInterviewReport(input, { phaseSlug, phaseTitle }) {
 
 const SELECT = `SELECT a.* FROM interview_attempts a`;
 
-export function createInterviews(db, { content = createContent(db), now = Date.now } = {}) {
+export function createInterviews(db, { content = createContent(db), now = Date.now, expiryMs = INTERVIEW_TTL_MS } = {}) {
   const clock = () => (typeof now === 'function' ? now() : now);
+  const expireStale = (userId, slug = null) => {
+    const at = clock();
+    const sql = `UPDATE interview_attempts
+      SET status = 'expired', expired_at = ?, duration_seconds = MAX(0, CAST((? - started_at) / 1000 AS INTEGER))
+      WHERE user_id = ? AND status = 'in_progress' AND expires_at IS NOT NULL AND expires_at <= ?`;
+    if (slug == null) db.prepare(sql).run(at, at, userId, at);
+    else db.prepare(`${sql} AND phase_slug = ?`).run(at, at, userId, at, String(slug));
+  };
   const summary = (row) => ({
     id: row.id, phaseSlug: row.phase_slug, phaseNumber: row.phase_number, phaseTitle: row.phase_title,
-    status: row.status, startedAt: row.started_at, completedAt: row.completed_at,
+    status: row.status, evaluationSource: row.evaluation_source, verified: Boolean(row.verified),
+    startedAt: row.started_at, expiresAt: row.expires_at, completedAt: row.completed_at,
+    abandonedAt: row.abandoned_at, expiredAt: row.expired_at,
     durationSeconds: row.duration_seconds, interviewScore: row.interview_score, examScore: row.exam_score,
     totalScore: row.total_score, readiness: row.readiness,
   });
-  const full = (row, { prompt = false } = {}) => ({
-    ...summary(row),
-    promptVersion: row.prompt_version, promptHash: row.prompt_hash,
-    ...(prompt ? { prompt: row.prompt } : {}),
-    report: row.status === 'completed' ? JSON.parse(row.report) : null,
-  });
+  const full = (row, { prompt = false } = {}) => {
+    let report = null;
+    if (row.status === 'completed') {
+      report = { ...JSON.parse(row.report || '{}'), evaluationSource: row.evaluation_source, verified: Boolean(row.verified) };
+    }
+    return {
+      ...summary(row),
+      promptVersion: row.prompt_version, promptHash: row.prompt_hash,
+      ...(prompt ? { prompt: row.prompt } : {}),
+      report,
+    };
+  };
 
   const phase = (slug) => {
     const definition = phaseDefinition(content, slug);
@@ -509,9 +545,13 @@ export function createInterviews(db, { content = createContent(db), now = Date.n
     };
   };
 
-  const history = (userId, slug) => db.prepare(`${SELECT} WHERE a.user_id = ? AND a.phase_slug = ? ORDER BY a.started_at DESC, a.id DESC`)
-    .all(userId, String(slug)).map(summary);
+  const history = (userId, slug) => {
+    expireStale(userId, slug);
+    return db.prepare(`${SELECT} WHERE a.user_id = ? AND a.phase_slug = ? ORDER BY a.started_at DESC, a.id DESC`)
+      .all(userId, String(slug)).map(summary);
+  };
   const stats = (userId, slug) => {
+    expireStale(userId, slug);
     const rows = db.prepare(`${SELECT} WHERE a.user_id = ? AND a.phase_slug = ? ORDER BY a.started_at DESC, a.id DESC`).all(userId, String(slug));
     const completed = rows.filter((row) => row.status === 'completed');
     const byBest = completed.toSorted((a, b) => (b.total_score - a.total_score) || (b.completed_at - a.completed_at));
@@ -526,14 +566,39 @@ export function createInterviews(db, { content = createContent(db), now = Date.n
     };
   };
   const active = (userId, slug) => {
+    expireStale(userId, slug);
     const row = db.prepare(`${SELECT} WHERE a.user_id = ? AND a.phase_slug = ? AND a.status = 'in_progress' ORDER BY a.started_at DESC, a.id DESC LIMIT 1`)
       .get(userId, String(slug));
     return row ? full(row, { prompt: true }) : null;
   };
   const get = (userId, id) => {
+    expireStale(userId);
     const row = db.prepare(`${SELECT} WHERE a.id = ? AND a.user_id = ?`).get(String(id), userId);
     return row ? full(row) : null;
   };
+
+  const completeAttempt = (userId, attemptId, input, { source, verified }) => transaction(db, () => {
+    expireStale(userId);
+    const row = db.prepare(`${SELECT} WHERE a.id = ? AND a.user_id = ?`).get(String(attemptId), userId);
+    if (!row) fail(404, 'Esa entrevista no existe.');
+    if (row.status === 'completed') fail(409, 'Esta entrevista ya está finalizada.');
+    if (row.status === 'abandoned') fail(409, 'Esta entrevista fue abandonada. Inicia una nueva.');
+    if (row.status === 'expired') fail(409, 'Esta entrevista expiró. Inicia una nueva.');
+    if (row.status !== 'in_progress') fail(409, 'Esta entrevista ya está cerrada.');
+    const checked = validateInterviewReport(input, { phaseSlug: row.phase_slug, phaseTitle: row.phase_title });
+    checked.report.evaluationSource = source;
+    checked.report.verified = Boolean(verified);
+    const at = clock();
+    const duration = Math.max(0, Math.round((at - row.started_at) / 1000));
+    const { changes } = db.prepare(`UPDATE interview_attempts
+      SET status = 'completed', completed_at = ?, duration_seconds = ?, interview_score = ?, exam_score = ?,
+          total_score = ?, readiness = ?, evaluation_source = ?, verified = ?, report = ?
+      WHERE id = ? AND user_id = ? AND status = 'in_progress'`)
+      .run(at, duration, checked.interviewScore, checked.examScore, checked.totalScore, checked.readiness.label,
+        source, verified ? 1 : 0, JSON.stringify(checked.report), row.id, userId);
+    if (!changes) fail(409, 'Esta entrevista ya está cerrada.');
+    return full(db.prepare(`${SELECT} WHERE a.id = ?`).get(row.id));
+  });
 
   return {
     phase, history, stats, active, get,
@@ -541,38 +606,54 @@ export function createInterviews(db, { content = createContent(db), now = Date.n
       const definition = phase(String(slug));
       if (!definition) fail(404, 'Esa entrevista no existe.');
       return transaction(db, () => {
-        const open = active(userId, slug);
-        if (open) return open;
+        expireStale(userId, slug);
+        const open = db.prepare(`${SELECT} WHERE a.user_id = ? AND a.phase_slug = ? AND a.status = 'in_progress' ORDER BY a.started_at DESC, a.id DESC LIMIT 1`)
+          .get(userId, String(slug));
+        if (open) return full(open, { prompt: true });
         const at = clock();
         const id = randomUUID();
         db.prepare(`INSERT INTO interview_attempts
-          (id, user_id, module_id, phase_slug, phase_number, phase_title, prompt_version, prompt_hash, prompt, status, started_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'in_progress', ?)`)
+          (id, user_id, module_id, phase_slug, phase_number, phase_title, prompt_version, prompt_hash, prompt, status, evaluation_source, verified, started_at, expires_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'in_progress', ?, 0, ?, ?)`)
           .run(id, userId, definition.module.id, definition.module.slug, definition.module.number, definition.module.title,
-            definition.promptVersion, definition.promptHash, definition.prompt, at);
+            definition.promptVersion, definition.promptHash, definition.prompt, EXTERNAL_EVALUATION_SOURCE, at, at + expiryMs);
         return full(db.prepare(`${SELECT} WHERE a.id = ?`).get(id), { prompt: true });
       });
     },
+    /** Resultado aportado por un agente externo: queda como autodeclarado y no verificado. */
     submitReport(userId, attemptId, input) {
+      return completeAttempt(userId, attemptId, input, { source: EXTERNAL_EVALUATION_SOURCE, verified: false });
+    },
+    /** Reservado para un evaluador de IA del backend o una revisión manual: único camino para marcar como verificado. */
+    submitVerifiedEvaluation(userId, attemptId, input, { source = EVALUATION_SOURCES.backendAi, verified = true } = {}) {
+      if (![EVALUATION_SOURCES.backendAi, EVALUATION_SOURCES.manualReview].includes(source)) {
+        fail(400, 'Esa fuente no puede emitir una evaluación verificada.');
+      }
+      if (verified !== true) fail(400, 'Una evaluación del backend debe quedar verificada.');
+      return completeAttempt(userId, attemptId, input, { source, verified: true });
+    },
+    abandon(userId, attemptId) {
       return transaction(db, () => {
+        expireStale(userId);
         const row = db.prepare(`${SELECT} WHERE a.id = ? AND a.user_id = ?`).get(String(attemptId), userId);
         if (!row) fail(404, 'Esa entrevista no existe.');
-        if (row.status !== 'in_progress') fail(409, 'Esta entrevista ya está finalizada.');
-        const checked = validateInterviewReport(input, { phaseSlug: row.phase_slug, phaseTitle: row.phase_title });
+        if (row.status === 'completed') fail(409, 'Esta entrevista ya está finalizada.');
+        if (row.status === 'abandoned') fail(409, 'Esta entrevista ya fue abandonada.');
+        if (row.status === 'expired') fail(409, 'Esta entrevista ya expiró.');
+        if (row.status !== 'in_progress') fail(409, 'Esta entrevista ya está cerrada.');
         const at = clock();
         const duration = Math.max(0, Math.round((at - row.started_at) / 1000));
         const { changes } = db.prepare(`UPDATE interview_attempts
-          SET status = 'completed', completed_at = ?, duration_seconds = ?, interview_score = ?, exam_score = ?,
-              total_score = ?, readiness = ?, report = ?
+          SET status = 'abandoned', abandoned_at = ?, duration_seconds = ?
           WHERE id = ? AND user_id = ? AND status = 'in_progress'`)
-          .run(at, duration, checked.interviewScore, checked.examScore, checked.totalScore, checked.readiness.label,
-            JSON.stringify(checked.report), row.id, userId);
-        if (!changes) fail(409, 'Esta entrevista ya está finalizada.');
+          .run(at, duration, row.id, userId);
+        if (!changes) fail(409, 'Esta entrevista ya está cerrada.');
         return full(db.prepare(`${SELECT} WHERE a.id = ?`).get(row.id));
       });
     },
     /** Resumen por fase para la página de progreso. */
     summaryFor(userId) {
+      expireStale(userId);
       return Object.fromEntries(db.prepare('SELECT DISTINCT phase_slug FROM interview_attempts WHERE user_id = ?').all(userId)
         .map((row) => [row.phase_slug, stats(userId, row.phase_slug)]));
     },

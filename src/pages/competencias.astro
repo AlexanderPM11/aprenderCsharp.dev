@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { content, currentUser, db } from '../server/app.js';
+import { competencyMap } from '../server/learning.js';
+import { getChallenge } from '../server/challenges.js';
+
+const user = currentUser(Astro);
+const map = user ? competencyMap(db, content, user.id) : null;
+const statusClass = { domina: 'ok', en_desarrollo: 'warn', reforzar: 'bad', sin_datos: 'off' };
+const loginHref = `/cuenta?volver=${encodeURIComponent('/competencias')}`;
+---
+<Base title="Mapa de competencias">
+  <p class="eyebrow">Tu aprendizaje</p>
+  <h1>Mapa de competencias</h1>
+  <p>Este panel resume qué conocimientos dominas, cuáles están en desarrollo y cuáles necesitas reforzar a partir de tus lecciones completadas, evaluaciones y exámenes.</p>
+  {!user ? (
+    <div class="card">
+      <p>Inicia sesión para ver tu mapa de competencias y tus recomendaciones personalizadas.</p>
+      <a class="button" href={loginHref}>Iniciar sesión</a>
+    </div>
+  ) : (
+    <Fragment>
+      <div class="competency-summary">
+        <div class="stat"><strong>{map.summary.mastered}</strong><span>Competencias dominadas</span></div>
+        <div class="stat"><strong>{map.summary.developing}</strong><span>En desarrollo</span></div>
+        <div class="stat"><strong>{map.summary.reinforce}</strong><span>Necesitan refuerzo</span></div>
+        <div class="stat"><strong>{map.summary.noData}</strong><span>Sin actividad</span></div>
+      </div>
+
+      <h2>Competencias del curso</h2>
+      <div class="competency-grid">
+        {map.competencies.map((item) => (
+          <section class="card competency-card" data-competency={item.id} data-mastery={item.mastery}>
+            <header class="competency-head">
+              <span class="badge"><Icon name={item.icon} /></span>
+              <div>
+                <h3>{item.name}</h3>
+                <p class="muted">{item.description}</p>
+              </div>
+              <span class:list={['badge-state', statusClass[item.status.code]]}>{item.status.label}</span>
+            </header>
+            <div class="mastery-row">
+              <div class="mastery-bar" role="img" aria-label={`${item.name}: ${item.mastery}% de dominio`}><span style={`width:${item.mastery}%`}></span></div>
+              <strong>{item.mastery}%</strong>
+            </div>
+            {item.weakLessons.length > 0 && (
+              <p class="muted">Lecciones a reforzar: {item.weakLessons.map((lesson, i) => (
+                <Fragment>{i > 0 && ', '}<a href={lesson.path}>{lesson.title}</a></Fragment>
+              ))}</p>
+            )}
+            {item.retos.length > 0 && (
+              <p class="muted">Retos recomendados: {item.retos.map((id, i) => {
+                const reto = getChallenge(id);
+                return reto ? <Fragment>{i > 0 && ', '}<a href={`/retos/${reto.id}`}>{reto.title}</a></Fragment> : null;
+              })}</p>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <h2>Recomendaciones personalizadas</h2>
+      {map.recommendations.length === 0 ? (
+        <p class="card">¡Buen trabajo! No hay recomendaciones pendientes ahora mismo.</p>
+      ) : (
+        <ul class="recommendations">
+          {map.recommendations.map((item) => (
+            <li class="card">
+              <p class="eyebrow">{item.kind === 'entrevista' ? 'Entrevista (orientativa)' : item.kind === 'error-frecuente' ? 'Error frecuente' : 'Siguiente paso'}</p>
+              <h3>{item.title}</h3>
+              <p>{item.message}</p>
+              <a href={item.link}>{item.linkLabel} →</a>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div class="actions">
+        <a class="button secondary" href="/repaso">Evaluación de recuperación</a>
+        <a class="button secondary" href="/retos">Retos de programación</a>
+        <a class="button secondary" href="/progreso">Ver mi progreso</a>
+      </div>
+    </Fragment>
+  )}
+</Base>

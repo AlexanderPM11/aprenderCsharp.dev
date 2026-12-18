@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { content, currentUser } from '../server/app.js';
+
+const modules = content.publishedTree().flatMap((course) => course.modules);
+const user = currentUser(Astro);
+const loginHref = `/cuenta?volver=${encodeURIComponent('/repaso')}`;
+---
+<Base title="Evaluación de recuperación">
+  <p class="eyebrow">Repaso espaciado</p>
+  <h1>Evaluación de recuperación</h1>
+  <p>Mezcla preguntas de conocimientos anteriores para ayudarte a recordar lo aprendido. Es una práctica formativa: no modifica tus lecciones completadas, tus exámenes ni tu certificado, y muestra la explicación de cada respuesta al terminar.</p>
+  {!user ? (
+    <div class="card">
+      <p>Inicia sesión para hacer una evaluación de recuperación.</p>
+      <a class="button" href={loginHref}>Iniciar sesión</a>
+    </div>
+  ) : (
+    <Fragment>
+      <section class="card">
+        <h2>Elige qué quieres repasar</h2>
+        <div class="actions">
+          <button type="button" data-review-start data-target="general">Repaso general de todo el curso</button>
+          {modules.map((module) => (
+            <button type="button" class="secondary" data-review-start data-target={module.slug}>
+              Antes de Fase {module.number} · {module.title}
+            </button>
+          ))}
+        </div>
+        <p class="muted">Cada repaso incluye 5 preguntas aleatorias de las lecciones y fases anteriores. Puedes repetirlo cuando quieras.</p>
+      </section>
+      <div data-assessment></div>
+    </Fragment>
+  )}
+</Base>
+<script>
+  import { startAssessment } from '../scripts/assessment.js';
+
+  const container = document.querySelector<HTMLElement>('[data-assessment]');
+  document.querySelectorAll<HTMLButtonElement>('[data-review-start]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!container) return;
+      startAssessment(container, 'review', button.dataset.target!);
+      container.scrollIntoView({ block: 'start' });
+    });
+  });
+</script>
