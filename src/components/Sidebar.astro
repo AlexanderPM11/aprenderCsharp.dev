@@ -32,6 +32,7 @@ const pages = [['/playground', 'Playground', 'braces'], ['/progreso', 'Mi progre
               <li><a href={lesson.path} data-lesson={lesson.id} title={lesson.title} aria-current={currentAttr(lesson.path)}><Icon name={lesson.icon} />{lesson.short}</a></li>
             ))}
             {module.hasExam && <li><a href={module.examPath} aria-current={currentAttr(module.examPath)}><Icon name="trophy" />Examen <span class="exam-state" data-exam-state={module.examKey}></span></a></li>}
+            {module.hasExam && <li><a href={`${module.path}/entrevista`} aria-current={currentAttr(`${module.path}/entrevista`)}><Icon name="signal" />Entrevista técnica con IA</a></li>}
           </ol>
         </details>
       ))}

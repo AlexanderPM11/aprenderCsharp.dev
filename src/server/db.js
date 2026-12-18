@@ -174,6 +174,33 @@ const MIGRATIONS = [
   CREATE TRIGGER content_migrations_no_delete BEFORE DELETE ON content_migrations
     BEGIN SELECT RAISE(ABORT, 'El historial de migraciones de contenido no se puede borrar.'); END;
   `,
+  // 7: entrevistas técnicas con IA. Cada intento conserva su prompt y su informe; una vez completado no se edita.
+  `
+  CREATE TABLE interview_attempts (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    module_id INTEGER REFERENCES modules(id) ON DELETE SET NULL,
+    phase_slug TEXT NOT NULL,
+    phase_number INTEGER NOT NULL,
+    phase_title TEXT NOT NULL,
+    prompt_version TEXT NOT NULL,
+    prompt_hash TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'completed')),
+    started_at INTEGER NOT NULL,
+    completed_at INTEGER,
+    duration_seconds INTEGER,
+    interview_score INTEGER,
+    exam_score INTEGER,
+    total_score INTEGER,
+    readiness TEXT,
+    report TEXT NOT NULL DEFAULT '{}'
+  );
+  CREATE INDEX interview_attempts_by_user_phase ON interview_attempts (user_id, phase_slug, started_at DESC);
+  CREATE TRIGGER interview_attempts_completed_immutable BEFORE UPDATE ON interview_attempts
+    WHEN OLD.status = 'completed'
+    BEGIN SELECT RAISE(ABORT, 'La entrevista ya está completada y no se puede modificar.'); END;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

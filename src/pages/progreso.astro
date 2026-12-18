@@ -1,24 +1,38 @@
 ---
 import Base from '../layouts/Base.astro';
-import { content } from '../server/app.js';
+import { content, currentUser, interviews } from '../server/app.js';
 import { PASS_SCORE } from '../lib/rules.js';
 
 const modules = content.publishedTree().flatMap((c) => c.modules);
+const user = currentUser(Astro);
+const interviewStats = Object.fromEntries(modules.map((module) => [module.slug, user ? interviews.stats(user.id, module.slug) : null]));
 ---
 <Base title="Mi progreso">
   <h1>Mi progreso</h1>
   <p><progress max="100" value="0" data-progress-bar aria-label="Porcentaje total"></progress> <strong data-progress-label>0%</strong></p>
-  <p class="muted">El porcentaje total cuenta lecciones completadas y exámenes aprobados (desde {PASS_SCORE}%).</p>
+  <p class="muted">El porcentaje total cuenta lecciones completadas y exámenes aprobados (desde {PASS_SCORE}%). Las entrevistas técnicas son complementarias: no afectan el porcentaje ni el certificado.</p>
   <table>
-    <thead><tr><th scope="col">Fase</th><th scope="col">Lecciones</th><th scope="col">Examen</th></tr></thead>
+    <thead><tr><th scope="col">Fase</th><th scope="col">Lecciones</th><th scope="col">Examen</th><th scope="col">Entrevista técnica</th></tr></thead>
     <tbody>
-      {modules.map((module) => (
-        <tr>
-          <th scope="row">{module.number}. {module.title}</th>
-          <td><span data-phase-done={module.examKey}>0</span> de {module.lessons.length}</td>
-          <td>{module.hasExam && <a href={module.examPath}>Ver</a>} {module.hasExam && <span data-exam-state={module.examKey}></span>}</td>
-        </tr>
-      ))}
+      {modules.map((module) => {
+        const stats = interviewStats[module.slug];
+        return (
+          <tr>
+            <th scope="row">{module.number}. {module.title}</th>
+            <td><span data-phase-done={module.examKey}>0</span> de {module.lessons.length}</td>
+            <td>{module.hasExam && <a href={module.examPath}>Ver</a>} {module.hasExam && <span data-exam-state={module.examKey}></span>}</td>
+            <td>
+              {module.hasExam && (
+                user && stats?.best ? (
+                  <Fragment><a href={`${module.path}/entrevista`}>{stats.best.totalScore}/100</a> <span class="muted">({stats.completed} {stats.completed === 1 ? 'intento' : 'intentos'})</span></Fragment>
+                ) : (
+                  <a href={`${module.path}/entrevista`}>{user ? 'Hacer' : 'Ver'}</a>
+                )
+              )}
+            </td>
+          </tr>
+        );
+      })}
     </tbody>
   </table>
   <h2>Lecciones</h2>

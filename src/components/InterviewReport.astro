@@ -1,0 +1,153 @@
+---
+// Informe estructurado de una entrevista técnica finalizada.
+const { attempt } = Astro.props;
+const report = attempt.report;
+const date = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' });
+const duration = attempt.durationSeconds == null ? '—'
+  : attempt.durationSeconds < 60 ? `${attempt.durationSeconds} s`
+    : `${Math.floor(attempt.durationSeconds / 60)} min ${attempt.durationSeconds % 60} s`;
+const rubric = [
+  ['conceptual', 'Comprensión conceptual', 15],
+  ['reasoning', 'Capacidad de razonamiento', 15],
+  ['application', 'Aplicación práctica', 15],
+  ['clarity', 'Claridad y profundidad técnica', 10],
+  ['justification', 'Capacidad de justificar decisiones', 5],
+];
+const listOrEmpty = (items, empty = 'Sin elementos registrados.') => (items?.length ? items : [empty]);
+const multi = (value) => Array.isArray(value) && value.length > 0;
+---
+<article class="interview-report" data-interview-report data-attempt-id={attempt.id}>
+  <header class="card interview-report-head">
+    <p class="eyebrow">Informe de entrevista técnica con IA</p>
+    <h2>Fase {attempt.phaseNumber} · {attempt.phaseTitle}</h2>
+    <dl class="interview-meta">
+      <div><dt>Fecha de realización</dt><dd>{date.format(attempt.completedAt)} UTC</dd></div>
+      <div><dt>Duración</dt><dd>{duration}</dd></div>
+      <div><dt>Estado</dt><dd>Finalizada</dd></div>
+      <div><dt>Identificador del intento</dt><dd><code>{attempt.id}</code></dd></div>
+    </dl>
+  </header>
+
+  <section class="interview-scores">
+    <div class="stat"><strong>{attempt.interviewScore}<span class="muted"> / 60</span></strong><span>Entrevista verbal</span></div>
+    <div class="stat"><strong>{attempt.examScore}<span class="muted"> / 40</span></strong><span>Examen técnico</span></div>
+    <div class="stat"><strong>{attempt.totalScore}<span class="muted"> / 100</span></strong><span>Calificación general</span></div>
+    <div class="stat"><strong>{attempt.readiness}</strong><span>Nivel de preparación</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Resultado de la entrevista verbal</h2>
+    <p><strong>{report.interview.score} / 60 puntos.</strong></p>
+    <table>
+      <thead><tr><th scope="col">Criterio</th><th scope="col">Puntuación</th></tr></thead>
+      <tbody>
+        {rubric.map(([key, label, max]) => (
+          <tr><th scope="row">{label}</th><td>{report.interview.criteria[key]} / {max}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Preguntas realizadas y respuestas del estudiante</h2>
+    {report.interview.questions.map((item, i) => (
+      <article class="interview-report-question">
+        <h3>Pregunta {i + 1} <span class="exam-state">{item.type}</span>{item.score != null && item.maxScore != null && <span class="exam-state"> · {item.score}/{item.maxScore}</span>}</h3>
+        <p><strong>Pregunta:</strong> {item.question}</p>
+        <p><strong>Resumen de la respuesta:</strong> {item.answerSummary}</p>
+        {item.feedback && <p><strong>Evaluación:</strong> {item.feedback}</p>}
+        {item.improvement && <p><strong>Cómo mejorarla:</strong> {item.improvement}</p>}
+      </article>
+    ))}
+    {multi(report.interview.followUps) && (
+      <Fragment>
+        <h3>Preguntas de profundización</h3>
+        {report.interview.followUps.map((item, i) => (
+          <article class="interview-report-question">
+            <h4>Profundización {i + 1}{item.score != null && item.maxScore != null && <span class="exam-state"> · {item.score}/{item.maxScore}</span>}</h4>
+            <p><strong>Pregunta:</strong> {item.question}</p>
+            <p><strong>Resumen de la respuesta:</strong> {item.answerSummary}</p>
+            {item.assessment && <p><strong>Evaluación:</strong> {item.assessment}</p>}
+          </article>
+        ))}
+      </Fragment>
+    )}
+  </section>
+
+  <section class="card">
+    <h2>Resultado del examen técnico</h2>
+    <p><strong>{report.exam.score} / 40 puntos.</strong></p>
+    {report.exam.exercises.map((item) => (
+      <article class="interview-report-question">
+        <h3>Ejercicio {item.number} <span class="exam-state">{item.type}</span> <span class="exam-state">· {item.score}/{item.maxScore}</span>{item.correct === true && <span class="exam-state"> · correcto</span>}{item.correct === false && <span class="exam-state"> · con errores</span>}</h3>
+        <p><strong>Enunciado:</strong> {item.prompt}</p>
+        <p><strong>Respuesta del estudiante:</strong> {item.answerSummary}</p>
+        {item.feedback && <p><strong>Evaluación:</strong> {item.feedback}</p>}
+        {item.solution && <p><strong>Solución esperada:</strong> {item.solution}</p>}
+        {item.improvement && <p><strong>Mejora sugerida:</strong> {item.improvement}</p>}
+      </article>
+    ))}
+  </section>
+
+  <section class="card">
+    <h2>Competencias demostradas</h2>
+    {report.competencies.length ? (
+      <table>
+        <thead><tr><th scope="col">Competencia</th><th scope="col">Dominio</th><th scope="col">Evidencia</th></tr></thead>
+        <tbody>
+          {report.competencies.map((item) => (
+            <tr><th scope="row">{item.name}</th><td>{item.score}%</td><td>{item.evidence || '—'}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    ) : <p class="muted">El agente no detalló competencias individuales.</p>}
+  </section>
+
+  <section class="card">
+    <h2>Fortalezas identificadas</h2>
+    <ul>{listOrEmpty(report.strengths).map((item) => <li>{item}</li>)}</ul>
+  </section>
+
+  <section class="card">
+    <h2>Debilidades y conceptos que necesita reforzar</h2>
+    <ul>{listOrEmpty(report.weaknesses).map((item) => <li>{item}</li>)}</ul>
+  </section>
+
+  <section class="card">
+    <h2>Errores conceptuales detectados</h2>
+    <ul>{listOrEmpty(report.conceptualErrors).map((item) => <li>{item}</li>)}</ul>
+  </section>
+
+  <section class="card">
+    <h2>Recomendaciones de estudio y temas a repasar</h2>
+    <h3>Recomendaciones</h3>
+    <ul>{listOrEmpty(report.recommendations).map((item) => <li>{item}</li>)}</ul>
+    <h3>Temas que debería repasar antes de avanzar</h3>
+    <ul>{listOrEmpty(report.topicsToReview).map((item) => <li>{item}</li>)}</ul>
+  </section>
+
+  {report.improvedAnswers.length > 0 && (
+    <section class="card">
+      <h2>Ejemplos de respuestas mejoradas</h2>
+      {report.improvedAnswers.map((item) => (
+        <article class="interview-report-question">
+          <h3>{item.question}</h3>
+          {item.original && <p><strong>Respuesta original:</strong> {item.original}</p>}
+          <p><strong>Respuesta mejorada:</strong> {item.improvement}</p>
+        </article>
+      ))}
+    </section>
+  )}
+
+  {report.summary && (
+    <section class="card">
+      <h2>Resumen de la evaluación</h2>
+      <p>{report.summary}</p>
+    </section>
+  )}
+
+  <div class="actions">
+    <a class="button secondary" href={`/${attempt.phaseSlug}/entrevista`}>Volver a la entrevista</a>
+    <span class="muted">Puedes repetir la entrevista para mejorar tu resultado; este intento quedará en tu historial.</span>
+  </div>
+</article>

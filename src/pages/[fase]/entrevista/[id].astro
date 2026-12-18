@@ -1,0 +1,17 @@
+---
+import Base from '../../../layouts/Base.astro';
+import InterviewReport from '../../../components/InterviewReport.astro';
+import { content, currentUser, interviews } from '../../../server/app.js';
+
+const module = content.publishedTree().flatMap((course) => course.modules).find((item) => item.slug === Astro.params.fase);
+if (!module) return new Response(null, { status: 404 });
+const user = currentUser(Astro);
+if (!user) return Astro.redirect(`/cuenta?volver=${encodeURIComponent(Astro.url.pathname)}`);
+const attempt = interviews.get(user.id, Astro.params.id ?? '');
+if (!attempt) return new Response(null, { status: 404 });
+if (attempt.status !== 'completed') return Astro.redirect(`${module.path}/entrevista`);
+---
+<Base title={`Informe de entrevista · ${module.title}`}>
+  <p class="eyebrow">Fase {module.number} · {module.title} · Entrevista técnica con IA</p>
+  <InterviewReport attempt={attempt} />
+</Base>

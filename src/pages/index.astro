@@ -61,6 +61,9 @@ yo.Aprender("C#");
                 </li>
               )}
             </ol>
+            {module.hasExam && (
+              <p class="interview-index-link"><span aria-hidden="true">◎</span> <a href={`${module.path}/entrevista`}>Entrevista técnica con IA</a></p>
+            )}
           </article>
         ))}
       </section>

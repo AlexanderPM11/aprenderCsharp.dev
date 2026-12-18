@@ -1,11 +1,17 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { content } from '../../server/app.js';
+import InterviewSection from '../../components/InterviewSection.astro';
+import { content, currentUser, interviews } from '../../server/app.js';
 import { RULES } from '../../lib/rules.js';
 
 const module = content.publishedTree().flatMap((c) => c.modules).find((m) => m.slug === Astro.params.fase && m.hasExam);
 if (!module) return new Response(null, { status: 404 });
 const questions = Math.min(RULES.examSize, content.publishedExam(module.examKey).items.length);
+const definition = interviews.phase(module.slug);
+const user = currentUser(Astro);
+const stats = user ? interviews.stats(user.id, module.slug) : { total: 0, completed: 0, best: null, last: null, inProgress: null };
+const history = user ? interviews.history(user.id, module.slug) : [];
+const active = user ? interviews.active(user.id, module.slug) : null;
 ---
 <Base title={`Examen de la fase ${module.number}`}>
   <p class="eyebrow">Fase {module.number} · {module.title}</p>
@@ -23,6 +29,8 @@ const questions = Math.min(RULES.examSize, content.publishedExam(module.examKey)
     <button type="button" data-start-exam>Empezar el examen</button>
     <div data-assessment></div>
   </div>
+
+  {definition && <InterviewSection definition={definition} user={user} stats={stats} history={history} active={active} headingTag="h2" />}
 </Base>
 <script>
   import { onSession } from '../../scripts/session.js';

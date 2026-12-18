@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import InterviewSection from '../../components/InterviewSection.astro';
+import { content, currentUser, interviews } from '../../server/app.js';
+
+const module = content.publishedTree().flatMap((course) => course.modules).find((item) => item.slug === Astro.params.fase);
+const definition = module ? interviews.phase(module.slug) : null;
+if (!module || !definition) return new Response(null, { status: 404 });
+const user = currentUser(Astro);
+const stats = user ? interviews.stats(user.id, module.slug) : { total: 0, completed: 0, best: null, last: null, inProgress: null };
+const history = user ? interviews.history(user.id, module.slug) : [];
+const active = user ? interviews.active(user.id, module.slug) : null;
+---
+<Base title={`Entrevista técnica con IA · ${module.title}`}>
+  <p class="eyebrow">Fase {module.number} · {module.title} · Después del examen</p>
+  <InterviewSection definition={definition} user={user} stats={stats} history={history} active={active} headingTag="h1" promptOpen={true} />
+  <nav class="actions" aria-label="Volver">
+    <a class="button secondary" href={module.examPath}>← Volver al examen de la fase</a>
+    {module.lessons[0] && <a class="button secondary" href={module.lessons[0].path}>Ir a las lecciones</a>}
+  </nav>
+</Base>

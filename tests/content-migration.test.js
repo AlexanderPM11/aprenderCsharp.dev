@@ -74,8 +74,8 @@ test('migration 6 upgrades v1 content to 8 phases, preserving progress, attempts
     try { db.close(); } catch { /* ya cerrada */ }
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
-  assert.equal(SCHEMA_VERSION, 6);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 6);
+  assert.equal(SCHEMA_VERSION, 7);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 7);
   assert.equal(db.prepare("SELECT level FROM lessons WHERE key = 'fase-1/leccion-1'").get().level, 'basico');
   assert.equal(db.prepare("SELECT project FROM modules WHERE slug = 'fase-1'").get().project, '');
   const beforeLesson = db.prepare("SELECT id, title, explanation FROM lessons WHERE key = 'fase-1/leccion-1'").get();

@@ -54,6 +54,8 @@ const CORE = {
   'certificate.signerName': line(60),
   'certificate.signerRole': line(60),
   'certificate.showLogo': { type: 'boolean', default: true },
+  // Preparado para una etapa futura: hoy la entrevista es complementaria y no bloquea nada.
+  'interviews.required': { type: 'boolean', default: false },
   'notifications.dataImport': { type: 'boolean', default: true },
   'notifications.settingsChange': { type: 'boolean', default: true },
   'storage.maxLogoKB': { type: 'integer', default: 512, min: 16, max: 2048 },

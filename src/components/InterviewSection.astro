@@ -1,0 +1,170 @@
+---
+// Sección "Entrevista técnica con IA" reutilizada al final del examen y en su página propia.
+const { definition, user, stats, history = [], active = null, headingTag = 'h2', promptOpen = false } = Astro.props;
+const module = definition.module;
+const meta = definition.meta;
+const prompt = active?.prompt ?? definition.prompt;
+const description = 'Pon a prueba tus conocimientos en una entrevista técnica simulada. Conversa con un agente de IA, responde preguntas, resuelve situaciones prácticas y descubre qué tan preparado estás para aplicar lo aprendido.';
+const dateFmt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+const duration = (seconds) => (seconds == null ? '—' : seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`);
+const loginHref = `/cuenta?volver=${encodeURIComponent(`${module.path}/entrevista`)}`;
+---
+<section class="card interview-section" id="entrevista-tecnica" data-interview-section data-phase={module.slug}>
+  <p class="eyebrow">Evaluación complementaria · Fase {module.number}</p>
+  {headingTag === 'h1' ? <h1>Entrevista técnica con IA</h1> : <h2>Entrevista técnica con IA</h2>}
+  <p>{description}</p>
+
+  <dl class="interview-meta">
+    <div><dt>Duración estimada</dt><dd>{meta.durationMinutes} min <span class="muted">(15 a 25 min)</span></dd></div>
+    <div><dt>Preguntas de la entrevista</dt><dd>{meta.mainQuestions} principales + hasta {meta.followUpQuestions} de profundización</dd></div>
+    <div><dt>Examen técnico</dt><dd>{meta.examExercises} ejercicios individualizados</dd></div>
+    <div><dt>Nivel de dificultad</dt><dd>{meta.difficulty.label}</dd></div>
+    <div><dt>Modalidad</dt><dd>Agente de IA externo con conversación por voz</dd></div>
+    <div><dt>Carácter</dt><dd>Complementaria: no modifica tus exámenes ni tu certificado</dd></div>
+  </dl>
+
+  <h3>Competencias que se evaluarán</h3>
+  <ul class="interview-competencies">
+    {meta.competencies.map((item) => <li>{item}</li>)}
+  </ul>
+
+  <h3>Prompt para tu agente de IA</h3>
+  <p>Copia el prompt completo y pégalo en un agente de IA compatible con conversación por voz. El agente actuará como entrevistador técnico especializado en este bloque, te hará las preguntas de una en una y al final te entregará un informe JSON con tu evaluación.</p>
+  <div class="actions">
+    <button type="button" data-copy-interview-prompt>Copiar prompt completo</button>
+    <span class="exam-state" role="status" data-copy-interview-status></span>
+  </div>
+  <details class="interview-prompt-details" open={promptOpen}>
+    <summary>Ver prompt completo de este bloque</summary>
+    <textarea id="entrevista-prompt" class="interview-prompt" readonly rows="18" aria-label={`Prompt de la entrevista técnica de ${module.title}`}>{prompt}</textarea>
+  </details>
+
+  <h3>Cómo realizar la entrevista</h3>
+  <ol class="interview-instructions">
+    <li>Copia el prompt completo con el botón de arriba.</li>
+    <li>Pégalo en un agente de IA por voz (por ejemplo, un asistente conversacional compatible con voz). El prompt ya incluye el temario real de este bloque.</li>
+    <li>Responde las preguntas con tus palabras; el agente esperará tu respuesta antes de continuar y después hará un examen técnico.</li>
+    <li>Cuando termine, copia el bloque JSON de su informe final y pégalo abajo para guardar el intento y ver tu informe completo.</li>
+  </ol>
+
+  <h3>Tu progreso en esta entrevista</h3>
+  {!user ? (
+    <div class="card interview-login-card">
+      <p>Inicia sesión o crea tu cuenta para guardar tus intentos, consultar tu mejor calificación y ver tus informes anteriores.</p>
+      <a class="button secondary" href={loginHref}>Iniciar sesión</a>
+    </div>
+  ) : (
+    <Fragment>
+      <div class="interview-stats">
+        <div class="stat"><strong>{stats.completed}</strong><span>Entrevistas realizadas</span></div>
+        <div class="stat"><strong>{stats.best ? `${stats.best.totalScore} / 100` : '—'}</strong><span>Mejor calificación</span></div>
+        <div class="stat"><strong>{stats.last ? `${stats.last.totalScore} / 100` : '—'}</strong><span>Último resultado</span></div>
+      </div>
+
+      {active ? (
+        <div class="card interview-active" data-interview-active data-attempt-id={active.id}>
+          <h4>Entrevista en curso</h4>
+          <p class="muted">Iniciada el {dateFmt.format(active.startedAt)} UTC. Copia el prompt, realiza la entrevista con tu agente y guarda aquí su informe final.</p>
+          <form data-interview-report-form data-report-url={`/api/interviews/${active.id}/report`} data-report-page={`${module.path}/entrevista/${active.id}`}>
+            <label>Informe final del agente (JSON)
+              <textarea name="report" rows="9" spellcheck="false" placeholder='Pega aquí el bloque JSON que generó el agente al terminar la entrevista y el examen.'></textarea>
+            </label>
+            <p class="help">El servidor validará la estructura, recalculará la calificación con la rúbrica oficial y guardará el intento. Una vez guardado no se puede modificar.</p>
+            <p class="auth-error" role="alert" data-interview-error></p>
+            <button type="submit">Guardar informe y finalizar entrevista</button>
+          </form>
+        </div>
+      ) : (
+        <div class="interview-start">
+          <button type="button" data-interview-start data-phase={module.slug}>Iniciar nueva entrevista</button>
+          <p class="help">Al iniciarla se registra la fecha y la duración. Puedes repetirla todas las veces que quieras: se conserva el historial y tu mejor calificación.</p>
+          <p class="auth-error" role="alert" data-interview-start-error></p>
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <div class="interview-history">
+          <h4>Historial de intentos</h4>
+          <ul>
+            {history.map((item) => (
+              <li>
+                {item.status === 'completed' ? (
+                  <Fragment>
+                    <span><strong>{item.totalScore} / 100</strong> · {item.readiness}</span>
+                    <span class="muted">Entrevista {item.interviewScore}/60 · Examen {item.examScore}/40 · {duration(item.durationSeconds)}</span>
+                    <span class="muted">{dateFmt.format(item.completedAt)} UTC</span>
+                    <a href={`${module.path}/entrevista/${item.id}`}>Ver informe</a>
+                  </Fragment>
+                ) : (
+                  <Fragment>
+                    <span><strong>En curso</strong></span>
+                    <span class="muted">Iniciada el {dateFmt.format(item.startedAt)} UTC</span>
+                  </Fragment>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Fragment>
+  )}
+</section>
+
+<script>
+  import { api } from '../scripts/session.js';
+
+  const copyButton = document.querySelector<HTMLButtonElement>('[data-copy-interview-prompt]');
+  const promptArea = document.querySelector<HTMLTextAreaElement>('#entrevista-prompt');
+  const copyStatus = document.querySelector<HTMLElement>('[data-copy-interview-status]');
+  copyButton?.addEventListener('click', async () => {
+    if (!promptArea) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(promptArea.value);
+      copied = true;
+    } catch {
+      promptArea.select();
+      try { copied = document.execCommand('copy'); } catch { copied = false; }
+    }
+    if (copyStatus) copyStatus.textContent = copied ? 'Prompt copiado.' : 'No se pudo copiar; selecciona el texto manualmente.';
+    copyButton.textContent = copied ? 'Copiado' : 'Copiar prompt completo';
+    setTimeout(() => { copyButton.textContent = 'Copiar prompt completo'; }, 2000);
+  });
+
+  const startButton = document.querySelector<HTMLButtonElement>('[data-interview-start]');
+  const startError = document.querySelector<HTMLElement>('[data-interview-start-error]');
+  startButton?.addEventListener('click', async () => {
+    if (startError) startError.textContent = '';
+    startButton.disabled = true;
+    startButton.textContent = 'Preparando entrevista…';
+    try {
+      await api('/api/interviews/start', { phase: startButton.dataset.phase }, 'POST');
+      location.reload();
+    } catch (error: any) {
+      if (startError) startError.textContent = error.message;
+      startButton.disabled = false;
+      startButton.textContent = 'Iniciar nueva entrevista';
+    }
+  });
+
+  const reportForm = document.querySelector<HTMLFormElement>('[data-interview-report-form]');
+  reportForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const errorNode = reportForm.querySelector<HTMLElement>('[data-interview-error]');
+    const textarea = reportForm.querySelector<HTMLTextAreaElement>('textarea[name="report"]');
+    const submit = reportForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (errorNode) errorNode.textContent = '';
+    if (!textarea?.value.trim()) {
+      if (errorNode) errorNode.textContent = 'Pega el informe JSON que te dio el agente.';
+      return;
+    }
+    if (submit) submit.disabled = true;
+    try {
+      const result = await api(reportForm.dataset.reportUrl!, { report: textarea.value }, 'POST');
+      location.href = reportForm.dataset.reportPage || `${location.pathname}/${result.id}`;
+    } catch (error: any) {
+      if (errorNode) errorNode.textContent = error.message;
+      if (submit) submit.disabled = false;
+    }
+  });
+</script>

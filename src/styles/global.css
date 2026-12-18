@@ -127,6 +127,8 @@ nav.actions { border-top: 1px solid var(--border); padding-top: 2rem; }
 .index-list li { display: flex; gap: .75rem; padding: .3rem 0; }
 .index-list .mark { flex: none; width: 1rem; color: var(--muted); font-family: var(--mono); }
 .index-list .exam { font-weight: 600; }
+.interview-index-link { margin: .75rem 0 0; font-size: .95rem; font-weight: 600; }
+.interview-index-link span { color: var(--muted); font-family: var(--mono); }
 .faq { margin-top: 4rem; }
 .faq details { border-top: 1px solid var(--border); padding: .9rem 0; }
 .faq summary { cursor: pointer; font-weight: 600; display: flex; justify-content: space-between; gap: 1rem; list-style: none; }
@@ -294,6 +296,37 @@ fieldset label:hover { background: var(--surface); }
 .feedback:empty { margin: 0; }
 .feedback.ok { color: var(--ok); }
 .feedback.bad { color: var(--bad); }
+
+/* Entrevista técnica con IA */
+.interview-section h4 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; }
+.interview-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+.interview-meta > div { border: 1px solid var(--border); border-radius: .6rem; padding: .65rem .8rem; background: var(--bg); }
+.interview-meta dt { margin: 0; border: 0; padding: 0; font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.interview-meta dd { margin: .15rem 0 0; color: var(--text); font-size: .88rem; line-height: 1.45; }
+.interview-competencies { columns: 2; column-gap: 1.5rem; font-size: .9rem; }
+.interview-competencies li { margin: .3rem 0; break-inside: avoid; }
+.interview-prompt-details { margin: 1rem 0; border: 1px solid var(--border); border-radius: .6rem; padding: .7rem .9rem; background: var(--bg); }
+.interview-prompt-details summary { cursor: pointer; font-weight: 600; }
+.interview-prompt { margin: .75rem 0 0; min-height: 18rem; font: .78rem/1.55 var(--mono); resize: vertical; white-space: pre; overflow: auto; }
+.interview-instructions { padding-left: 1.25rem; font-size: .95rem; }
+.interview-instructions li { margin: .35rem 0; }
+.interview-stats, .interview-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+.interview-stats .stat, .interview-scores .stat { border: 1px solid var(--border); border-radius: .65rem; padding: .75rem .9rem; background: var(--bg); display: flex; flex-direction: column; gap: .2rem; }
+.interview-stats .stat strong, .interview-scores .stat strong { font-size: 1.25rem; line-height: 1.3; }
+.interview-stats .stat span, .interview-scores .stat span { font-size: .78rem; color: var(--muted); }
+.interview-scores .stat strong .muted { font-size: .9rem; font-weight: 400; }
+.interview-active form { margin-top: 1rem; }
+.interview-active textarea { font-family: var(--mono); font-size: .82rem; }
+.interview-history ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.interview-history li { display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: baseline; margin: 0; border: 1px solid var(--border); border-radius: .6rem; padding: .65rem .8rem; background: var(--bg); font-size: .9rem; }
+.interview-history li a { margin-left: auto; font-weight: 600; }
+.interview-report-head h2 { margin: .25rem 0 0; font-size: 1.4rem; }
+.interview-report-question { border-top: 1px solid var(--border); padding: 1rem 0; }
+.interview-report-question:first-of-type { border-top: 0; }
+.interview-report-question h3 { margin: .2rem 0 .5rem; font-size: 1rem; }
+.interview-report-question h4 { margin: .2rem 0 .5rem; font-size: .95rem; }
+.interview-report-question p { margin: .35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .interview-competencies { columns: 1; } }
 
 table { display: block; overflow-x: auto; overflow-wrap: normal; border-collapse: collapse; }
 th, td { border-bottom: 1px solid var(--border); padding: .6rem .75rem; text-align: left; vertical-align: top; }
