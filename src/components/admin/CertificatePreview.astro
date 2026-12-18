@@ -1,10 +1,12 @@
 ---
 // Vista previa del certificado en el panel. Los campos se actualizan en vivo con admin-data.js.
 const {
-  siteName, organization, accent, title, intro, completion, note, signerName, signerRole,
-  showLogo, logoUrl, course, lessons, exams, date, verifyUrl, name = 'Ana Pérez', code = 'CS-0000-0000-0000',
+  siteName, organization, accent, title, intro, completion, developerName, developerUrl,
+  note, signerName, signerRole, showLogo, logoUrl, course, lessons, exams, date, verifyUrl,
+  name = 'Ana Pérez', code = 'CS-0000-0000-0000',
 } = Astro.props;
 const hasLogo = Boolean(showLogo && logoUrl);
+const creditUrl = /^https:\/\/[^\s]+$/.test(developerUrl ?? '') ? developerUrl : undefined;
 ---
 <aside class="certificate-preview-card" data-certificate-preview data-logo-url={logoUrl || ''} style={`--cert-accent: ${accent}`}>
   <div class="certificate-preview-head">
@@ -40,6 +42,9 @@ const hasLogo = Boolean(showLogo && logoUrl);
       <p class="cert-verify">Verificar en {verifyUrl}</p>
       <p class="cert-org" data-cert-org hidden={!organization}>Emitido por {organization}</p>
       <p class="cert-note" data-cert-note hidden={!note}>{note}</p>
+      <a class="cert-credit" data-cert-credit href={creditUrl} target="_blank" rel="noopener noreferrer" hidden={!developerName}>
+        Desarrollado por <span data-cert-developer-name>{developerName}</span><span data-cert-developer-url hidden={!developerUrl}> · {developerUrl?.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+      </a>
     </div>
   </div>
 

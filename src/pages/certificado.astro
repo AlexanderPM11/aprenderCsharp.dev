@@ -9,8 +9,10 @@ const user = currentUser(Astro);
 const revoked = user ? createCertificates(db).revokedCourses(user.id) : new Set();
 // La vista previa usa los mismos ajustes que el PDF.
 const logo = settings.get('certificate.showLogo') ? logoOf(settings, config.filesDir) : null;
-const [title, intro, signer, role, organization] = ['certificate.title', 'certificate.intro', 'certificate.signerName', 'certificate.signerRole', 'site.organization']
-  .map((key) => settings.get(key));
+const [title, intro, signer, role, organization, developerName, developerUrl] = [
+  'certificate.title', 'certificate.intro', 'certificate.signerName', 'certificate.signerRole',
+  'site.organization', 'certificate.developerName', 'certificate.developerUrl',
+].map((key) => settings.get(key));
 ---
 <Base title="Certificado">
   <h1>Certificado</h1>
@@ -40,6 +42,11 @@ const [title, intro, signer, role, organization] = ['certificate.title', 'certif
             {signer && <p><strong>{signer}</strong>{role && <span class="muted"> · {role}</span>}</p>}
             {organization && <p class="muted">Emitido por {organization}</p>}
             <p class="muted">Identificador de validación: <strong data-code></strong></p>
+            {developerName && (
+              <p class="muted">Desarrollado por {developerName}{developerUrl && (
+                <> · <a href={developerUrl} target="_blank" rel="noopener noreferrer">{developerUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></>
+              )}</p>
+            )}
           </article>
           <div class="actions">
             <a class="button" href={i === 0 ? `${pdf}?descargar` : `${pdf}&descargar`}>Descargar PDF</a>

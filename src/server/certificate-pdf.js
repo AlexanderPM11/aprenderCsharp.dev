@@ -1,5 +1,5 @@
 // Certificado en PDF (A4 horizontal) con los colores, textos y logo de los ajustes.
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, PDFString } from 'pdf-lib';
 import { checkPng } from './image-guard.js';
 
 const INK = rgb(0.07, 0.07, 0.08);
@@ -23,7 +23,10 @@ export async function certificatePdf({ name, code, issuedAt, course, lessons, ex
   const center = (text, y, size, font = regular, color = INK) => {
     let fitted = size;
     while (font.widthOfTextAtSize(text, fitted) > 720 && fitted > 8) fitted -= 1;
-    page.drawText(text, { x: (842 - font.widthOfTextAtSize(text, fitted)) / 2, y, size: fitted, font, color });
+    const width = font.widthOfTextAtSize(text, fitted);
+    const x = (842 - width) / 2;
+    page.drawText(text, { x, y, size: fitted, font, color });
+    return { x, y, width, size: fitted };
   };
 
   page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderColor: accent, borderWidth: 3 });
@@ -57,6 +60,21 @@ export async function certificatePdf({ name, code, issuedAt, course, lessons, ex
   center(`Identificador de validación: ${code}`, 122, 13, bold);
   center(`Verificar en ${verifyUrl}`, 103, 10, regular, GREY);
   if (brand.organization) center(printable(`Emitido por ${brand.organization}`), 80, 11, regular, GREY);
-  if (brand.note) center(printable(brand.note), 58, 9, regular, GREY);
+  if (brand.note) center(printable(brand.note), 60, 9, regular, GREY);
+  const developerName = brand.developerName === undefined ? 'Alexander Polanco' : brand.developerName;
+  const developerUrl = brand.developerUrl === undefined ? 'https://github.com/AlexanderPM11' : brand.developerUrl;
+  if (developerName) {
+    const urlLabel = developerUrl ? ` · ${developerUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : '';
+    const credit = center(printable(`Desarrollado por ${developerName}${urlLabel}`), 40, 9, regular, GREY);
+    if (/^https:\/\/[^\s]+$/.test(developerUrl)) {
+      const annotation = pdf.context.obj({
+        Type: 'Annot', Subtype: 'Link',
+        Rect: [credit.x - 2, credit.y - 3, credit.x + credit.width + 2, credit.y + credit.size + 2],
+        Border: [0, 0, 0],
+        A: { Type: 'Action', S: 'URI', URI: PDFString.of(developerUrl) },
+      });
+      page.node.addAnnot(pdf.context.register(annotation));
+    }
+  }
   return pdf.save();
 }

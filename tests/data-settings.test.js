@@ -8,6 +8,7 @@ import { inflateSync } from 'node:zlib';
 import { openDatabase } from '../src/server/db.js';
 import { createSettings, saveLogo, removeLogo, brandOf, themeCss, emailAllowed, notify } from '../src/server/settings.js';
 import { certificatePdf } from '../src/server/certificate-pdf.js';
+import { PDFDocument, PDFName } from 'pdf-lib';
 
 const setup = () => {
   const db = openDatabase(':memory:');
@@ -28,6 +29,20 @@ function textOf(pdf) {
     } catch { /* no era un flujo de texto */ }
   }
   return text;
+}
+
+/** URLs de los enlaces clicables del PDF. */
+async function linksOf(pdf) {
+  const doc = await PDFDocument.load(pdf);
+  const annots = doc.getPages()[0].node.Annots();
+  const links = [];
+  if (annots) {
+    for (let i = 0; i < annots.size(); i++) {
+      const uri = annots.lookup(i)?.lookup(PDFName.of('A'))?.lookup(PDFName.of('URI'));
+      if (uri?.decodeText) links.push(uri.decodeText());
+    }
+  }
+  return links;
 }
 
 test('an update is validated as a whole and security settings go apart', () => {
@@ -88,15 +103,20 @@ test('the certificate PDF applies the certificate settings and the logo', async 
   const folder = mkdtempSync(join(tmpdir(), 'curso-logo-'));
   const plain = await certificatePdf(certificate, 'https://x/verificar/CS-1111', brandOf(settings, folder));
   assert.match(textOf(plain), /Certificado de finalización/);
+  assert.match(textOf(plain), /Desarrollado por Alexander Polanco/);
+  assert.deepEqual(await linksOf(plain), ['https://github.com/AlexanderPM11']);
+  assert.throws(() => settings.update({ 'certificate.developerUrl': 'javascript:alert(1)' }), /developerUrl/);
   await saveLogo(folder, settings, PNG);
   settings.update({
     'certificate.title': 'Diploma', 'certificate.intro': 'Se otorga a', 'certificate.completion': 'ha completado el programa',
+    'certificate.developerName': 'Equipo Norte', 'certificate.developerUrl': 'https://github.com/escuela',
     'certificate.note': 'Nota propia', 'certificate.signerName': 'Marta Ruiz', 'certificate.signerRole': 'Dirección',
     'site.organization': 'Escuela Norte',
   });
   const custom = await certificatePdf(certificate, 'https://x/verificar/CS-1111', brandOf(settings, folder));
   const text = textOf(custom);
-  for (const expected of ['Diploma', 'Se otorga a', 'ha completado el programa', 'Nota propia', 'Marta Ruiz', 'Dirección', 'Escuela Norte', 'CS-1111']) assert.ok(text.includes(expected), expected);
+  for (const expected of ['Diploma', 'Se otorga a', 'ha completado el programa', 'Nota propia', 'Marta Ruiz', 'Dirección', 'Escuela Norte', 'CS-1111', 'Desarrollado por Equipo Norte', 'github.com/escuela']) assert.ok(text.includes(expected), expected);
+  assert.deepEqual(await linksOf(custom), ['https://github.com/escuela']);
   assert.ok(Buffer.from(custom).includes('/Subtype /Image'));
   assert.ok(!Buffer.from(plain).includes('/Subtype /Image'));
   db.close();

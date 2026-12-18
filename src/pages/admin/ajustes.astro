@@ -30,6 +30,8 @@ const groups = [
     ['certificate.title', 'Título'],
     ['certificate.intro', 'Frase antes del nombre'],
     ['certificate.completion', 'Frase de finalización'],
+    ['certificate.developerName', 'Crédito de desarrollo', 'Ej.: Alexander Polanco. Vacío: sin crédito.'],
+    ['certificate.developerUrl', 'Enlace del crédito', 'Perfil de GitHub u otra URL que empiece por https://.'],
     ['certificate.signerName', 'Nombre de quien firma', 'Vacío: sin firma.'],
     ['certificate.signerRole', 'Cargo de quien firma'],
     ['certificate.note', 'Nota al pie'],
@@ -119,6 +121,8 @@ const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'sh
             title={brand.title}
             intro={brand.intro}
             completion={brand.completion}
+            developerName={brand.developerName}
+            developerUrl={brand.developerUrl}
             note={brand.note}
             signerName={brand.signerName}
             signerRole={brand.signerRole}

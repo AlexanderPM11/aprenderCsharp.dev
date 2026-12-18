@@ -74,6 +74,23 @@ if (certificatePreview) {
     set('[data-cert-signer-role]', text('certificate.signerRole'));
     set('[data-cert-note]', text('certificate.note'));
     set('[data-cert-org]', text('site.organization'));
+    const developerName = text('certificate.developerName');
+    const developerUrl = text('certificate.developerUrl');
+    const credit = certificatePreview.querySelector('[data-cert-credit]');
+    const creditName = certificatePreview.querySelector('[data-cert-developer-name]');
+    const creditUrl = certificatePreview.querySelector('[data-cert-developer-url]');
+    if (credit) {
+      credit.hidden = !developerName;
+      if (developerName) {
+        if (creditName) creditName.textContent = developerName;
+        if (creditUrl) {
+          creditUrl.textContent = ` · ${developerUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}`;
+          creditUrl.hidden = !developerUrl;
+        }
+        if (/^https:\/\/[^\s]+$/.test(developerUrl)) credit.href = developerUrl;
+        else credit.removeAttribute('href');
+      }
+    }
     const signature = certificatePreview.querySelector('[data-cert-signature]');
     if (signature) signature.hidden = !text('certificate.signerName');
     const role = certificatePreview.querySelector('[data-cert-signer-role]');

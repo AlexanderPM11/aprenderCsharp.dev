@@ -166,6 +166,9 @@ test('the certificate PDF follows the settings and can be previewed and edited i
   assert.match(settingsPage.text, /data-certificate-pdf/);
   assert.match(settingsPage.text, /\/api\/admin\/settings\/certificate-preview/);
   assert.match(settingsPage.text, /name="certificate\.completion"/);
+  assert.match(settingsPage.text, /name="certificate\.developerName"/);
+  assert.match(settingsPage.text, /name="certificate\.developerUrl"/);
+  assert.match(await call('/certificado', { cookie }).then((r) => r.text), /https:\/\/github\.com\/AlexanderPM11/);
 
   const preview = await call('/api/admin/settings/certificate-preview', { cookie: admin });
   assert.equal(preview.status, 200);
