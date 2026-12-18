@@ -1,6 +1,31 @@
 // Historial público de versiones y cambios de contenido. Se añaden las entradas nuevas al principio.
 export const CHANGELOG = [
   {
+    version: 'v1.9',
+    date: '2026-12-19',
+    title: 'Fases 1 a 3 con más profundidad y casos prácticos',
+    summary: 'Nueve lecciones de las tres primeras fases se ampliaron con explicaciones paso a paso, ejemplos verificados, casos prácticos y errores frecuentes.',
+    changes: [
+      { area: 'Fase 1', title: 'Cómo funciona C# y bucles ampliados', description: 'Algoritmos, compilación, SDK/runtime, estructura del proyecto, bucles con trazas y un caso práctico de notas.', href: '/fase-1/leccion-1' },
+      { area: 'Fase 2', title: 'Texto, colecciones, LINQ, errores y archivos', description: 'Más ejemplos y casos prácticos de cadenas, listas, diccionarios, LINQ, excepciones, archivos y JSON.', href: '/fase-2/leccion-2' },
+      { area: 'Fase 3', title: 'POO y fundamentos .NET', description: 'Clases, encapsulación, herencia, interfaces, composición y genéricos con casos prácticos completos.', href: '/fase-3/leccion-1' },
+    ],
+  },
+  {
+    version: 'v1.8',
+    date: '2026-12-18',
+    title: 'Lección de métodos y parámetros ampliada',
+    summary: 'Más profundidad en firmas, sobrecargas, parámetros opcionales, argumentos con nombre y formas de paso de parámetros.',
+    changes: [
+      {
+        area: 'Fase 2 · Lección 1',
+        title: 'Métodos y parámetros ampliada',
+        description: 'Anatomía de un método, sobrecargas, argumentos con nombre, tabla comparativa de valor/ref/out/in, ejemplos y errores frecuentes.',
+        href: '/fase-2/leccion-1',
+      },
+    ],
+  },
+  {
     version: 'v1.7',
     date: '2026-12-18',
     title: 'Recarga garantizada del playground',

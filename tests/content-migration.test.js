@@ -275,3 +275,48 @@ test('lesson 3 content patch expands operators and decisions once', () => {
   assert.equal(migrated.updated_at, 20_000);
   db.close();
 });
+
+test('phase 2 lesson 1 content patch expands methods and parameters once', () => {
+  const db = openDatabase(':memory:');
+  seedContent(db);
+  const content = createContent(db);
+  const fresh = content.publishedLesson('fase-2/leccion-1');
+  assert.match(fresh.explanation, /<h3>Anatomía de un método<\/h3>/);
+  assert.match(fresh.explanation, /Sobrecargas: el mismo nombre/);
+  assert.match(fresh.explanation, /Por valor \(por defecto\)/);
+  assert.match(fresh.explanation, /<h3>Errores frecuentes<\/h3>/);
+  assert.match(fresh.code, /CalcularTotal\(decimal precio, decimal descuento\)/);
+  assert.equal(fresh.output, 'Hola, Ana\n37.5\n8\n85');
+
+  db.prepare("UPDATE lessons SET objectives = '[\"Viejo\"]', explanation = '<p>Un <strong>método</strong> agrupa instrucciones.</p>', code = 'viejo', output = 'viejo', warning = 'viejo' WHERE key = 'fase-2/leccion-1'").run();
+  const applied = JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'content.patches'").get().value)
+    .filter((id) => id !== '2026-12-18-fase-2-leccion-1-metodos');
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'content.patches'").run(JSON.stringify(applied));
+  seedContent(db, undefined, 30_000);
+
+  const migrated = content.publishedLesson('fase-2/leccion-1');
+  assert.match(migrated.explanation, /<h3>Anatomía de un método<\/h3>/);
+  assert.equal(migrated.code, fresh.code);
+  assert.equal(migrated.output, fresh.output);
+  assert.deepEqual(migrated.objectives, fresh.objectives);
+  assert.equal(migrated.updated_at, 30_000);
+  db.close();
+});
+
+test('depth patch expands phase 1-3 lessons once on existing databases', () => {
+  const keys = ['fase-1/leccion-1', 'fase-1/leccion-4', 'fase-2/leccion-2', 'fase-2/leccion-3', 'fase-2/leccion-4', 'fase-3/leccion-1', 'fase-3/leccion-2', 'fase-3/leccion-3', 'fase-3/leccion-4'];
+  const db = openDatabase(':memory:');
+  seedContent(db);
+  const content = createContent(db);
+  const fresh = Object.fromEntries(keys.map((key) => [key, content.publishedLesson(key)]));
+  for (const key of keys) {
+    assert.match(fresh[key].explanation, /<h3>Caso práctico/, key);
+    assert.match(fresh[key].explanation, /<h3>Errores frecuentes<\/h3>/, key);
+    db.prepare("UPDATE lessons SET explanation = '<p>viejo</p>' WHERE key = ?").run(key);
+  }
+  const applied = JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'content.patches'").get().value).filter((id) => !id.endsWith('-profundidad'));
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'content.patches'").run(JSON.stringify(applied));
+  seedContent(db, undefined, 40_000);
+  for (const key of keys) assert.equal(content.publishedLesson(key).explanation, fresh[key].explanation, key);
+  db.close();
+});

@@ -191,6 +191,35 @@ const CONTENT_PATCHES = [
       return true;
     },
   },
+  {
+    id: '2026-12-18-fase-2-leccion-1-metodos',
+    apply(db, at) {
+      const lesson = db.prepare("SELECT id, explanation FROM lessons WHERE key = 'fase-2/leccion-1'").get();
+      const source = f2.lessons.find((item) => item.key === 'fase-2/leccion-1');
+      if (!lesson || !source) return false;
+      const oldMarker = '<p>Un <strong>método</strong> agrupa instrucciones';
+      const newMarker = '<h3>Anatomía de un método</h3>';
+      if (!lesson.explanation.includes(oldMarker) || lesson.explanation.includes(newMarker)) return false;
+      db.prepare('UPDATE lessons SET objectives = ?, explanation = ?, definition = ?, code = ?, output = ?, warning = ?, updated_at = ? WHERE id = ?')
+        .run(JSON.stringify(source.objectives), sanitize(source.explanation), source.definition, source.code, source.output, source.warning, at, lesson.id);
+      return true;
+    },
+  },
+  ...[
+    [f1, 'fase-1/leccion-1'], [f1, 'fase-1/leccion-4'],
+    [f2, 'fase-2/leccion-2'], [f2, 'fase-2/leccion-3'], [f2, 'fase-2/leccion-4'],
+    [f3, 'fase-3/leccion-1'], [f3, 'fase-3/leccion-2'], [f3, 'fase-3/leccion-3'], [f3, 'fase-3/leccion-4'],
+  ].map(([phase, key]) => ({
+    id: `2026-12-19-${key.replace('/', '-')}-profundidad`,
+    apply(db, at) {
+      const lesson = db.prepare('SELECT id, explanation FROM lessons WHERE key = ?').get(key);
+      const source = phase.lessons.find((item) => item.key === key);
+      if (!lesson || !source || lesson.explanation.includes('<h3>Caso práctico')) return false;
+      db.prepare('UPDATE lessons SET objectives = ?, explanation = ?, definition = ?, code = ?, output = ?, warning = ?, updated_at = ? WHERE id = ?')
+        .run(JSON.stringify(source.objectives), sanitize(source.explanation), source.definition, source.code, source.output, source.warning, at, lesson.id);
+      return true;
+    },
+  })),
 ];
 
 function applyContentPatches(db, at) {
