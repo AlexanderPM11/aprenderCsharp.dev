@@ -115,6 +115,7 @@ test('results and completion statistics come from what students did', () => {
   };
   answer(ana, true);
   answer(beto, false);
+  answer(ana, false); // un intento posterior peor no baja su mejor nota
   service.completeLesson(ana, 'inicio/uno');
   service.completeLesson(ana, 'inicio/dos');
 
@@ -123,10 +124,10 @@ test('results and completion statistics come from what students did', () => {
   assert.equal(stats.certified, 1);
   assert.deepEqual(stats.lessons.map((l) => [l.key, l.completed]), [['inicio/uno', 1], ['inicio/dos', 1]]);
   assert.deepEqual(stats.evaluations.map((e) => [e.kind, e.target, e.attempts, e.people, e.passed, e.average]),
-    [['quiz', 'inicio/uno', 2, 2, 1, 50]]);
+    [['quiz', 'inicio/uno', 3, 2, 1, 50]]);
 
   const all = service.attemptResults(course, {});
-  assert.equal(all.total, 2);
+  assert.equal(all.total, 3);
   assert.deepEqual(service.attemptResults(course, { q: 'beto' }).rows.map((r) => [r.email, r.score, r.passed, r.title]), [['b@b.co', 0, 0, 'uno']]);
   assert.equal(service.attemptResults(course, { passed: '1' }).total, 1);
   assert.equal(service.attemptResults(course, { kind: 'exam' }).total, 0);

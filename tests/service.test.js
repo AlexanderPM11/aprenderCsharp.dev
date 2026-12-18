@@ -170,6 +170,13 @@ test('the certificate appears only when everything is approved, and can be verif
   assert.equal(certificate.name, 'Ana Pérez');
   assert.equal(service.verify(certificate.code.toLowerCase()).name, 'Ana Pérez');
   assert.equal(service.verify('CS-0000-0000-0000'), null);
+  // Repetir un examen con una nota menor conserva la mejor nota y el certificado.
+  const lastKey = PHASES.at(-1).examKey;
+  const retake = service.startAttempt(user.id, 'exam', lastKey);
+  const worse = service.submit(user.id, retake.attemptId, solve(retake.questions, false));
+  assert.equal(worse.passed, false);
+  assert.equal(service.progress(user.id).exams[lastKey], 100);
+  assert.equal(service.progress(user.id).certificate.code, certificate.code);
   service.reset(user.id);
   assert.equal(service.progress(user.id).certificate, null);
   assert.equal(service.verify(certificate.code), null);

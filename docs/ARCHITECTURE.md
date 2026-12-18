@@ -104,6 +104,7 @@ Guía de formato de banco: `odd/bank-guide.md`. Guía de contenido: `odd/content
 - Todo el banco vive en la base de datos. **Las respuestas nunca se envían al navegador antes de aprobar**; `service.present()` elimina `answer`, `answers`, `reason`, `why`, `alternatives`, etc.
 - Tipos soportados en `quiz`, `exam` y `exercise`: `choice`, `case`, `multi`, `truefalse` (con justificación), `bug`, `analysis`, `output`, `order`, `problem` y `code`. `code` admite `alternatives`.
 - Reglas (`src/lib/rules.js`): `quizSize=5`, `quizScore=80`, `examSize=10`, `examScore=70`, `exerciseScore=100`.
+- **Mejor nota**: repetir una evaluación conserva todos los intentos en el historial, pero el progreso, el estado del examen, las competencias, la ficha del alumno y las notas medias de estadísticas/exportación usan siempre la calificación máxima por persona y evaluación.
 - Validación en `content.validateQuestion()`; calificación en `service.startAttempt()/submit()`; UI en `src/scripts/assessment.js`.
 - Una lección se completa (`completeLesson`) solo tras aprobar su quiz y su ejercicio. El examen se desbloquea al completar todas las lecciones de la fase.
 - Certificado: se emite al cumplir todas las lecciones publicadas y exámenes de fase; datos congelados para que cambios posteriores del curso no alteren certificados emitidos. PDF en `certificate-pdf.js` con textos, firma, logo, color y crédito de desarrollo configurables. Verificación pública en `/verificar/[code]`.

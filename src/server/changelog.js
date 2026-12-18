@@ -1,6 +1,20 @@
 // Historial público de versiones y cambios de contenido. Se añaden las entradas nuevas al principio.
 export const CHANGELOG = [
   {
+    version: 'v1.6',
+    date: '2026-12-18',
+    title: 'La mejor nota se conserva al repetir intentos',
+    summary: 'El progreso, las competencias, la ficha del alumno y las estadísticas toman siempre la calificación más alta de cada persona en cada evaluación.',
+    changes: [
+      {
+        area: 'Estadísticas',
+        title: 'Media basada en el mejor intento',
+        description: 'Las estadísticas del curso y la exportación de datos promedian la mejor nota por persona y evaluación; los intentos totales siguen contándose en el historial.',
+        href: '/progreso',
+      },
+    ],
+  },
+  {
     version: 'v1.5',
     date: '2026-12-18',
     title: 'Entrada de consola en el playground',

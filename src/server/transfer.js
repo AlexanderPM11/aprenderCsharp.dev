@@ -96,7 +96,7 @@ export const DATASETS = {
       ['Lecciones completadas', 'SELECT COUNT(*) FROM completions'],
       ['Evaluaciones enviadas', 'SELECT COUNT(*) FROM attempts WHERE submitted_at IS NOT NULL'],
       ['Evaluaciones aprobadas', 'SELECT COUNT(*) FROM attempts WHERE passed = 1'],
-      ['Nota media', 'SELECT COALESCE(ROUND(AVG(score), 1), 0) FROM attempts WHERE submitted_at IS NOT NULL'],
+      ['Nota media', 'SELECT COALESCE(ROUND(AVG(best), 1), 0) FROM (SELECT MAX(score) AS best FROM attempts WHERE submitted_at IS NOT NULL GROUP BY user_id, kind, target)'],
       ['Certificados vigentes', 'SELECT COUNT(*) FROM certificates WHERE revoked_at IS NULL'],
       ['Certificados revocados', 'SELECT COUNT(*) FROM certificates WHERE revoked_at IS NOT NULL'],
     ].map(([label, sql]) => [label, Object.values(db.prepare(sql).get())[0]]),

@@ -40,6 +40,14 @@ test('every dataset exports rows that match its columns and carries no secrets',
   assert.throws(() => transfer.export('users', 'exe'), /formato/i);
 });
 
+test('exported statistics average the best grade for each person and evaluation', () => {
+  const { db, ana, transfer } = setup();
+  db.prepare("INSERT INTO attempts VALUES ('a2', ?, 'quiz', 'fase-1/leccion-1', '[]', 1, 2500, 30, 0)").run(ana.id);
+  const stats = JSON.parse(transfer.export('statistics', 'json').bytes).rows;
+  assert.equal(stats.find((row) => row.indicador === 'Evaluaciones enviadas').valor, 2);
+  assert.equal(stats.find((row) => row.indicador === 'Nota media').valor, 90);
+});
+
 test('CSV cannot smuggle formulas and keeps quotes, commas and line breaks', () => {
   const rows = [['=1+1', '+2', '-3', '@x', 'a,"b"\nc', -5, '\tx']];
   const csv = toCsv(['a', 'b', 'c', 'd', 'e', 'f', 'g'], rows);

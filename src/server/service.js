@@ -173,9 +173,14 @@ export function createService(db, { now = Date.now, cooldownMs = 30_000, content
       id: l.id, key: l.key, title: l.title, status: l.status, module: m.title, completed: done.get(l.key) ?? 0,
     })));
     const titles = titlesOf(id);
-    const evaluations = all(`SELECT kind, target, COUNT(*) AS attempts, COUNT(DISTINCT user_id) AS people,
-        COUNT(DISTINCT CASE WHEN passed = 1 THEN user_id END) AS passed, CAST(ROUND(AVG(score)) AS INTEGER) AS average
-      FROM attempts WHERE submitted_at IS NOT NULL AND ${ofCourse('')} GROUP BY target, kind ORDER BY target, kind DESC`, id, id)
+    // La nota media usa el mejor intento de cada persona en cada evaluación; los intentos totales se conservan.
+    const evaluations = all(`SELECT kind, target, SUM(attempts) AS attempts, COUNT(*) AS people,
+        SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) AS passed, CAST(ROUND(AVG(best)) AS INTEGER) AS average
+      FROM (
+        SELECT kind, target, user_id, COUNT(*) AS attempts, MAX(score) AS best, MAX(passed) AS passed
+        FROM attempts WHERE submitted_at IS NOT NULL AND ${ofCourse('')}
+        GROUP BY kind, target, user_id
+      ) GROUP BY target, kind ORDER BY target, kind DESC`, id, id)
       .map((row) => ({ ...row, title: titles.get(row.target) }));
     return { course, enrolled, certified, lessons, evaluations };
   }

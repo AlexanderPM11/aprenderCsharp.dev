@@ -122,6 +122,7 @@ test('courses, grades, attempts, certificates and history of one account', () =>
     run('INSERT INTO attempts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, ana, kind, target, '[]', NOW - 100, NOW - 50, score, passed);
   attempt('a', 'quiz', 'fase-1/leccion-1', 40, 0);
   attempt('b', 'quiz', 'fase-1/leccion-1', 100, 1);
+  attempt('d', 'quiz', 'fase-1/leccion-1', 20, 0);
   attempt('c', 'exam', 'inicio', 85, 1);
   run('INSERT INTO certificates VALUES (?, ?, 1, ?, ?, ?, 3, 1, NULL)', 'CS-1', ana, 'Ana', NOW, 'Curso C#');
   audit.record({ actor: admin, action: 'user.edit', target: `user:${ana}` });
@@ -134,8 +135,8 @@ test('courses, grades, attempts, certificates and history of one account', () =>
   assert.ok(courses[0].total > 1);
   assert.equal(courses[0].modules[0].examBest, 85);
   const quiz = courses[0].grades.find((g) => g.kind === 'quiz');
-  assert.deepEqual([quiz.attempts, quiz.best, quiz.passed], [2, 100, true]);
-  assert.equal(attempts.length, 3);
+  assert.deepEqual([quiz.attempts, quiz.best, quiz.passed], [3, 100, true]);
+  assert.equal(attempts.length, 4);
   assert.ok(attempts.every((a) => a.label && a.label !== a.target));
   assert.equal(certificates[0].code, 'CS-1');
   assert.deepEqual(users.learning(beto).courses, []);
