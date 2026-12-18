@@ -146,6 +146,57 @@ function insertModuleTree(db, courseId, module, { position = module.number, now 
   return { moduleId, lessonIds };
 }
 
+// Actualizaciones puntuales de contenido ya publicado. Se aplican una sola vez a las bases
+// existentes (al arrancar o restaurar) y quedan registradas en settings['content.patches'].
+const CONTENT_PATCHES = [
+  {
+    id: '2026-12-18-fase-1-leccion-2-tipos',
+    apply(db, at) {
+      const lesson = db.prepare("SELECT id, explanation FROM lessons WHERE key = 'fase-1/leccion-2'").get();
+      const source = f1.lessons.find((item) => item.key === 'fase-1/leccion-2');
+      if (!lesson || !source) return false;
+      let changed = false;
+      const oldMarker = '<p>Los tipos más usados al empezar son <code>int</code>';
+      const newMarker = 'Otros tipos básicos que conviene conocer';
+      if (lesson.explanation.includes(oldMarker) && !lesson.explanation.includes(newMarker)) {
+        db.prepare('UPDATE lessons SET objectives = ?, explanation = ?, warning = ?, updated_at = ? WHERE id = ?')
+          .run(JSON.stringify(source.objectives), sanitize(source.explanation), source.warning, at, lesson.id);
+        changed = true;
+      }
+      const sourceMulti = source.quiz.find((item) => item.type === 'multi');
+      if (sourceMulti) {
+        for (const row of db.prepare("SELECT id, data FROM questions WHERE scope = 'quiz' AND lesson_id = ? ORDER BY position, id").all(lesson.id)) {
+          let item;
+          try { item = JSON.parse(row.data); } catch { continue; }
+          if (item.type === 'multi' && item.q === sourceMulti.q && !item.options?.some((option) => option.startsWith('char '))) {
+            db.prepare('UPDATE questions SET data = ? WHERE id = ?').run(JSON.stringify(sourceMulti), row.id);
+            changed = true;
+          }
+        }
+      }
+      return changed;
+    },
+  },
+];
+
+function applyContentPatches(db, at) {
+  let applied;
+  try {
+    const list = JSON.parse(settingOf(db, 'content.patches') ?? '[]');
+    applied = new Set(Array.isArray(list) ? list : []);
+  } catch { applied = new Set(); }
+  let changed = false;
+  let processed = false;
+  for (const patch of CONTENT_PATCHES) {
+    if (applied.has(patch.id)) continue;
+    processed = true;
+    if (patch.apply(db, at)) changed = true;
+    applied.add(patch.id);
+  }
+  if (processed) saveSetting(db, 'content.patches', JSON.stringify([...applied]));
+  return changed;
+}
+
 /** Renumera el contenido v1 (5 fases) al v2 (8 fases) conservando progreso, intentos y certificados. */
 function upgradeWithin(db, seed, at, fromVersion) {
   const run = (sql, ...args) => db.prepare(sql).run(...args);
@@ -283,13 +334,16 @@ function downgradeWithin(db, at) {
 
 const stamp = (value) => (typeof value === 'function' ? value() : value);
 
-/** Sube el contenido v1 a v2 de forma transaccional. */
+/** Sube el contenido v1 a v2 de forma transaccional y aplica parches pendientes. */
 export function upgradeContent(db, seed = SEED, now = Date.now()) {
   return transaction(db, () => {
     const version = settingOf(db, 'content.version');
-    if (version === CONTENT_VERSION) return { changed: false };
     if (!settingOf(db, 'content.seeded')) fail(409, 'Todavía no hay contenido sembrado.');
-    return upgradeWithin(db, seed, stamp(now), version ?? '1');
+    const at = stamp(now);
+    if (version === CONTENT_VERSION) return { changed: applyContentPatches(db, at) };
+    const result = upgradeWithin(db, seed, at, version ?? '1');
+    applyContentPatches(db, at);
+    return result;
   });
 }
 
@@ -301,9 +355,9 @@ export function downgradeContent(db, now = Date.now()) {
 /** Llena una base sin contenido con el curso de seed/ y actualiza el contenido v1 existente. Solo ocurre una vez. */
 export function seedContent(db, seed = SEED, now = Date.now()) {
   transaction(db, () => {
+    const at = stamp(now);
     if (!db.prepare("SELECT 1 FROM settings WHERE key = 'content.seeded'").get()) {
       if (!db.prepare('SELECT 1 FROM courses').get()) {
-        const at = stamp(now);
         db.prepare("INSERT INTO courses (id, slug, title, description, status, position, created_at, updated_at) VALUES (1, ?, ?, ?, 'published', 1, ?, ?)")
           .run(seed.course.slug, seed.course.title, seed.course.description, at, at);
         for (const module of seed.modules) insertModuleTree(db, 1, module, { position: Number(module.number), now: at });
@@ -311,10 +365,12 @@ export function seedContent(db, seed = SEED, now = Date.now()) {
       freezeCertificates(db);
       db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('content.seeded', 'true')").run();
       saveSetting(db, 'content.version', CONTENT_VERSION);
+      applyContentPatches(db, at);
       return;
     }
     const version = settingOf(db, 'content.version');
-    if (version !== CONTENT_VERSION) upgradeWithin(db, seed, stamp(now), version ?? '1');
+    if (version !== CONTENT_VERSION) upgradeWithin(db, seed, at, version ?? '1');
+    applyContentPatches(db, at);
   });
 }
 

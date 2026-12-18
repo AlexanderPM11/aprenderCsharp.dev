@@ -207,3 +207,42 @@ test('content downgrade restores v1 and a second upgrade restores both old and n
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM content_migrations').get().n, 3);
   assert.deepEqual(db.prepare("SELECT * FROM certificates WHERE code = 'CS-AAAA-BBBB-CCCC'").get(), beforeCertificate);
 });
+
+test('lesson 2 content patch updates existing databases once and is idempotent', () => {
+  const db = openDatabase(':memory:');
+  seedContent(db);
+  const content = createContent(db);
+  const fresh = content.publishedLesson('fase-1/leccion-2');
+  assert.match(fresh.explanation, /Otros tipos básicos que conviene conocer/);
+  assert.match(fresh.explanation, /<code>char<\/code>/);
+  assert.match(fresh.explanation, /<code>long<\/code>/);
+  assert.match(fresh.explanation, /<code>byte<\/code>/);
+  assert.match(fresh.warning, /comillas simples/);
+  const quiz = content.publishedQuestions('fase-1/leccion-2', 'quiz');
+  assert.equal(quiz.length, 6);
+  assert.ok(quiz.find((item) => item.type === 'multi').options.some((option) => option.startsWith('char ')));
+
+  // Simula una base v2 anterior al parche: contenido antiguo y sin marca de parche aplicado.
+  const lesson = db.prepare("SELECT id FROM lessons WHERE key = 'fase-1/leccion-2'").get();
+  db.prepare("UPDATE lessons SET objectives = '[\"Viejo\"]', explanation = '<p>Los tipos más usados al empezar son <code>int</code> para enteros.</p>', warning = 'Viejo' WHERE id = ?").run(lesson.id);
+  const multi = db.prepare("SELECT id FROM questions WHERE lesson_id = ? AND scope = 'quiz' ORDER BY position").all(lesson.id)
+    .find((row) => JSON.parse(db.prepare('SELECT data FROM questions WHERE id = ?').get(row.id).data).type === 'multi');
+  const oldMulti = { type: 'multi', q: '¿Qué afirmaciones sobre los tipos son ciertas?', options: ['int', 'string', 'bool', 'double', 'decimal'], answers: [0, 1, 2, 4], why: 'Viejo' };
+  db.prepare('UPDATE questions SET data = ? WHERE id = ?').run(JSON.stringify(oldMulti), multi.id);
+  db.prepare("DELETE FROM settings WHERE key = 'content.patches'").run();
+
+  seedContent(db);
+  const migrated = content.publishedLesson('fase-1/leccion-2');
+  assert.match(migrated.explanation, /Otros tipos básicos que conviene conocer/);
+  assert.deepEqual(migrated.objectives, fresh.objectives);
+  assert.match(migrated.warning, /comillas simples/);
+  const migratedMulti = content.publishedQuestions('fase-1/leccion-2', 'quiz').find((item) => item.type === 'multi');
+  assert.ok(migratedMulti.options.some((option) => option.startsWith('char ')));
+  assert.ok(JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'content.patches'").get().value).includes('2026-12-18-fase-1-leccion-2-tipos'));
+
+  // Una edición posterior del panel no se pisa al volver a arrancar.
+  db.prepare("UPDATE lessons SET explanation = '<p>Personalizado</p>' WHERE id = ?").run(lesson.id);
+  seedContent(db);
+  assert.equal(content.publishedLesson('fase-1/leccion-2').explanation, '<p>Personalizado</p>');
+  db.close();
+});
