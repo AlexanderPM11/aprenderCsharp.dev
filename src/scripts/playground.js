@@ -5,6 +5,7 @@ const LOAD_LIMIT = 120_000;
 const RUN_LIMIT = 15_000;
 
 const box = document.querySelector('[data-playground]');
+const assetVersion = box.dataset.assetVersion ?? 'dev';
 const $ = (selector) => box.querySelector(selector);
 const editor = $('textarea');
 const colors = $('.vs-colors code');
@@ -97,7 +98,7 @@ function startTimer() {
 }
 
 function createWorker() {
-  worker = new Worker('/playground/worker.js', { type: 'module' });
+  worker = new Worker(`/playground/worker.js?v=${encodeURIComponent(assetVersion)}`, { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'ready') {
       loaded = true;

@@ -70,9 +70,12 @@ test('the big playground page exists and runnable lessons link to it', async () 
   assert.match(big, /data-run[\s>=]/);
   assert.match(big, /data-run-input/);
   assert.match(big, /Entrada de consola/);
+  assert.match(big, /data-asset-version="v\d+\.\d+"/);
   assert.ok(!big.includes('class="sidebar"'), 'full width, no sidebar');
   const worker = await page('/playground/worker.js');
   assert.match(worker, /Runner\.Run\(data\.code, data\.input \?\? ''\)/);
+  assert.match(worker, /searchParams\.get\('v'\)/);
+  assert.match(worker, /_framework\/dotnet\.js\$\{query\}/);
   for (const id of RUNNABLE) {
     const html = await page(`/${id}`);
     // Se agranda en la misma página (ventana propia), sin abrir otra del navegador.

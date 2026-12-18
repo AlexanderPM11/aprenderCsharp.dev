@@ -2,7 +2,9 @@
 // Importante: no escuchar mensajes hasta que .NET termine de arrancar, o el arranque se cuelga.
 (async () => {
   try {
-    const { dotnet } = await import('./_framework/dotnet.js');
+    const version = new URL(location.href).searchParams.get('v');
+    const query = version ? `?v=${encodeURIComponent(version)}` : '';
+    const { dotnet } = await import(`./_framework/dotnet.js${query}`);
     const { getAssemblyExports, getConfig } = await dotnet.create();
     const { Runner } = await getAssemblyExports(getConfig().mainAssemblyName);
 

@@ -3,10 +3,12 @@
 // En una lección es un <dialog> que puede agrandarse sobre la misma página.
 // page: ocupa toda la página /playground y no necesita botones de ventana.
 import { highlight } from '../lib/highlight.js';
+import { CHANGELOG } from '../server/changelog.js';
 const { code, page = false } = Astro.props;
 const numbers = code.split('\n').map((_, i) => i + 1).join('\n');
+const assetVersion = CHANGELOG[0]?.version ?? 'dev';
 ---
-<dialog class:list={['vs', { 'vs-page': page }]} data-playground open aria-label="Editor de C#">
+<dialog class:list={['vs', { 'vs-page': page }]} data-playground data-asset-version={assetVersion} open aria-label="Editor de C#">
   <div class="vs-title">
     <span class="vs-title-text">Program.cs — Playground de C#</span>
     {!page && (

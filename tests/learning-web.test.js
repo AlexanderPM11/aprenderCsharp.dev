@@ -42,6 +42,7 @@ test('lessons show the guided lab and pages for competencies, review and challen
   assert.equal(detail.status, 200);
   assert.match(detail.text, /Tu solución en C\#/);
   assert.match(detail.text, /data-challenge-check/);
+  assert.match(detail.text, /data-asset-version="v\d+\.\d+"/);
   assert.match(detail.text, /Pasos guiados/);
   assert.match(detail.text, /Pistas progresivas/);
   // Las pruebas ocultas no están en el HTML de la página.

@@ -1,6 +1,20 @@
 // Historial público de versiones y cambios de contenido. Se añaden las entradas nuevas al principio.
 export const CHANGELOG = [
   {
+    version: 'v1.7',
+    date: '2026-12-18',
+    title: 'Recarga garantizada del playground',
+    summary: 'El playground solicita el worker y el framework con la versión actual para evitar que el navegador use archivos antiguos en caché.',
+    changes: [
+      {
+        area: 'Playground',
+        title: 'Recursos versionados contra caché antigua',
+        description: 'El worker y el framework se cargan con la versión actual de novedades, de modo que cada actualización del playground llega al instante.',
+        href: '/playground',
+      },
+    ],
+  },
+  {
     version: 'v1.6',
     date: '2026-12-18',
     title: 'La mejor nota se conserva al repetir intentos',

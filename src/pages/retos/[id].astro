@@ -2,8 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import { content, currentUser } from '../../server/app.js';
 import { CHALLENGES, getChallenge } from '../../server/challenges.js';
+import { CHANGELOG } from '../../server/changelog.js';
 
 const challenge = getChallenge(Astro.params.id ?? '');
+const assetVersion = CHANGELOG[0]?.version ?? 'dev';
 if (!challenge) return new Response(null, { status: 404 });
 const modules = content.publishedTree().flatMap((course) => course.modules);
 const module = modules.find((item) => item.slug === challenge.phase);
@@ -12,7 +14,7 @@ const user = currentUser(Astro);
 const loginHref = `/cuenta?volver=${encodeURIComponent(Astro.url.pathname)}`;
 ---
 <Base title={`${challenge.title} · Retos`}>
-  <div data-challenge data-challenge-id={challenge.id}>
+  <div data-challenge data-challenge-id={challenge.id} data-asset-version={assetVersion}>
     <p class="eyebrow">Reto de programación · {module ? `Fase ${module.number} · ${module.title}` : 'C#'} · {challenge.difficulty}</p>
     <h1>{challenge.title}</h1>
     <p>{challenge.statement}</p>
@@ -159,7 +161,8 @@ const loginHref = `/cuenta?volver=${encodeURIComponent(Astro.url.pathname)}`;
 
     const ensureWorker = () => {
       if (!worker) {
-        worker = new Worker('/playground/worker.js', { type: 'module' });
+        const version = root.dataset.assetVersion ?? 'dev';
+        worker = new Worker(`/playground/worker.js?v=${encodeURIComponent(version)}`, { type: 'module' });
         worker.onmessage = ({ data }) => {
           if (data.type === 'ready') {
             loaded = true;
