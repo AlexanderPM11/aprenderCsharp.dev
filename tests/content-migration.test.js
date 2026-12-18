@@ -320,3 +320,20 @@ test('depth patch expands phase 1-3 lessons once on existing databases', () => {
   for (const key of keys) assert.equal(content.publishedLesson(key).explanation, fresh[key].explanation, key);
   db.close();
 });
+
+test('methods lesson example keeps overloads inside a class and the patch repairs old databases', () => {
+  const db = openDatabase(':memory:');
+  seedContent(db);
+  const content = createContent(db);
+  const fresh = content.publishedLesson('fase-2/leccion-1');
+  assert.match(fresh.code, /static class Precios/);
+  assert.doesNotMatch(fresh.code, /^decimal CalcularTotal/m);
+
+  db.prepare("UPDATE lessons SET code = 'decimal CalcularTotal(decimal precio, decimal descuento) { return 0; }' WHERE key = 'fase-2/leccion-1'").run();
+  const applied = JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'content.patches'").get().value)
+    .filter((id) => id !== '2026-12-19-fase-2-leccion-1-sobrecargas-en-clase');
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'content.patches'").run(JSON.stringify(applied));
+  seedContent(db, undefined, 50_000);
+  assert.equal(content.publishedLesson('fase-2/leccion-1').code, fresh.code);
+  db.close();
+});

@@ -205,6 +205,19 @@ const CONTENT_PATCHES = [
       return true;
     },
   },
+  {
+    id: '2026-12-19-fase-2-leccion-1-sobrecargas-en-clase',
+    apply(db, at) {
+      const lesson = db.prepare("SELECT id, code FROM lessons WHERE key = 'fase-2/leccion-1'").get();
+      const source = f2.lessons.find((item) => item.key === 'fase-2/leccion-1');
+      if (!lesson || !source) return false;
+      // El ejemplo anterior sobrecargaba funciones locales, que C# no permite.
+      if (!lesson.code.includes('CalcularTotal(decimal precio, decimal descuento)') || lesson.code.includes('static class Precios')) return false;
+      db.prepare('UPDATE lessons SET explanation = ?, code = ?, output = ?, updated_at = ? WHERE id = ?')
+        .run(sanitize(source.explanation), source.code, source.output, at, lesson.id);
+      return true;
+    },
+  },
   ...[
     [f1, 'fase-1/leccion-1'], [f1, 'fase-1/leccion-4'],
     [f2, 'fase-2/leccion-2'], [f2, 'fase-2/leccion-3'], [f2, 'fase-2/leccion-4'],
