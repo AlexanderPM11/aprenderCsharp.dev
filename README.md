@@ -75,9 +75,9 @@ no publica ningún puerto: Dokploy (Traefik) entra por la red de Docker y solo q
 1. En Dokploy crea una **aplicación** (buildType `dockerfile`, `Dockerfile` en la raíz) o un servicio Compose con
    este repositorio y la rama `main`. Si es aplicación, añade un montaje de volumen llamado `course-data` en
    `/data` y define `TRUST_PROXY=1` (ya viene por defecto en el compose).
-2. En **Domains** añade `aprendercsharp.apolanco.com`, puerto `4400`, HTTPS con Let's Encrypt. El dominio debe
+2. En **Domains** añade `aprendecsharp.apolanco.com`, puerto `4400`, HTTPS con Let's Encrypt. El dominio debe
    apuntar al servidor de Dokploy antes de activar el certificado.
-3. En **Environment** define `PUBLIC_URL=https://aprendercsharp.apolanco.com`, una `BACKUP_KEY` larga y aleatoria
+3. En **Environment** define `PUBLIC_URL=https://aprendecsharp.apolanco.com`, una `BACKUP_KEY` larga y aleatoria
    (guárdala fuera del servidor) y, si quieres correo, las variables `SMTP_*` y `CONTACT_RECIPIENT_EMAIL`.
 4. Para el primer arranque de una base vacía puedes definir también `ADMIN_BOOTSTRAP_EMAIL` y
    `ADMIN_BOOTSTRAP_PASSWORD`: al iniciar crea (o asciende) esa cuenta a superadministradora. Entra, cambia la
