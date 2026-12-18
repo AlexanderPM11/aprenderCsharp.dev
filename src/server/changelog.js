@@ -1,6 +1,20 @@
 // Historial público de versiones y cambios de contenido. Se añaden las entradas nuevas al principio.
 export const CHANGELOG = [
   {
+    version: 'v1.5',
+    date: '2026-12-18',
+    title: 'Entrada de consola en el playground',
+    summary: 'Los ejemplos que usan Console.ReadLine ya se pueden ejecutar en el navegador indicando la entrada de consola.',
+    changes: [
+      {
+        area: 'Playground',
+        title: 'Entrada de consola simulada',
+        description: 'El panel TERMINAL incluye un campo opcional de entrada, una línea por cada Console.ReadLine, para que los programas interactivos funcionen en WebAssembly.',
+        href: '/playground',
+      },
+    ],
+  },
+  {
     version: 'v1.4',
     date: '2026-12-18',
     title: 'Lección 3 ampliada, fechas de lección y novedades',

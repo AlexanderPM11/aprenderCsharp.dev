@@ -14,6 +14,7 @@ const status = $('[data-run-status]');
 const output = $('[data-run-output]');
 const result = $('[data-run-result]');
 const hint = $('[data-run-hint]');
+const input = $('[data-run-input]');
 const original = editor.value;
 
 let worker;
@@ -102,7 +103,7 @@ function createWorker() {
       loaded = true;
       clearTimeout(timer);
       startTimer();
-      worker.postMessage({ code: pending });
+      worker.postMessage(pending);
     } else if (data.type === 'result') {
       finish(data.text);
     } else {
@@ -119,9 +120,9 @@ run.addEventListener('click', () => {
   if (!worker) createWorker();
   if (loaded) {
     startTimer();
-    worker.postMessage({ code: editor.value });
+    worker.postMessage({ code: editor.value, input: input?.value ?? '' });
   } else {
-    pending = editor.value;
+    pending = { code: editor.value, input: input?.value ?? '' };
     status.textContent = 'Descargando el compilador…';
     timer = setTimeout(() => stop('No se pudo cargar el compilador. Revisa tu conexión.'), LOAD_LIMIT);
   }

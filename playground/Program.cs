@@ -25,7 +25,7 @@ public partial class Runner
 
     /// <summary>Compila y ejecuta el código. Devuelve lo que escribió o el motivo del fallo.</summary>
     [JSExport]
-    public static async Task<string> Run(string code)
+    public static async Task<string> Run(string code, string input)
     {
         var usings = "global using System; global using System.Collections.Generic; global using System.IO; "
             + "global using System.Linq; global using System.Threading; global using System.Threading.Tasks;";
@@ -52,6 +52,8 @@ public partial class Runner
         Console.SetOut(output);
         try
         {
+            // En WebAssembly no hay consola de entrada real: ReadLine lee de este texto.
+            Console.SetIn(new StringReader(input ?? string.Empty));
             var entry = Assembly.Load(binary.ToArray()).EntryPoint!;
             // Con "await" arriba, el punto de entrada generado bloquea el hilo, y el navegador
             // no lo permite. Se llama al método asíncrono que envuelve.

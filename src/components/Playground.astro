@@ -33,6 +33,10 @@ const numbers = code.split('\n').map((_, i) => i + 1).join('\n');
     </div>
     <div class="vs-panel">
       <div class="vs-panel-head"><span>TERMINAL</span><span role="status" data-run-status></span></div>
+      <label class="vs-stdin">
+        <span>Entrada de consola <small>(opcional, una línea por cada Console.ReadLine)</small></span>
+        <textarea data-run-input rows="2" spellcheck="false" aria-label="Entrada de consola" placeholder="Ej.: 25"></textarea>
+      </label>
       <p class="vs-hint" data-run-hint>Pulsa Ejecutar<span class="vs-hint-extra"> o Ctrl + Enter</span>. La primera vez se descarga el compilador (varios megas).</p>
       <div data-run-result hidden><pre tabindex="0" aria-live="polite" data-run-output></pre></div>
     </div>

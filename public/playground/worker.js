@@ -8,7 +8,7 @@
 
     addEventListener('message', async ({ data }) => {
       try {
-        postMessage({ type: 'result', text: await Runner.Run(data.code) });
+        postMessage({ type: 'result', text: await Runner.Run(data.code, data.input ?? '') });
       } catch (error) {
         postMessage({ type: 'result', text: `No se pudo ejecutar: ${error}` });
       }

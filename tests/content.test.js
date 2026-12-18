@@ -68,11 +68,16 @@ test('the big playground page exists and runnable lessons link to it', async () 
   const big = await page('/playground');
   assert.match(big, /<textarea id="codigo"/);
   assert.match(big, /data-run[\s>=]/);
+  assert.match(big, /data-run-input/);
+  assert.match(big, /Entrada de consola/);
   assert.ok(!big.includes('class="sidebar"'), 'full width, no sidebar');
+  const worker = await page('/playground/worker.js');
+  assert.match(worker, /Runner\.Run\(data\.code, data\.input \?\? ''\)/);
   for (const id of RUNNABLE) {
     const html = await page(`/${id}`);
     // Se agranda en la misma página (ventana propia), sin abrir otra del navegador.
     assert.match(html, /<dialog[^>]*data-playground/, id);
+    assert.match(html, /data-run-input/, id);
     assert.match(html, /<button[^>]*data-open-big/, id);
     assert.match(html, /class="vs-gutter"/, id);
     assert.match(html, /class="t-(kw|type|com|str)"/, id);
